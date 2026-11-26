@@ -215,7 +215,7 @@ export function AdminTabs() {
   return (
     <Tab.Navigator
       screenLayout={({ children }) => <TabScreenInsets>{children}</TabScreenInsets>}
-      screenOptions={{ animation: "fade", headerShown: false }}
+      screenOptions={{ headerShown: false }}
       tabBar={(props) => <AdminTabBar {...props} />}
     >
       <Tab.Screen name="AdminReportsTab" component={ReportsStackNavigator} />

@@ -88,9 +88,9 @@ function CameraTabPlaceholder() {
 }
 
 /**
- * First level of the app. Each tab is a root with its own stack: switching tabs fades
- * between them without stacking anything, and every tab keeps its screens and scroll
- * position. Pressing the active tab again goes back to its root.
+ * First level of the app. Each tab is a root with its own stack: switching tabs swaps
+ * them instantly, as native tab bars do, without stacking anything, and every tab keeps
+ * its screens and scroll position. Pressing the active tab again goes back to its root.
  */
 export function MainTabs() {
   return (
@@ -100,7 +100,7 @@ export function MainTabs() {
       backBehavior="initialRoute"
       initialRouteName="FeedTab"
       screenLayout={({ children }) => <TabScreenInsets>{children}</TabScreenInsets>}
-      screenOptions={{ animation: "fade", headerShown: false }}
+      screenOptions={{ headerShown: false }}
       tabBar={(props) => <MainTabBar {...props} />}
     >
       <Tab.Screen
