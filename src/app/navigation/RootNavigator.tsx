@@ -40,6 +40,8 @@ import { OnboardingArtistsRoute } from "@/features/onboarding/screens/Onboarding
 import { EditMusicPreferencesRoute } from "@/features/onboarding/screens/EditMusicPreferencesRoute";
 import { OnboardingGenresRoute } from "@/features/onboarding/screens/OnboardingGenresRoute";
 import { OnboardingMusicRoute } from "@/features/onboarding/screens/OnboardingMusicRoute";
+import { useRecordaDraft } from "@/features/recorda-creation/context/RecordaDraftContext";
+import { isInCreationFlow } from "@/features/recorda-creation/navigation/creationFlow";
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
 import { PreviewScreen } from "@/features/recorda-creation/screens/PreviewScreen";
 import { RecordaDetailsScreen } from "@/features/recorda-creation/screens/RecordaDetailsScreen";
@@ -245,6 +247,7 @@ function AdminAuditLogRoute() {
 
 export function RootNavigator() {
   const { setActiveRoute } = useFeedAudioActions();
+  const { reset: resetRecordaDraft } = useRecordaDraft();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   useEffect(
     () =>
@@ -260,11 +263,18 @@ export function RootNavigator() {
   // A prévia só toca no Feed e nos Detalhes; sair para qualquer outra tela
   // silencia. `onReady` cobre a rota inicial, que `onStateChange` não emite.
   const syncActiveRoute = () => setActiveRoute(navigationRef.getCurrentRoute()?.name);
+  const handleStateChange = () => {
+    syncActiveRoute();
+    // Leaving the creation flow by any path (close button, back gesture, Android back,
+    // publish) discards the draft, so an abandoned caption, mentions or song never show
+    // up in the next Recorda (FIX-03). Resetting an empty draft is a no-op render.
+    if (!isInCreationFlow(navigationRef.getRootState()?.routes ?? [])) resetRecordaDraft();
+  };
 
   return (
     <NavigationContainer
       onReady={syncActiveRoute}
-      onStateChange={syncActiveRoute}
+      onStateChange={handleStateChange}
       ref={navigationRef}
       theme={navigationTheme}
     >
