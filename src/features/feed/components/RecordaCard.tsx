@@ -7,6 +7,8 @@ import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText, LikeButton } from "@/components/ui";
+import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
+import { useAppForeground } from "@/hooks/useAppForeground";
 import { resolveApiAssetUrl, useAuthImageSource, type AuthImageSource } from "@/services/api";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
@@ -448,11 +450,15 @@ function FocusedVideo({
     playerInstance.muted = true;
     playerInstance.loop = true;
   });
+  // The focused card only plays while its screen is on top and the app is in front.
+  const isScreenVisible = useIsScreenVisible();
+  const isForeground = useAppForeground();
+  const shouldPlay = isFocused && isScreenVisible && isForeground;
 
   // Latest props without resubscribing to the player on every render.
-  const latest = useRef({ isFocused, onFailed, onReadyChange });
+  const latest = useRef({ onFailed, onReadyChange, shouldPlay });
   useEffect(() => {
-    latest.current = { isFocused, onFailed, onReadyChange };
+    latest.current = { onFailed, onReadyChange, shouldPlay };
   });
 
   useEffect(() => {
@@ -460,7 +466,7 @@ function FocusedVideo({
       latest.current.onReadyChange(status === "readyToPlay");
       if (status === "error") latest.current.onFailed();
       // A play() issued while the video was still loading can be dropped natively.
-      if (status === "readyToPlay" && latest.current.isFocused) player.play();
+      if (status === "readyToPlay" && latest.current.shouldPlay) player.play();
     };
     const subscription = player.addListener("statusChange", ({ status }) => handleStatus(status));
     // A video that got ready before this subscription would never report it (and keep
@@ -470,9 +476,9 @@ function FocusedVideo({
   }, [player]);
 
   useEffect(() => {
-    if (isFocused) player.play();
+    if (shouldPlay) player.play();
     else player.pause();
-  }, [isFocused, player]);
+  }, [player, shouldPlay]);
 
   return (
     <VideoView

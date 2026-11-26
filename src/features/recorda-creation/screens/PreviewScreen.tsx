@@ -18,6 +18,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText } from "@/components/ui";
 import { useRecordaDraft } from "@/features/recorda-creation/context/RecordaDraftContext";
+import { useAppForeground } from "@/hooks/useAppForeground";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import { baseColors, colors, radius, spacing } from "@/theme";
 
 export function PreviewScreen() {
@@ -32,11 +34,17 @@ export function PreviewScreen() {
 
   const player = useVideoPlayer(type === "video" ? uri : null, (playerInstance) => {
     playerInstance.loop = true;
-
-    if (type === "video") {
-      playerInstance.play();
-    }
   });
+  // This video plays with sound. It used to keep going under the music picker, on top of
+  // the song previews, and in the background (FIX-04).
+  const isFocused = useScreenFocused(navigation);
+  const isForeground = useAppForeground();
+  const shouldPlay = type === "video" && isFocused && isForeground;
+
+  useEffect(() => {
+    if (shouldPlay) player.play();
+    else player.pause();
+  }, [player, shouldPlay]);
 
   useEffect(() => {
     return () => {
