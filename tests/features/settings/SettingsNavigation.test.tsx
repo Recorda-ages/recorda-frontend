@@ -31,7 +31,12 @@ jest.mock("@/features/splash", () => ({
     const { useNavigation } = jest.requireActual("@react-navigation/native");
     const { Button } = jest.requireActual("@/components/ui");
     const navigation = useNavigation();
-    return <Button label="Open profile" onPress={() => navigation.navigate("Profile")} />;
+    return (
+      <Button
+        label="Open profile"
+        onPress={() => navigation.navigate("Main", { screen: "ProfileTab" })}
+      />
+    );
   }
 }));
 jest.mock("@/services/storage", () => ({

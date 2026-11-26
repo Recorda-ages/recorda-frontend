@@ -796,21 +796,13 @@ describe("FeedScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("UserSearch");
   });
 
-  it("opens the camera and the profile from the tab bar without stacking screens", () => {
+  it("leaves the bottom tab bar to the tab navigator", () => {
     renderScreen();
 
-    fireEvent.press(screen.getByTestId("tab-bar-camera"));
-    fireEvent.press(screen.getByTestId("tab-bar-profile"));
-    fireEvent.press(screen.getByTestId("tab-bar-feed"));
-
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith("Camera");
-    // The Profile goes right on top of this same Feed; pressing Feed on the Feed does nothing.
-    expect(mockReset).toHaveBeenCalledTimes(1);
-    expect(mockReset).toHaveBeenCalledWith({
-      index: 1,
-      routes: [{ key: "feed-1", name: "Feed", params: undefined }, { name: "Profile" }]
-    });
+    // MainTabs renders the bar once, outside the tab screens.
+    for (const tab of ["camera", "feed", "profile"]) {
+      expect(screen.queryByTestId(`tab-bar-${tab}`)).toBeNull();
+    }
   });
 
   it("shows the unread badge on the bell and opens the notifications screen", () => {

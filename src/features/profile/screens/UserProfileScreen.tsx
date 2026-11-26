@@ -19,7 +19,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
-import { BottomTabBar } from "@/features/feed/components/BottomTabBar";
 import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
 import { FollowButton } from "@/features/follow";
 import { MemoryCalendarTab } from "@/features/memories-calendar/components/MemoryCalendarTab";
@@ -53,7 +52,7 @@ const LOAD_MORE_THRESHOLD = 400;
 /**
  * Another user's profile (#255). What the viewer may see comes only from
  * `can_view_content`; follow state and counters always come from the query, which the
- * follow mutation invalidates. The signed-in user is sent on to "Profile".
+ * follow mutation invalidates. The signed-in user is sent on to the Profile tab.
  */
 export function UserProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -84,9 +83,12 @@ export function UserProfileScreen() {
   useEffect(() => {
     if (isSelf && !redirected.current) {
       redirected.current = true;
+      // The own profile lives in the Profile tab: drop this screen from the current tab's
+      // stack so it isn't left behind there, then show that tab.
+      if (navigation.canGoBack()) navigation.goBack();
       handleTabBarPress("profile");
     }
-  }, [isSelf, handleTabBarPress]);
+  }, [isSelf, handleTabBarPress, navigation]);
 
   // Access lost (e.g. unfollowed a private account): drop the Recordas already cached, so
   // nothing restricted stays around to show up if access comes back.
@@ -189,7 +191,6 @@ export function UserProfileScreen() {
           <ProfileStatus profile={profile} />
         )}
       </SafeAreaView>
-      <BottomTabBar activeTab="profile" onPress={handleTabBarPress} />
 
       {isMenuOpen ? (
         <ProfileMenu

@@ -18,8 +18,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
-import { BottomTabBar } from "@/features/feed/components/BottomTabBar";
-import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
 import { MemoryCalendarTab } from "@/features/memories-calendar/components/MemoryCalendarTab";
 import { DynamicMetricsDashboard } from "@/features/memories-metrics/components/DynamicMetricsDashboard";
 import { RetrospectiveButton } from "@/features/memories-retrospective/components/RetrospectiveButton";
@@ -87,8 +85,6 @@ export function MyProfileScreen() {
       navigation.reset({ index: 0, routes: [{ name: "OnboardingArtists" }] });
     }
   }, [isIncomplete, navigation]);
-
-  const handleTabBarPress = useBottomTabNavigation();
 
   const refresh = async () => {
     setIsPullRefreshing(true);
@@ -208,7 +204,9 @@ export function MyProfileScreen() {
                 activeTab={activeTab}
                 calendarContent={<MemoryCalendarTab />}
                 metricsContent={
-                  <DynamicMetricsDashboard onCreateRecorda={() => navigation.navigate("Camera")} />
+                  <DynamicMetricsDashboard
+                    onCreateRecorda={() => navigation.navigate("Creation")}
+                  />
                 }
                 onChange={setActiveTab}
                 recordasContent={
@@ -241,7 +239,6 @@ export function MyProfileScreen() {
           <Loading label={t("profile.loading")} />
         )}
       </SafeAreaView>
-      <BottomTabBar activeTab="profile" onPress={handleTabBarPress} />
       <RetrospectiveFlow
         onClose={() => setIsRetrospectiveOpen(false)}
         visible={isRetrospectiveOpen}

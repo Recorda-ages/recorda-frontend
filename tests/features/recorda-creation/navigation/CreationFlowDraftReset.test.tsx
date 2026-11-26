@@ -35,7 +35,7 @@ jest.mock("@/features/splash", () => ({
           onPress={() => {
             draft.setDescription("abandoned caption");
             draft.setMentionedUserIds(["friend-1"]);
-            navigation.navigate("Camera");
+            navigation.navigate("Creation");
           }}
         />
       </>

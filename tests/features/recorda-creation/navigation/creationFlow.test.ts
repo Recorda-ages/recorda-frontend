@@ -1,25 +1,14 @@
 import { isInCreationFlow } from "@/features/recorda-creation/navigation/creationFlow";
 
 describe("isInCreationFlow", () => {
-  it("is true while any creation screen is in the stack", () => {
-    expect(isInCreationFlow([{ name: "Feed" }, { name: "Camera" }])).toBe(true);
-    expect(
-      isInCreationFlow([
-        { name: "Feed" },
-        { name: "Camera" },
-        { name: "Preview" },
-        { name: "RecordaMusic" },
-        { name: "RecordaDetails" },
-        { name: "ShareCard" }
-      ])
-    ).toBe(true);
+  it("is true while the creation modal is in the root stack", () => {
+    expect(isInCreationFlow([{ name: "Main" }, { name: "Creation" }])).toBe(true);
   });
 
-  it("is false once the flow has left the stack", () => {
-    expect(isInCreationFlow([{ name: "Feed" }])).toBe(false);
-    expect(isInCreationFlow([{ name: "Feed" }, { name: "Profile" }, { name: "ShareCard" }])).toBe(
-      false
-    );
+  it("is false once the creation modal has left the root stack", () => {
+    expect(isInCreationFlow([{ name: "Main" }])).toBe(false);
+    // The share card opened from the feed is not part of the creation flow.
+    expect(isInCreationFlow([{ name: "Main" }, { name: "ShareCard" }])).toBe(false);
     expect(isInCreationFlow([])).toBe(false);
   });
 });

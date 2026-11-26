@@ -55,6 +55,7 @@ let mockRoute = { params: { userId: "user-2" } };
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({
+    canGoBack: () => true,
     getState: () => mockStackState,
     goBack: mockGoBack,
     navigate: mockNavigate,
@@ -222,15 +223,19 @@ afterEach(() => {
 
 describe("UserProfileScreen", () => {
   describe("own profile", () => {
-    it("sends the signed-in user to Profile without requesting the profile", () => {
+    it("sends the signed-in user to the Profile tab without requesting the profile", () => {
       mockRoute = { params: { userId: VIEWER.user_id } };
       renderScreen();
 
-      expect(mockReset).toHaveBeenCalledTimes(1);
-      expect(mockReset).toHaveBeenCalledWith({
-        index: 1,
-        routes: [{ key: "feed-1", name: "Feed", params: undefined }, { name: "Profile" }]
-      });
+      // Leaves the current tab's stack without this screen, then shows the Profile tab root.
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "Main",
+        { screen: "ProfileTab", params: { screen: "Profile", pop: true } },
+        { pop: true }
+      );
+      expect(mockReset).not.toHaveBeenCalled();
       expect(mockGetUserProfile).not.toHaveBeenCalled();
     });
 
@@ -241,12 +246,14 @@ describe("UserProfileScreen", () => {
       renderScreen(null);
 
       await waitFor(() =>
-        expect(mockReset).toHaveBeenCalledWith({
-          index: 1,
-          routes: [{ key: "feed-1", name: "Feed", params: undefined }, { name: "Profile" }]
-        })
+        expect(mockNavigate).toHaveBeenCalledWith(
+          "Main",
+          { screen: "ProfileTab", params: { screen: "Profile", pop: true } },
+          { pop: true }
+        )
       );
-      expect(mockReset).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId("profile-header")).toBeNull();
     });
   });
@@ -851,18 +858,12 @@ describe("UserProfileScreen", () => {
     });
   });
 
-  it("navigates from the bottom tab bar", async () => {
+  it("has no bottom tab bar of its own", async () => {
     await renderProfile(makeProfile());
 
-    fireEvent.press(screen.getByRole("tab", { name: "Criar Recorda" }));
-    fireEvent.press(screen.getByRole("tab", { name: "Feed" }));
-    fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
-
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith("Camera");
-    // Tabs drop whatever was opened on top of the Feed instead of stacking more screens.
-    const feed = { key: "feed-1", name: "Feed", params: undefined };
-    expect(mockReset).toHaveBeenNthCalledWith(1, { index: 0, routes: [feed] });
-    expect(mockReset).toHaveBeenNthCalledWith(2, { index: 1, routes: [feed, { name: "Profile" }] });
+    // MainTabs renders the bar once, outside the tab screens.
+    for (const tab of ["camera", "feed", "profile"]) {
+      expect(screen.queryByTestId(`tab-bar-${tab}`)).toBeNull();
+    }
   });
 });

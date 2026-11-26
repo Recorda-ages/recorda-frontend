@@ -32,7 +32,6 @@ import { baseColors, colors, fontFamily, radius, spacing, withOpacity } from "@/
 
 import type { FeedComment, FeedPost } from "../types";
 import { formatFeedDate } from "../utils/formatFeedDate";
-import { BottomTabBar, type BottomTab } from "./BottomTabBar";
 import { FeedGlow } from "./FeedGlow";
 import { useFeedAudioActions } from "../state/FeedAudioContext";
 import { RecordaSoundControl } from "./RecordaSoundControl";
@@ -61,7 +60,6 @@ type Props = {
   onOpenProfile: (userId: string) => void;
   onReport: () => void;
   onShare: () => void;
-  onTabPress: (tab: BottomTab) => void;
 };
 
 type RecordaMenu = "options" | "delete" | null;
@@ -531,8 +529,7 @@ export function RecordaDetailView({
   onDelete,
   onOpenProfile,
   onReport,
-  onShare,
-  onTabPress
+  onShare
 }: Readonly<Props>) {
   const { i18n, t } = useTranslation();
   const { height: windowHeight } = useWindowDimensions();
@@ -853,7 +850,6 @@ export function RecordaDetailView({
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-      <BottomTabBar activeTab="feed" onPress={onTabPress} />
       <OwnRecordaMenu
         deleteError={deleteError}
         deleteSubmitting={deleteSubmitting}

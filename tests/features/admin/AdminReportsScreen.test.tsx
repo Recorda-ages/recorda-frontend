@@ -336,22 +336,6 @@ describe("AdminReportsScreen", () => {
     expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Login" }] });
   });
 
-  it("navigates only within the administrative bottom navigation", async () => {
-    mockList().mockResolvedValue(pageOf([MARINA]));
-    renderScreen();
-    await screen.findByText("@marina — Levitating");
-
-    fireEvent.press(screen.getByRole("tab", { name: "Usuários" }));
-
-    expect(mockReset).toHaveBeenCalledWith({
-      index: 0,
-      routes: [{ name: "AdminUsers", key: undefined }]
-    });
-    expect(screen.getByRole("tab", { name: "Denúncias" }).props.accessibilityState).toMatchObject({
-      selected: true
-    });
-  });
-
   it("clears the session and resets to Login on logout", async () => {
     mockList().mockResolvedValue(pageOf([MARINA]));
     renderScreen();

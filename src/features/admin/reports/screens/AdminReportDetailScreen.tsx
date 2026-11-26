@@ -176,7 +176,6 @@ export function AdminReportDetailScreen({
 
   return (
     <AdminScreenLayout
-      activeTab="reports"
       back={{ label: t("admin.reportDetail.back"), onPress: goBack }}
       testID="admin-report-detail-screen"
       title={t("admin.reportDetail.title")}

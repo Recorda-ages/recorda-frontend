@@ -1,0 +1,113 @@
+import type { NavigatorScreenParams } from "@react-navigation/native";
+
+import type { FriendsTab } from "@/features/friends/types";
+
+/**
+ * Navigation tree:
+ *
+ *   Root (native stack)
+ *   ├─ Splash, auth and onboarding screens
+ *   ├─ Main (bottom tabs): first level of the app. Switching tabs never stacks screens.
+ *   │  ├─ CameraTab  → only a button: opens the Creation modal
+ *   │  ├─ FeedTab    → FeedStack: Feed › details opened from the feed
+ *   │  └─ ProfileTab → ProfileStack: Profile › settings and details opened from the profile
+ *   ├─ Admin (bottom tabs): Reports, Users and Audit log, each with its own stack
+ *   ├─ Creation (full screen modal): Camera › Preview › RecordaMusic › RecordaDetails
+ *   └─ ShareCard: covers the tabs when opened from the feed or a Recorda
+ */
+
+type ShareCardParams = {
+  mediaUri: string;
+  mediaType: "photo" | "video";
+  songTitle: string;
+  artistName: string;
+  coverUrl: string | null;
+};
+
+/** Screens pushed from either tab, so each tab stack registers them. */
+type SharedTabScreens = {
+  Friends: { tab?: FriendsTab; userId?: string } | undefined;
+  PublishedRecorda: { postId: string };
+  RecordaShare: { postId: string };
+  RecordaView: { recordaId: string };
+  UserProfile: { userId: string };
+};
+
+export type FeedStackParamList = SharedTabScreens & {
+  Feed: undefined;
+  Notifications: undefined;
+  UserSearch: undefined;
+};
+
+export type ProfileStackParamList = SharedTabScreens & {
+  Account: undefined;
+  EditMusicPreferences: undefined;
+  LanguageSettings: undefined;
+  Profile: undefined;
+  Settings: { notice?: string } | undefined;
+  SettingsPending: { destination: "account" | "music" | "language" };
+};
+
+export type MainTabParamList = {
+  CameraTab: undefined;
+  FeedTab: NavigatorScreenParams<FeedStackParamList> | undefined;
+  ProfileTab: NavigatorScreenParams<ProfileStackParamList> | undefined;
+};
+
+export type CreationStackParamList = {
+  Camera: undefined;
+  Preview: { uri: string; type: "photo" | "video" };
+  RecordaDetails: undefined;
+  RecordaMusic: undefined;
+  ShareCard: ShareCardParams;
+};
+
+export type AdminReportsStackParamList = {
+  AdminReportDetail: { targetId: string; targetType: "RECORDA" | "USER" };
+  AdminReports: undefined;
+  AdminUserDetail: { userId: string };
+};
+
+export type AdminUsersStackParamList = {
+  AdminUserDetail: { userId: string };
+  AdminUsers: undefined;
+};
+
+export type AdminAuditLogStackParamList = {
+  AdminAuditLog: undefined;
+};
+
+export type AdminTabParamList = {
+  AdminAuditLogTab: NavigatorScreenParams<AdminAuditLogStackParamList> | undefined;
+  AdminReportsTab: NavigatorScreenParams<AdminReportsStackParamList> | undefined;
+  AdminUsersTab: NavigatorScreenParams<AdminUsersStackParamList> | undefined;
+};
+
+export type RootRoutesParamList = {
+  Admin: NavigatorScreenParams<AdminTabParamList> | undefined;
+  Creation: NavigatorScreenParams<CreationStackParamList> | undefined;
+  Login: undefined;
+  Main: NavigatorScreenParams<MainTabParamList> | undefined;
+  OnboardingArtists: undefined;
+  OnboardingGenres: undefined;
+  OnboardingMusic: undefined;
+  PasswordRecovery: undefined;
+  ShareCard: ShareCardParams;
+  SignUp: undefined;
+  Splash: undefined;
+};
+
+/**
+ * Every route in the app, whatever navigator holds it. Screens type `useNavigation` with
+ * it: `navigate(name)` goes to the closest navigator that has `name`, from the current
+ * one up to the root, so a details screen pushed from the Feed lands in the Feed's stack.
+ */
+export type RootStackParamList = RootRoutesParamList &
+  MainTabParamList &
+  FeedStackParamList &
+  ProfileStackParamList &
+  CreationStackParamList &
+  AdminTabParamList &
+  AdminReportsStackParamList &
+  AdminUsersStackParamList &
+  AdminAuditLogStackParamList;

@@ -173,11 +173,7 @@ export function AdminAuditLogScreen() {
   };
 
   return (
-    <AdminScreenLayout
-      activeTab="auditLog"
-      title={t("admin.auditLog.title")}
-      testID="admin-audit-log-screen"
-    >
+    <AdminScreenLayout title={t("admin.auditLog.title")} testID="admin-audit-log-screen">
       <AdminSearchInput
         accessibilityLabel={t("admin.auditLog.search")}
         onChangeText={setSearch}

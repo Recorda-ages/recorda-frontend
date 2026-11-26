@@ -289,7 +289,7 @@ describe("RecordaDetailsScreen", () => {
     });
   });
 
-  it("redirects to the Feed on successful publish without a native alert", async () => {
+  it("closes the flow on the Feed tab root after publishing, without a native alert", async () => {
     mockedUsePublishRecorda.mockReturnValue({
       error: null,
       publish: mockPublish,
@@ -301,10 +301,11 @@ describe("RecordaDetailsScreen", () => {
 
     await waitFor(() => {
       expect(Alert.alert).not.toHaveBeenCalled();
-      expect(mockReset).toHaveBeenCalledWith({
-        index: 0,
-        routes: [{ name: "Feed" }]
-      });
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "Main",
+        { screen: "FeedTab", params: { screen: "Feed", pop: true } },
+        { pop: true }
+      );
     });
   });
 
