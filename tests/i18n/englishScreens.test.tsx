@@ -238,10 +238,14 @@ describe("screens with the app in English", () => {
 
     render(<CameraScreen />);
 
+    expect(screen.getByText("Bring your music memories to life")).toBeTruthy();
     expect(
-      screen.getByText("We need the camera and microphone to create your Recorda.")
+      screen.getByText(
+        "Recorda needs the camera and microphone so you can capture your moments with your favorite songs."
+      )
     ).toBeTruthy();
     expect(screen.getByText("Allow access")).toBeTruthy();
+    expect(screen.getByText("Not now")).toBeTruthy();
     expectNoPortuguese();
   });
 
@@ -264,7 +268,11 @@ describe("screens with the app in English", () => {
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
         "Permission needed",
-        "Allow gallery access to choose a photo or video."
+        "Allow gallery access to choose a photo or video.",
+        [
+          expect.objectContaining({ text: "Cancel" }),
+          expect.objectContaining({ text: "Open settings" })
+        ]
       )
     );
   });

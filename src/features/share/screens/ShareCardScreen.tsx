@@ -11,7 +11,9 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Alert,
+  type AlertButton,
   Image as RNImage,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -72,13 +74,13 @@ const PHOTO_PREVIEW_FIXED_H = PHOTO_PREVIEW_H;
 const PHOTO_PREVIEW_FIXED_W = PHOTO_PREVIEW_W;
 const NON_PREVIEW_CONTENT_H = 300;
 
-function showFeedback(title: string, message: string) {
+function showFeedback(title: string, message: string, buttons?: AlertButton[]) {
   if (Platform.OS === "web") {
     window.alert(`${title}\n${message}`);
     return;
   }
 
-  Alert.alert(title, message);
+  Alert.alert(title, message, buttons);
 }
 
 async function createWebVideoThumbnail(mediaUri: string): Promise<string> {
@@ -343,10 +345,22 @@ export function ShareCardScreen() {
         );
       } else {
         const result = await saveCardToGallery(exportUri);
-        showFeedback(
-          t(result === "saved" ? "shareCard.savedTitle" : "shareCard.permissionDeniedTitle"),
-          t(result === "saved" ? "shareCard.savedMessage" : "shareCard.permissionDeniedMessage")
-        );
+        if (result === "saved") {
+          showFeedback(t("shareCard.savedTitle"), t("shareCard.savedMessage"));
+        } else {
+          // Once denied, asking again does nothing: point to the settings (FIX-05).
+          showFeedback(
+            t("shareCard.permissionDeniedTitle"),
+            t("shareCard.permissionDeniedMessage"),
+            [
+              { style: "cancel", text: t("shareCard.permissionCancel") },
+              {
+                onPress: () => void Linking.openSettings().catch(() => undefined),
+                text: t("shareCard.permissionSettings")
+              }
+            ]
+          );
+        }
       }
     } catch (error) {
       console.error("Card export error:", error);

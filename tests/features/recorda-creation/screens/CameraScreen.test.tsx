@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import * as ExpoCamera from "expo-camera";
 import * as ExpoImagePicker from "expo-image-picker";
 import * as ExpoMediaLibrary from "expo-media-library/legacy";
-import { Alert } from "react-native";
+import { Alert, AppState, type AppStateStatus, Linking } from "react-native";
 
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
 import "@/i18n";
@@ -108,9 +108,106 @@ describe("CameraScreen", () => {
 
     render(<CameraScreen />);
 
+    expect(screen.getByTestId("camera-permission")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Dê vida às suas memórias musicais" })).toBeTruthy();
     expect(
-      screen.getByText("Precisamos da câmera e do microfone pra criar sua Recorda.")
+      screen.getByText(
+        "O Recorda precisa da câmera e do microfone para você registrar seus momentos com as suas músicas favoritas."
+      )
     ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Permitir acesso" })).toBeTruthy();
+  });
+
+  it("goes back from the permission request with Agora não", () => {
+    const deniedPermission = {
+      canAskAgain: true,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([deniedPermission, jest.fn(), jest.fn()]);
+
+    render(<CameraScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Agora não" }));
+
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("only asks for the permission that is still missing", async () => {
+    const deniedPermission = {
+      canAskAgain: true,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    const requestCameraPermission = jest.fn().mockResolvedValue(deniedPermission);
+    const requestMicrophonePermission = jest.fn();
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([deniedPermission, requestCameraPermission, jest.fn()]);
+    jest
+      .spyOn(ExpoCamera, "useMicrophonePermissions")
+      .mockReturnValue([
+        { ...deniedPermission, granted: true, status: "granted" as ExpoCamera.PermissionStatus },
+        requestMicrophonePermission,
+        jest.fn()
+      ]);
+
+    render(<CameraScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Permitir acesso" }));
+
+    await waitFor(() => expect(requestCameraPermission).toHaveBeenCalledTimes(1));
+    expect(requestMicrophonePermission).not.toHaveBeenCalled();
+  });
+
+  it("sends a permission denied for good to the system settings", async () => {
+    const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
+    const blockedPermission = {
+      canAskAgain: false,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    const requestCameraPermission = jest.fn();
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([blockedPermission, requestCameraPermission, jest.fn()]);
+
+    render(<CameraScreen />);
+
+    expect(screen.getByRole("header", { name: "O acesso está desativado" })).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Abrir configurações" }));
+
+    await waitFor(() => expect(openSettings).toHaveBeenCalledTimes(1));
+    expect(requestCameraPermission).not.toHaveBeenCalled();
+  });
+
+  it("reads the permissions again when the app comes back from the settings", async () => {
+    let appStateListener: ((state: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      appStateListener = listener;
+      return { remove: () => undefined };
+    });
+    const blockedPermission = {
+      canAskAgain: false,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    const getCameraPermission = jest.fn().mockResolvedValue(blockedPermission);
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([blockedPermission, jest.fn(), getCameraPermission]);
+
+    render(<CameraScreen />);
+    getCameraPermission.mockClear();
+
+    act(() => appStateListener?.("background"));
+    act(() => appStateListener?.("active"));
+
+    await waitFor(() => expect(getCameraPermission).toHaveBeenCalledTimes(1));
   });
 
   it("requests camera and microphone access when the permission button is pressed", async () => {
@@ -322,7 +419,11 @@ describe("CameraScreen", () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         "Permissão necessária",
-        "Permita acesso à galeria para escolher uma mídia."
+        "Permita acesso à galeria para escolher uma mídia.",
+        [
+          expect.objectContaining({ style: "cancel", text: "Cancelar" }),
+          expect.objectContaining({ text: "Abrir configurações" })
+        ]
       );
     });
     expect(expoImagePickerMock.mockLaunchImageLibraryAsync).not.toHaveBeenCalled();
