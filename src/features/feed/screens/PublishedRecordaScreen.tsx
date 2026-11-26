@@ -9,6 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
+import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import { getSessionGeneration } from "@/services/api/sessionLifecycle";
 import { useReportDialog } from "@/features/moderation";
 import { colors, spacing } from "@/theme";
@@ -41,6 +43,7 @@ export function PublishedRecordaScreen() {
   const queryClient = useQueryClient();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const handleTabBarPress = useBottomTabNavigation();
+  const isScreenFocused = useScreenFocused(navigation);
   const { params } = useRoute<RouteProp<RootStackParamList, "PublishedRecorda">>();
   const { posts, likedIds, deletedIds, openFeedItem, setLikeState } = useFeed();
   const { setActivePreview } = useFeedAudioActions();
@@ -165,7 +168,7 @@ export function PublishedRecordaScreen() {
   // Navigation only reads the post. Playback must remain owned by the shared
   // player when that feature is integrated, with no seek/play on screen mount.
   return (
-    <>
+    <ScreenVisibilityProvider visible={isScreenFocused}>
       <RecordaDetailView
         post={visiblePost ?? post}
         commentsLoading={comments.isPending}
@@ -223,7 +226,7 @@ export function PublishedRecordaScreen() {
         }}
       />
       {reportDialog}
-    </>
+    </ScreenVisibilityProvider>
   );
 }
 

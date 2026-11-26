@@ -7,7 +7,6 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  AppState,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
@@ -26,6 +25,8 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AnimatedHeart, AppText } from "@/components/ui";
+import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
+import { useAppForeground } from "@/hooks/useAppForeground";
 import { useAuthImageSource, type AuthImageSource } from "@/services/api";
 import { baseColors, colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
@@ -130,8 +131,11 @@ function RecordaVideo({
   const player = useVideoPlayer(source ?? null, (instance) => {
     instance.muted = true;
     instance.loop = true;
-    instance.play();
   });
+  // Plays only while this screen is on top and the app is in front (FIX-04).
+  const isScreenVisible = useIsScreenVisible();
+  const isForeground = useAppForeground();
+  const shouldPlay = isScreenVisible && isForeground;
 
   useEffect(() => {
     const handleStatus = (status: string) => {
@@ -154,14 +158,10 @@ function RecordaVideo({
     [recordaId, reporter, setMediaReady]
   );
 
-  // Don't keep decoding video while the app is in the background.
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") player.play();
-      else player.pause();
-    });
-    return () => subscription.remove();
-  }, [player]);
+    if (shouldPlay) player.play();
+    else player.pause();
+  }, [player, shouldPlay]);
 
   return (
     <>

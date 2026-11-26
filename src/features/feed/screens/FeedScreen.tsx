@@ -19,6 +19,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
+import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import { useReportDialog } from "@/features/moderation";
 import { resolveApiAssetUrl } from "@/services/api";
 import { useNotifications } from "@/features/notifications";
@@ -135,6 +137,8 @@ export function FeedScreen() {
   );
 
   const handleTabBarPress = useBottomTabNavigation();
+  // The Feed stays mounted under every screen opened from it; its video must not keep going.
+  const isScreenFocused = useScreenFocused(navigation);
 
   const handleCardShare = useCallback(
     (item: FeedItem) => {
@@ -498,8 +502,10 @@ export function FeedScreen() {
           style={styles.pager}
           testID="feed-pager"
         >
-          {generalFeed}
-          {followingFeed}
+          <ScreenVisibilityProvider visible={isScreenFocused}>
+            {generalFeed}
+            {followingFeed}
+          </ScreenVisibilityProvider>
         </Animated.ScrollView>
       </SafeAreaView>
       <BottomTabBar activeTab="feed" onPress={handleTabBarPress} />
