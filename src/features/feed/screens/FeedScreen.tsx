@@ -24,7 +24,7 @@ import { resolveApiAssetUrl } from "@/services/api";
 import { useNotifications } from "@/features/notifications";
 import { colors, spacing } from "@/theme";
 
-import { BottomTabBar, type BottomTab } from "../components/BottomTabBar";
+import { BottomTabBar } from "../components/BottomTabBar";
 import { FeedEmptyState } from "../components/FeedEmptyState";
 import { FeedGlow } from "../components/FeedGlow";
 import { FeedHeader } from "../components/FeedHeader";
@@ -35,6 +35,7 @@ import { useDeleteRecordaMutation } from "../hooks/useDeleteRecordaMutation";
 import { useFollowingFeed } from "../hooks/useFollowingFeed";
 import { useGeneralFeed } from "../hooks/useGeneralFeed";
 import { useRecordaLikeMutation } from "../hooks/useRecordaLikeMutation";
+import { useBottomTabNavigation } from "../navigation/useBottomTabNavigation";
 import { useFeedAudioActions } from "../state/FeedAudioContext";
 import { useFeed } from "../state/FeedContext";
 import type { FeedItem, FeedTab } from "../types";
@@ -133,15 +134,7 @@ export function FeedScreen() {
     [pageWidth, scrollX]
   );
 
-  const handleTabBarPress = (tab: BottomTab) => {
-    if (tab === "camera") {
-      navigation.navigate("Camera");
-    }
-
-    if (tab === "profile") {
-      navigation.navigate("Profile");
-    }
-  };
+  const handleTabBarPress = useBottomTabNavigation();
 
   const handleCardShare = useCallback(
     (item: FeedItem) => {

@@ -19,7 +19,8 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
-import { BottomTabBar, type BottomTab } from "@/features/feed/components/BottomTabBar";
+import { BottomTabBar } from "@/features/feed/components/BottomTabBar";
+import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
 import { FollowButton } from "@/features/follow";
 import { MemoryCalendarTab } from "@/features/memories-calendar/components/MemoryCalendarTab";
 import { DynamicMetricsDashboard } from "@/features/memories-metrics/components/DynamicMetricsDashboard";
@@ -56,6 +57,7 @@ const LOAD_MORE_THRESHOLD = 400;
  */
 export function UserProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const handleTabBarPress = useBottomTabNavigation();
   const blurCount = useBlurCount(navigation);
   const { params } = useRoute<RouteProp<RootStackParamList, "UserProfile">>();
   const { userId } = params;
@@ -104,12 +106,6 @@ export function UserProfileScreen() {
   if (isSelf) {
     return <View style={styles.screen} testID="user-profile-redirecting" />;
   }
-
-  const handleTabBarPress = (tab: BottomTab) => {
-    if (tab === "camera") navigation.navigate("Camera");
-    else if (tab === "feed") navigation.navigate("Feed");
-    else navigation.navigate("Profile");
-  };
 
   const refresh = async () => {
     setIsPullRefreshing(true);

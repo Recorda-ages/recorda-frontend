@@ -41,11 +41,26 @@ jest.mock("@/features/moderation/services/reportService", () => ({
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
+const mockReset = jest.fn();
+const mockStackState = {
+  index: 2,
+  routes: [
+    { key: "feed-1", name: "Feed" },
+    { key: "view-1", name: "RecordaView", params: { recordaId: "r-1" } },
+    { key: "user-1", name: "UserProfile", params: { userId: "user-2" } }
+  ]
+};
 let mockRoute = { params: { userId: "user-2" } };
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, replace: mockReplace }),
+  useNavigation: () => ({
+    getState: () => mockStackState,
+    goBack: mockGoBack,
+    navigate: mockNavigate,
+    replace: mockReplace,
+    reset: mockReset
+  }),
   useRoute: () => mockRoute
 }));
 
@@ -831,8 +846,11 @@ describe("UserProfileScreen", () => {
     fireEvent.press(screen.getByRole("tab", { name: "Feed" }));
     fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
 
-    expect(mockNavigate).toHaveBeenNthCalledWith(1, "Camera");
-    expect(mockNavigate).toHaveBeenNthCalledWith(2, "Feed");
-    expect(mockNavigate).toHaveBeenNthCalledWith(3, "Profile");
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("Camera");
+    // Tabs drop whatever was opened on top of the Feed instead of stacking more screens.
+    const feed = { key: "feed-1", name: "Feed", params: undefined };
+    expect(mockReset).toHaveBeenNthCalledWith(1, { index: 0, routes: [feed] });
+    expect(mockReset).toHaveBeenNthCalledWith(2, { index: 1, routes: [feed, { name: "Profile" }] });
   });
 });

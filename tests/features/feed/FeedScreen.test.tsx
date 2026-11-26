@@ -16,11 +16,17 @@ import { authApiClient } from "@/services/api";
 import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
 
 const mockNavigate = jest.fn();
+const mockReset = jest.fn();
+const mockStackState = { index: 0, routes: [{ key: "feed-1", name: "Feed" }] };
 const queryClients: QueryClient[] = [];
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate })
+  useNavigation: () => ({
+    getState: () => mockStackState,
+    navigate: mockNavigate,
+    reset: mockReset
+  })
 }));
 
 jest.mock("@/features/notifications", () => ({
@@ -200,6 +206,7 @@ describe("FeedScreen", () => {
   beforeEach(() => {
     resetAudioMock();
     mockNavigate.mockClear();
+    mockReset.mockClear();
     mockFetchNextPage.mockReset();
     mockRefetch.mockReset();
     mockGeneralFetchNextPage.mockReset();
@@ -781,16 +788,21 @@ describe("FeedScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("UserSearch");
   });
 
-  it("opens the camera and the profile from the tab bar", () => {
+  it("opens the camera and the profile from the tab bar without stacking screens", () => {
     renderScreen();
 
     fireEvent.press(screen.getByTestId("tab-bar-camera"));
     fireEvent.press(screen.getByTestId("tab-bar-profile"));
     fireEvent.press(screen.getByTestId("tab-bar-feed"));
 
-    expect(mockNavigate).toHaveBeenNthCalledWith(1, "Camera");
-    expect(mockNavigate).toHaveBeenNthCalledWith(2, "Profile");
-    expect(mockNavigate).toHaveBeenCalledTimes(2);
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("Camera");
+    // The Profile goes right on top of this same Feed; pressing Feed on the Feed does nothing.
+    expect(mockReset).toHaveBeenCalledTimes(1);
+    expect(mockReset).toHaveBeenCalledWith({
+      index: 1,
+      routes: [{ key: "feed-1", name: "Feed", params: undefined }, { name: "Profile" }]
+    });
   });
 
   it("shows the unread badge on the bell and opens the notifications screen", () => {
