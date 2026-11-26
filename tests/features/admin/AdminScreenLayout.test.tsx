@@ -16,7 +16,11 @@ const mockNavigate = jest.fn();
 const mockReset = jest.fn();
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate, reset: mockReset })
+  useNavigation: () => ({
+    navigate: mockNavigate,
+    reset: mockReset,
+    getState: () => ({ routes: [{ key: "detail-1", name: "AdminReportDetail" }] })
+  })
 }));
 jest.mock("@/features/auth/session", () => ({
   ...jest.requireActual("@/features/auth/session"),
@@ -73,7 +77,7 @@ describe("AdminScreenLayout", () => {
       ["Auditoria", "AdminAuditLog"]
     ]) {
       fireEvent.press(screen.getByRole("tab", { name: label }));
-      expect(mockNavigate).toHaveBeenCalledWith(route);
+      expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: route }] });
     }
     for (const label of ["Feed", "Perfil", "Câmera"]) expect(screen.queryByText(label)).toBeNull();
   });

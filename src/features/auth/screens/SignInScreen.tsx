@@ -78,7 +78,7 @@ export function SignInScreen() {
       footerLabel={t("auth.signIn.noAccount")}
       footerTestID="sign-up-link"
       logo={t("auth.signIn.logo")}
-      onFooterActionPress={() => navigation.navigate("SignUp")}
+      onFooterActionPress={() => navigation.replace("SignUp")}
       rootTestID="login-screen"
       subtitle={t("auth.signIn.subtitle")}
       testID="sign-in-screen"

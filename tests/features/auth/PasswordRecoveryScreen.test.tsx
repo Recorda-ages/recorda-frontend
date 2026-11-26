@@ -22,6 +22,7 @@ function renderPasswordRecoveryScreen() {
   const navigation = {
     goBack: jest.fn(),
     navigate: jest.fn(),
+    popTo: jest.fn(),
     reset: jest.fn()
   };
 
@@ -123,7 +124,7 @@ describe("PasswordRecoveryScreen", () => {
 
     fireEvent.press(screen.getByTestId("login-link"));
 
-    expect(navigation.navigate).toHaveBeenCalledWith("Login");
+    expect(navigation.popTo).toHaveBeenCalledWith("Login");
   });
 
   it("shows success feedback after submitting a valid form", async () => {

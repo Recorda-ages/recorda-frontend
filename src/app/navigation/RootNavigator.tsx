@@ -154,7 +154,9 @@ function AdminUsersRoute() {
         testID="admin-users-route"
       >
         <AdminUsersScreen
-          onViewHistory={(userId) => navigation.navigate("AdminUserDetail", { userId })}
+          onViewHistory={(userId) =>
+            navigation.navigate("AdminUserDetail", { userId }, { pop: true })
+          }
           renderModerationActions={renderModerationActions}
         />
       </AdminScreenLayout>

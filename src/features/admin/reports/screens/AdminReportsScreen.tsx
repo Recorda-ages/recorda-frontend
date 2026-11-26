@@ -81,10 +81,14 @@ export function AdminReportsScreen() {
   const { canSearch, items, total } = reports;
 
   const openReport = (item: AdminReportGroup) => {
-    navigation.navigate("AdminReportDetail", {
-      targetId: item.targetId,
-      targetType: item.targetType
-    });
+    navigation.navigate(
+      "AdminReportDetail",
+      {
+        targetId: item.targetId,
+        targetType: item.targetType
+      },
+      { pop: true }
+    );
   };
 
   const handleEndReached = () => {

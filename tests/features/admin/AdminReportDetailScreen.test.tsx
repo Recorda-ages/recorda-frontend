@@ -165,7 +165,11 @@ describe("AdminReportDetailScreen", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "Abrir usuário" }));
 
-    expect(mockNavigate).toHaveBeenCalledWith("AdminUserDetail", { userId: "user-1088" });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "AdminUserDetail",
+      { userId: "user-1088" },
+      { pop: true }
+    );
   });
 
   it("only offers to reopen reports that were already closed", async () => {

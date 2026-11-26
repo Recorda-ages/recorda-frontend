@@ -226,8 +226,11 @@ describe("UserProfileScreen", () => {
       mockRoute = { params: { userId: VIEWER.user_id } };
       renderScreen();
 
-      expect(mockReplace).toHaveBeenCalledTimes(1);
-      expect(mockReplace).toHaveBeenCalledWith("Profile");
+      expect(mockReset).toHaveBeenCalledTimes(1);
+      expect(mockReset).toHaveBeenCalledWith({
+        index: 1,
+        routes: [{ key: "feed-1", name: "Feed", params: undefined }, { name: "Profile" }]
+      });
       expect(mockGetUserProfile).not.toHaveBeenCalled();
     });
 
@@ -237,8 +240,13 @@ describe("UserProfileScreen", () => {
       );
       renderScreen(null);
 
-      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("Profile"));
-      expect(mockReplace).toHaveBeenCalledTimes(1);
+      await waitFor(() =>
+        expect(mockReset).toHaveBeenCalledWith({
+          index: 1,
+          routes: [{ key: "feed-1", name: "Feed", params: undefined }, { name: "Profile" }]
+        })
+      );
+      expect(mockReset).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId("profile-header")).toBeNull();
     });
   });
@@ -672,7 +680,11 @@ describe("UserProfileScreen", () => {
 
       fireEvent.press(await screen.findByTestId("recorda-grid-item-r2"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "r2" });
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "PublishedRecorda",
+        { postId: "r2" },
+        { pop: true }
+      );
     });
   });
 

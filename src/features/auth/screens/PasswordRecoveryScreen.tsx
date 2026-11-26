@@ -77,7 +77,7 @@ export function PasswordRecoveryScreen({ navigation }: PasswordRecoveryScreenPro
       footerLabel={t("auth.passwordRecovery.rememberedPassword")}
       footerTestID="login-link"
       logo={t("auth.passwordRecovery.logo")}
-      onFooterActionPress={() => navigation.navigate("Login")}
+      onFooterActionPress={() => navigation.popTo("Login")}
       subtitle={t("auth.passwordRecovery.description")}
       testID="password-recovery-screen"
       title={t("auth.passwordRecovery.title")}

@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
+import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { AppText, Button, ErrorState, ScreenHeader } from "@/components/ui";
 import { ApiError } from "@/services/api/errors";
@@ -21,6 +22,7 @@ import type { FriendProfile, FriendsTab } from "../types";
 
 export function FriendsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const handleTabBarPress = useBottomTabNavigation();
   const route = useRoute<RouteProp<RootStackParamList, "Friends">>();
   const { t } = useTranslation();
   // The profile counters open the list they were tapped on; otherwise followers first.
@@ -53,8 +55,8 @@ export function FriendsScreen() {
   };
 
   const handleProfilePress = (profile: FriendProfile) => {
-    if (profile.id === ownUserId) navigation.navigate("Profile");
-    else navigation.navigate("UserProfile", { userId: profile.id });
+    if (profile.id === ownUserId) handleTabBarPress("profile");
+    else navigation.navigate("UserProfile", { userId: profile.id }, { pop: true });
   };
 
   return (

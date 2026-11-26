@@ -201,7 +201,7 @@ export function PublishedRecordaScreen() {
             recordaId: params.postId
           });
         }}
-        onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId })}
+        onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
         onReport={() => openReport({ recordaId: post.id, type: "RECORDA" })}
         onShare={() =>
           navigation.navigate("ShareCard", {

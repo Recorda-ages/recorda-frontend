@@ -190,7 +190,7 @@ export function AdminReportDetailScreen({
       {detail.data ? (
         <DetailContent
           detail={detail.data}
-          onOpenUser={(userId) => navigation.navigate("AdminUserDetail", { userId })}
+          onOpenUser={(userId) => navigation.navigate("AdminUserDetail", { userId }, { pop: true })}
           onRefresh={() => void detail.refetch()}
           onRemoveRecorda={openRemoval}
           onSelectStatus={openDialog}

@@ -195,7 +195,7 @@ describe("UserSearchScreen", () => {
     typeAndSettle("ja");
     fireEvent.press(screen.getByTestId("user-search-result-user-2"));
 
-    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-2" });
+    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-2" }, { pop: true });
   });
 
   it("shows suggested profiles under the input while the field is empty", () => {
@@ -205,7 +205,7 @@ describe("UserSearchScreen", () => {
     expect(screen.getByText("maria")).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("suggested-profile-sugg-1"));
-    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "sugg-1" });
+    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "sugg-1" }, { pop: true });
   });
 
   it("hides suggested profiles once the user starts typing", () => {
