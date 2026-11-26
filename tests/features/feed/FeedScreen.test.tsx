@@ -529,7 +529,11 @@ describe("FeedScreen", () => {
       fireEvent.press(screen.getByTestId("feed-post-general-2"));
 
       await waitFor(() =>
-        expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "general-2" })
+        expect(mockNavigate).toHaveBeenCalledWith(
+          "PublishedRecorda",
+          { postId: "general-2" },
+          { pop: true }
+        )
       );
     });
 
@@ -539,7 +543,7 @@ describe("FeedScreen", () => {
 
       fireEvent.press(screen.getByLabelText("Abrir perfil de maria.silva"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-a" });
+      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-a" }, { pop: true });
       expect(mockNavigate).not.toHaveBeenCalledWith("PublishedRecorda", expect.anything());
     });
   });
@@ -764,7 +768,11 @@ describe("FeedScreen", () => {
       fireEvent.press(screen.getByTestId("feed-post-recorda-1"));
 
       await waitFor(() =>
-        expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "recorda-1" })
+        expect(mockNavigate).toHaveBeenCalledWith(
+          "PublishedRecorda",
+          { postId: "recorda-1" },
+          { pop: true }
+        )
       );
     });
 
@@ -775,7 +783,7 @@ describe("FeedScreen", () => {
       switchTab("Seguindo");
       fireEvent.press(screen.getByLabelText("Abrir perfil de lucas_almeida"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-1" });
+      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-1" }, { pop: true });
       expect(mockNavigate).not.toHaveBeenCalledWith("PublishedRecorda", expect.anything());
     });
   });

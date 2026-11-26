@@ -20,7 +20,11 @@ import { SessionProviders } from "../../providers/SessionProviders";
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
-const mockNavigation = { navigate: mockNavigate, reset: mockReset };
+const mockNavigation = {
+  navigate: mockNavigate,
+  reset: mockReset,
+  getState: () => ({ routes: [{ name: "AdminReports", key: "reports-1" }] })
+};
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
@@ -207,10 +211,14 @@ describe("AdminReportsScreen", () => {
 
     fireEvent.press(await screen.findByTestId("admin-report-row-RECORDA-recorda-1"));
 
-    expect(mockNavigate).toHaveBeenCalledWith("AdminReportDetail", {
-      targetId: "recorda-1",
-      targetType: "RECORDA"
-    });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "AdminReportDetail",
+      {
+        targetId: "recorda-1",
+        targetType: "RECORDA"
+      },
+      { pop: true }
+    );
   });
 
   it("loads the next page when the end of the list is reached", async () => {
@@ -335,7 +343,10 @@ describe("AdminReportsScreen", () => {
 
     fireEvent.press(screen.getByRole("tab", { name: "Usuários" }));
 
-    expect(mockNavigate).toHaveBeenCalledWith("AdminUsers");
+    expect(mockReset).toHaveBeenCalledWith({
+      index: 0,
+      routes: [{ name: "AdminUsers", key: undefined }]
+    });
     expect(screen.getByRole("tab", { name: "Denúncias" }).props.accessibilityState).toMatchObject({
       selected: true
     });

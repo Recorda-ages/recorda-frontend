@@ -18,13 +18,26 @@ jest.mock("@/features/friends/api/friendsApi", () => ({
 
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
+const mockReset = jest.fn();
 let mockRoute = {
   params: undefined as { tab?: "seguidores" | "seguindo"; userId?: string } | undefined
 };
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }),
+  useNavigation: () => ({
+    goBack: mockGoBack,
+    navigate: mockNavigate,
+    reset: mockReset,
+    getState: () => ({
+      index: 2,
+      routes: [
+        { name: "Feed", key: "feed" },
+        { name: "Profile", key: "profile" },
+        { name: "Friends", key: "friends" }
+      ]
+    })
+  }),
   useRoute: () => mockRoute
 }));
 
@@ -127,7 +140,22 @@ describe("FriendsScreen", () => {
 
     fireEvent.press(await screen.findByText("Anne Wilson"));
 
-    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "2" });
+    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "2" }, { pop: true });
+  });
+
+  it("returns to the existing own profile without leaving a duplicate or the friends list behind", async () => {
+    mockListFollowers.mockResolvedValue([
+      { avatarUrl: null, displayName: "Test User", id: "user-1", username: "testuser" }
+    ]);
+    renderScreen();
+    fireEvent.press(await screen.findByText("Test User"));
+    expect(mockReset).toHaveBeenCalledWith({
+      index: 1,
+      routes: [
+        { name: "Feed", key: "feed", params: undefined },
+        { name: "Profile", key: "profile", params: undefined }
+      ]
+    });
   });
 
   it("opens the pressed following's profile", async () => {
@@ -139,7 +167,11 @@ describe("FriendsScreen", () => {
     fireEvent.press(screen.getByText("Seguindo"));
     fireEvent.press(await screen.findByText("Kim Lee"));
 
-    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "following-7" });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "UserProfile",
+      { userId: "following-7" },
+      { pop: true }
+    );
   });
 
   it("navigates back when the back button is pressed", async () => {

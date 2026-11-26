@@ -13,6 +13,7 @@ import { paperTheme } from "@/theme";
 
 const mockNavigation = {
   navigate: jest.fn(),
+  replace: jest.fn(),
   reset: jest.fn()
 };
 
@@ -276,6 +277,6 @@ describe("SignInScreen", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("PasswordRecovery");
 
     fireEvent.press(screen.getByTestId("sign-up-link"));
-    expect(navigation.navigate).toHaveBeenCalledWith("SignUp");
+    expect(navigation.replace).toHaveBeenCalledWith("SignUp");
   });
 });

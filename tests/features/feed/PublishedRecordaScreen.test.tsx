@@ -684,8 +684,18 @@ describe("PublishedRecordaScreen", () => {
       fireEvent.press(screen.getByTestId("recorda-author-avatar-button"));
 
       expect(mockNavigate).toHaveBeenCalledTimes(2);
-      expect(mockNavigate).toHaveBeenNthCalledWith(1, "UserProfile", { userId: "user-2" });
-      expect(mockNavigate).toHaveBeenNthCalledWith(2, "UserProfile", { userId: "user-2" });
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        1,
+        "UserProfile",
+        { userId: "user-2" },
+        { pop: true }
+      );
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        2,
+        "UserProfile",
+        { userId: "user-2" },
+        { pop: true }
+      );
     });
 
     it("opens a commenter's profile from the username and the avatar", async () => {
@@ -696,8 +706,18 @@ describe("PublishedRecordaScreen", () => {
       fireEvent.press(screen.getByLabelText("Abrir perfil de ana"));
 
       expect(mockNavigate).toHaveBeenCalledTimes(2);
-      expect(mockNavigate).toHaveBeenNthCalledWith(1, "UserProfile", { userId: "user-3" });
-      expect(mockNavigate).toHaveBeenNthCalledWith(2, "UserProfile", { userId: "user-3" });
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        1,
+        "UserProfile",
+        { userId: "user-3" },
+        { pop: true }
+      );
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        2,
+        "UserProfile",
+        { userId: "user-3" },
+        { pop: true }
+      );
     });
   });
 

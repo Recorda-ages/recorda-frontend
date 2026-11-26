@@ -84,9 +84,9 @@ export function UserProfileScreen() {
   useEffect(() => {
     if (isSelf && !redirected.current) {
       redirected.current = true;
-      navigation.replace("Profile");
+      handleTabBarPress("profile");
     }
-  }, [isSelf, navigation]);
+  }, [isSelf, handleTabBarPress]);
 
   // Access lost (e.g. unfollowed a private account): drop the Recordas already cached, so
   // nothing restricted stays around to show up if access comes back.
@@ -176,7 +176,7 @@ export function UserProfileScreen() {
             isRefreshing={isPullRefreshing}
             onLoadMore={loadMore}
             onPressRecorda={(recordaId) =>
-              navigation.navigate("PublishedRecorda", { postId: recordaId })
+              navigation.navigate("PublishedRecorda", { postId: recordaId }, { pop: true })
             }
             onRefresh={() => void refresh()}
             onScroll={handleScroll}

@@ -377,7 +377,11 @@ describe("MyProfileScreen", () => {
 
       fireEvent.press(await screen.findByTestId("recorda-grid-item-r2"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "r2" });
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "PublishedRecorda",
+        { postId: "r2" },
+        { pop: true }
+      );
     });
 
     it("requests the next page near the end of the scroll, once at a time", async () => {

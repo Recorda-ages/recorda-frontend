@@ -567,10 +567,20 @@ describe("NotificationsScreen", () => {
     fireEvent.press(screen.getByTestId("notification-n-like"));
     fireEvent.press(screen.getByTestId("notification-n-follower"));
 
-    expect(mockNavigate).toHaveBeenNthCalledWith(1, "PublishedRecorda", {
-      postId: "recorda-1"
-    });
-    expect(mockNavigate).toHaveBeenNthCalledWith(2, "UserProfile", { userId: "user-9" });
+    expect(mockNavigate).toHaveBeenNthCalledWith(
+      1,
+      "PublishedRecorda",
+      {
+        postId: "recorda-1"
+      },
+      { pop: true }
+    );
+    expect(mockNavigate).toHaveBeenNthCalledWith(
+      2,
+      "UserProfile",
+      { userId: "user-9" },
+      { pop: true }
+    );
   });
 
   it("loads the next notification page at the end of the list", async () => {

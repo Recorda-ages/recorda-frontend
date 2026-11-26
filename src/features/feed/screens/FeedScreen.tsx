@@ -172,7 +172,7 @@ export function FeedScreen() {
         item.song_preview_url,
         previewOptions(activeTabRef.current, item)
       );
-      navigation.navigate("PublishedRecorda", { postId: item.recorda_id });
+      navigation.navigate("PublishedRecorda", { postId: item.recorda_id }, { pop: true });
     },
     [navigation, openFeedItem, setActivePreview]
   );
@@ -199,7 +199,7 @@ export function FeedScreen() {
 
   // The profile screen sends the signed-in user on to "Profile", so no check is needed here.
   const handleAuthorPress = useCallback(
-    (userId: string) => navigation.navigate("UserProfile", { userId }),
+    (userId: string) => navigation.navigate("UserProfile", { userId }, { pop: true }),
     [navigation]
   );
 

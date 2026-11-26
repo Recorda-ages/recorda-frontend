@@ -71,13 +71,15 @@ export function NotificationsScreen() {
     if (item.recorda_id && ["COMMENT", "LIKE", "MENTION"].includes(item.type)) {
       const recordaId = item.recorda_id;
 
-      return () => navigation.navigate("PublishedRecorda", { postId: recordaId });
+      return () => navigation.navigate("PublishedRecorda", { postId: recordaId }, { pop: true });
     }
 
     if (item.type === "NEW_FOLLOWER" || item.type === "FOLLOW_ACCEPTED") {
       const userId = item.sender?.user_id;
 
-      return userId ? () => navigation.navigate("UserProfile", { userId }) : undefined;
+      return userId
+        ? () => navigation.navigate("UserProfile", { userId }, { pop: true })
+        : undefined;
     }
 
     return undefined;

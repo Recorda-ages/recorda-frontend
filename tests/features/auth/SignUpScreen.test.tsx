@@ -14,6 +14,7 @@ import { ApiError } from "@/services/api/errors";
 const mockNavigation = {
   goBack: jest.fn(),
   navigate: jest.fn(),
+  replace: jest.fn(),
   reset: jest.fn()
 };
 
@@ -384,6 +385,6 @@ describe("SignUpScreen", () => {
 
     fireEvent.press(screen.getByTestId("login-link"));
 
-    expect(navigation.navigate).toHaveBeenCalledWith("Login");
+    expect(navigation.replace).toHaveBeenCalledWith("Login");
   });
 });

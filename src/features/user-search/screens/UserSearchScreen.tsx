@@ -70,7 +70,7 @@ export function UserSearchScreen() {
 
       {query.trim() ? null : (
         <SuggestedProfiles
-          onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId })}
+          onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
         />
       )}
 
@@ -90,7 +90,7 @@ export function UserSearchScreen() {
         renderItem={({ item }) => (
           <UserSearchResultRow
             item={item}
-            onPress={(userId) => navigation.navigate("UserProfile", { userId })}
+            onPress={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
           />
         )}
       />
