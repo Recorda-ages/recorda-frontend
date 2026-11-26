@@ -90,10 +90,21 @@ jest.mock("@/features/onboarding/api/music", () => ({
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
+const mockStackState = {
+  index: 1,
+  routes: [
+    { key: "feed-1", name: "Feed" },
+    { key: "profile-1", name: "Profile" }
+  ]
+};
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate, reset: mockReset })
+  useNavigation: () => ({
+    getState: () => mockStackState,
+    navigate: mockNavigate,
+    reset: mockReset
+  })
 }));
 
 const mockGetMyProfile = profileService.getMyProfile as jest.Mock;
@@ -493,9 +504,14 @@ describe("MyProfileScreen", () => {
       fireEvent.press(screen.getByRole("tab", { name: "Feed" }));
       fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
 
-      expect(mockNavigate).toHaveBeenNthCalledWith(1, "Camera");
-      expect(mockNavigate).toHaveBeenNthCalledWith(2, "Feed");
-      expect(mockNavigate).toHaveBeenCalledTimes(2);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("Camera");
+      // Back to the Feed already under the profile; pressing Perfil on Perfil does nothing.
+      expect(mockReset).toHaveBeenCalledTimes(1);
+      expect(mockReset).toHaveBeenCalledWith({
+        index: 0,
+        routes: [{ key: "feed-1", name: "Feed", params: undefined }]
+      });
     });
   });
 
