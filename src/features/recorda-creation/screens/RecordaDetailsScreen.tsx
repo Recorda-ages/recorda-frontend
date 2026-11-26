@@ -88,10 +88,13 @@ export function RecordaDetailsScreen({ draft, onPublish, onShare }: RecordaDetai
 
     handledSuccessRef.current = true;
     storedDraft.reset();
-    navigation.reset({
-      index: 0,
-      routes: [{ name: "Feed" }]
-    });
+    // Closes the creation flow and shows the Feed tab at its root; the published Recorda
+    // shows up there because publishing refreshes the feeds.
+    navigation.navigate(
+      "Main",
+      { screen: "FeedTab", params: { screen: "Feed", pop: true } },
+      { pop: true }
+    );
   }, [navigation, onPublish, publishFlow.status, storedDraft, t]);
 
   function handleDescriptionChange(text: string) {

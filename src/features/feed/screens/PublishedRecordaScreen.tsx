@@ -20,7 +20,6 @@ import { ApiError, resolveApiAssetUrl } from "@/services/api";
 import { RecordaDetailView } from "../components/RecordaDetailView";
 import { useRecordaLikeMutation } from "../hooks/useRecordaLikeMutation";
 import { useDeleteRecordaMutation } from "../hooks/useDeleteRecordaMutation";
-import { useBottomTabNavigation } from "../navigation/useBottomTabNavigation";
 import { useRecordaDetails } from "../hooks/useRecordaDetails";
 import { recordaCommentsQueryKey } from "../queryKeys";
 import { feedService } from "../services/feedService";
@@ -42,7 +41,6 @@ function toFeedComment(comment: RecordaCommentResponse): FeedComment {
 export function PublishedRecordaScreen() {
   const queryClient = useQueryClient();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const handleTabBarPress = useBottomTabNavigation();
   const isScreenFocused = useScreenFocused(navigation);
   const { params } = useRoute<RouteProp<RootStackParamList, "PublishedRecorda">>();
   const { posts, likedIds, deletedIds, openFeedItem, setLikeState } = useFeed();
@@ -212,7 +210,6 @@ export function PublishedRecordaScreen() {
             songTitle: post.song.title
           })
         }
-        onTabPress={handleTabBarPress}
       />
       <DeleteCommentDialog
         visible={!!commentToDelete}

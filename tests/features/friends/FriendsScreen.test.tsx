@@ -143,19 +143,18 @@ describe("FriendsScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "2" }, { pop: true });
   });
 
-  it("returns to the existing own profile without leaving a duplicate or the friends list behind", async () => {
+  it("shows the own profile on the Profile tab root instead of stacking it", async () => {
     mockListFollowers.mockResolvedValue([
       { avatarUrl: null, displayName: "Test User", id: "user-1", username: "testuser" }
     ]);
     renderScreen();
     fireEvent.press(await screen.findByText("Test User"));
-    expect(mockReset).toHaveBeenCalledWith({
-      index: 1,
-      routes: [
-        { name: "Feed", key: "feed", params: undefined },
-        { name: "Profile", key: "profile", params: undefined }
-      ]
-    });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "Main",
+      { screen: "ProfileTab", params: { screen: "Profile", pop: true } },
+      { pop: true }
+    );
+    expect(mockReset).not.toHaveBeenCalled();
   });
 
   it("opens the pressed following's profile", async () => {

@@ -26,7 +26,6 @@ import { resolveApiAssetUrl } from "@/services/api";
 import { useNotifications } from "@/features/notifications";
 import { colors, spacing } from "@/theme";
 
-import { BottomTabBar } from "../components/BottomTabBar";
 import { FeedEmptyState } from "../components/FeedEmptyState";
 import { FeedGlow } from "../components/FeedGlow";
 import { FeedHeader } from "../components/FeedHeader";
@@ -37,7 +36,6 @@ import { useDeleteRecordaMutation } from "../hooks/useDeleteRecordaMutation";
 import { useFollowingFeed } from "../hooks/useFollowingFeed";
 import { useGeneralFeed } from "../hooks/useGeneralFeed";
 import { useRecordaLikeMutation } from "../hooks/useRecordaLikeMutation";
-import { useBottomTabNavigation } from "../navigation/useBottomTabNavigation";
 import { useFeedAudioActions } from "../state/FeedAudioContext";
 import { useFeed } from "../state/FeedContext";
 import type { FeedItem, FeedTab } from "../types";
@@ -136,7 +134,6 @@ export function FeedScreen() {
     [pageWidth, scrollX]
   );
 
-  const handleTabBarPress = useBottomTabNavigation();
   // The Feed stays mounted under every screen opened from it; its video must not keep going.
   const isScreenFocused = useScreenFocused(navigation);
 
@@ -508,7 +505,6 @@ export function FeedScreen() {
           </ScreenVisibilityProvider>
         </Animated.ScrollView>
       </SafeAreaView>
-      <BottomTabBar activeTab="feed" onPress={handleTabBarPress} />
       {reportDialog}
       <DeleteRecordaDialog
         error={deleteRecorda.isError}

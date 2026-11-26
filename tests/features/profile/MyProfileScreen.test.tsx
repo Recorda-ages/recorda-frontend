@@ -500,22 +500,13 @@ describe("MyProfileScreen", () => {
       });
     });
 
-    it("keeps the bottom tab bar on Perfil and navigates from it", async () => {
+    it("leaves the bottom tab bar to the tab navigator", async () => {
       await renderLoaded();
 
-      expect(screen.getByRole("tab", { name: "Perfil" })).toBeSelected();
-      fireEvent.press(screen.getByRole("tab", { name: "Criar Recorda" }));
-      fireEvent.press(screen.getByRole("tab", { name: "Feed" }));
-      fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
-
-      expect(mockNavigate).toHaveBeenCalledTimes(1);
-      expect(mockNavigate).toHaveBeenCalledWith("Camera");
-      // Back to the Feed already under the profile; pressing Perfil on Perfil does nothing.
-      expect(mockReset).toHaveBeenCalledTimes(1);
-      expect(mockReset).toHaveBeenCalledWith({
-        index: 0,
-        routes: [{ key: "feed-1", name: "Feed", params: undefined }]
-      });
+      // MainTabs renders the bar once, outside the tab screens.
+      for (const tab of ["camera", "feed", "profile"]) {
+        expect(screen.queryByTestId(`tab-bar-${tab}`)).toBeNull();
+      }
     });
   });
 

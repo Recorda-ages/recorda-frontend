@@ -121,11 +121,7 @@ export function AdminReportsScreen() {
   };
 
   return (
-    <AdminScreenLayout
-      activeTab="reports"
-      title={t("admin.reports.title")}
-      testID="admin-reports-screen"
-    >
+    <AdminScreenLayout title={t("admin.reports.title")} testID="admin-reports-screen">
       {canSearch ? (
         <AdminSearchInput
           accessibilityLabel={t("admin.reports.search")}
