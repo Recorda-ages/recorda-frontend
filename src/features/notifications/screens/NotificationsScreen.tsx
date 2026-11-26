@@ -3,14 +3,13 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, ErrorState, Loading } from "@/components/ui";
-import { colors, fontFamily, spacing } from "@/theme";
+import { AppText, Button, ErrorState, Loading, ScreenHeader } from "@/components/ui";
+import { colors, spacing } from "@/theme";
 
 import { NotificationRow } from "../components/NotificationRow";
 import {
@@ -124,19 +123,12 @@ export function NotificationsScreen() {
     <View style={styles.screen} testID="notifications-screen">
       <StatusBar style="light" />
       <SafeAreaView edges={["top"]} style={styles.content}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel={t("notifications.back")}
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => navigation.goBack()}
-            testID="notifications-back"
-          >
-            <Icon color={colors.neutrals[100]} size={28} source="chevron-left" />
-          </Pressable>
-          <AppText style={styles.title}>{t("notifications.title")}</AppText>
-          <View style={styles.headerSpacer} />
-        </View>
+        <ScreenHeader
+          backLabel={t("notifications.back")}
+          backTestID="notifications-back"
+          onBack={() => navigation.goBack()}
+          title={t("notifications.title")}
+        />
 
         {notifications.isPending ? <Loading label={t("notifications.loading")} /> : null}
 
@@ -210,27 +202,11 @@ const styles = StyleSheet.create({
     gap: spacing[3],
     padding: spacing[4]
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[4]
-  },
-  headerSpacer: {
-    width: 28
-  },
   readError: {
     paddingHorizontal: spacing[4]
   },
   screen: {
     backgroundColor: colors.neutrals[900],
     flex: 1
-  },
-  title: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.bold,
-    fontSize: 20,
-    textAlign: "center"
   }
 });

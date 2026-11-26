@@ -492,6 +492,7 @@
   },
   "friends": {
     "title": "Amigos",
+    "back": "Volver",
     "followers": "Seguidores",
     "following": "Siguiendo",
     "search": "Buscar por usuario",

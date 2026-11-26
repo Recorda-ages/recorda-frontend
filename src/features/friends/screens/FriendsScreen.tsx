@@ -1,14 +1,13 @@
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
-import { AppText, Button, ErrorState } from "@/components/ui";
+import { AppText, Button, ErrorState, ScreenHeader } from "@/components/ui";
 import { ApiError } from "@/services/api/errors";
 import { colors, spacing } from "@/theme";
 
@@ -61,15 +60,11 @@ export function FriendsScreen() {
   return (
     <View style={styles.screen}>
       <SafeAreaView edges={["top"]} style={styles.safeArea}>
-        <View style={styles.header}>
-          <Pressable hitSlop={8} onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons color={colors.neutrals[100]} name="chevron-back" size={24} />
-          </Pressable>
-          <AppText style={styles.title} variant="headline4">
-            {t("friends.title")}
-          </AppText>
-          <View style={styles.headerSpacer} />
-        </View>
+        <ScreenHeader
+          backLabel={t("friends.back")}
+          onBack={() => navigation.goBack()}
+          title={t("friends.title")}
+        />
 
         <FriendsTabBar activeTab={activeTab} onChange={setActiveTab} />
 
@@ -143,12 +138,6 @@ export function FriendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    alignItems: "center",
-    height: 32,
-    justifyContent: "center",
-    width: 32
-  },
   content: {
     flex: 1,
     paddingHorizontal: spacing[5]
@@ -164,16 +153,6 @@ const styles = StyleSheet.create({
   footerLoader: {
     marginVertical: spacing[4]
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing[5],
-    paddingVertical: spacing[4]
-  },
-  headerSpacer: {
-    width: 32
-  },
   safeArea: {
     flex: 1
   },
@@ -186,9 +165,5 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingBottom: spacing[4]
-  },
-  title: {
-    color: colors.neutrals[100],
-    fontWeight: "700"
   }
 });

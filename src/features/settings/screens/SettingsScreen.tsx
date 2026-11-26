@@ -9,7 +9,7 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, ErrorState, Loading } from "@/components/ui";
+import { AppText, Button, ErrorState, Loading, ScreenHeader } from "@/components/ui";
 import { colors, fontFamily, spacing } from "@/theme";
 
 import { SignOutDialog } from "../components/SignOutDialog";
@@ -64,19 +64,11 @@ export function SettingsScreen({ onSignOut }: Readonly<Props>) {
   return (
     <SafeAreaView style={styles.screen} testID="settings-screen">
       <StatusBar style="light" />
-      <View style={styles.header}>
-        <Pressable
-          accessibilityLabel={t("settings.back")}
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={() => navigation.goBack()}
-          style={styles.back}
-        >
-          <Icon color={colors.neutrals[100]} size={28} source="chevron-left" />
-        </Pressable>
-        <AppText style={styles.title}>{t("settings.title")}</AppText>
-        <View style={styles.back} />
-      </View>
+      <ScreenHeader
+        backLabel={t("settings.back")}
+        onBack={() => navigation.goBack()}
+        title={t("settings.title")}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         {notice ? (
           <AppText
@@ -303,13 +295,6 @@ function ConfirmationDialog({
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.neutrals[900], flex: 1 },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    padding: spacing[4]
-  },
-  back: { width: 32, minHeight: 44, justifyContent: "center" },
   title: {
     color: colors.neutrals[100],
     fontFamily: fontFamily.primary.bold,
