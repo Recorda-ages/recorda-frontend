@@ -10,6 +10,7 @@ import {
   Alert,
   Animated,
   Image,
+  Linking,
   PanResponder,
   Pressable,
   StyleSheet,
@@ -19,7 +20,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, Screen } from "@/components/ui";
+import { PermissionRequestView } from "@/components/ui";
+import { useAppForeground } from "@/hooks/useAppForeground";
 import { baseColors, radius, spacing } from "@/theme";
 
 import { PinchZoomTracker } from "../utils/pinchZoom";
@@ -54,8 +56,9 @@ const MAX_ZOOM = 0.5;
 
 export function CameraScreen() {
   const { t } = useTranslation();
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
-  const [microphonePermission, requestMicrophonePermission] = useMicrophonePermissions();
+  const [cameraPermission, requestCameraPermission, getCameraPermission] = useCameraPermissions();
+  const [microphonePermission, requestMicrophonePermission, getMicrophonePermission] =
+    useMicrophonePermissions();
   const [mediaLibraryPermission, requestMediaLibraryPermission] = useMediaLibraryPermissions();
   const [facing, setFacing] = useState<"back" | "front">("back");
   const [cameraMode, setCameraMode] = useState<CameraMode>("picture");
@@ -201,22 +204,47 @@ export function CameraScreen() {
     }
   }, [isFocused]);
 
+  // Coming back from the system settings: the permission hooks only read the status on
+  // mount, so a permission turned on over there would leave this screen stuck (FIX-05).
+  const isForeground = useAppForeground();
+  const hasAllPermissions = Boolean(cameraPermission?.granted && microphonePermission?.granted);
+  useEffect(() => {
+    if (!isForeground || hasAllPermissions) return;
+    void getCameraPermission();
+    void getMicrophonePermission();
+  }, [getCameraPermission, getMicrophonePermission, hasAllPermissions, isForeground]);
+
   if (!cameraPermission || !microphonePermission) {
     return null;
   }
 
   if (!cameraPermission.granted || !microphonePermission.granted) {
+    const missing = [cameraPermission, microphonePermission].filter(
+      (permission) => !permission.granted
+    );
+    // Denied for good ("don't ask again" on Android, any denial on iOS): the system dialog
+    // no longer shows up, so the only way forward is the app's page in the settings.
+    const isBlocked = missing.some((permission) => !permission.canAskAgain);
+
     return (
-      <Screen>
-        <AppText>{t("camera.permissionMessage")}</AppText>
-        <Button
-          label={t("camera.permissionAction")}
-          onPress={async () => {
-            await requestCameraPermission();
-            await requestMicrophonePermission();
-          }}
-        />
-      </Screen>
+      <PermissionRequestView
+        icons={["camera-outline", "microphone-outline"]}
+        message={t(isBlocked ? "camera.permissionBlockedMessage" : "camera.permissionMessage")}
+        onPrimary={async () => {
+          if (isBlocked) {
+            await Linking.openSettings().catch(() => undefined);
+            return;
+          }
+
+          if (!cameraPermission.granted) await requestCameraPermission();
+          if (!microphonePermission.granted) await requestMicrophonePermission();
+        }}
+        onSecondary={() => navigation.goBack()}
+        primaryLabel={t(isBlocked ? "camera.openSettings" : "camera.permissionAction")}
+        secondaryLabel={t("camera.permissionNotNow")}
+        testID="camera-permission"
+        title={t(isBlocked ? "camera.permissionBlockedTitle" : "camera.permissionTitle")}
+      />
     );
   }
 
@@ -473,7 +501,19 @@ export function CameraScreen() {
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!galleryPermission.granted) {
-        Alert.alert(t("camera.galleryPermissionTitle"), t("camera.galleryPermissionMessage"));
+        Alert.alert(
+          t("camera.galleryPermissionTitle"),
+          t("camera.galleryPermissionMessage"),
+          galleryPermission.canAskAgain
+            ? undefined
+            : [
+                { style: "cancel", text: t("camera.permissionCancel") },
+                {
+                  onPress: () => void Linking.openSettings().catch(() => undefined),
+                  text: t("camera.openSettings")
+                }
+              ]
+        );
         return;
       }
 

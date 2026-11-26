@@ -90,13 +90,15 @@ export const CameraView = forwardRef<unknown, MockCameraProps>(function CameraVi
 export function useCameraPermissions() {
   const permission = { canAskAgain: true, granted: true, status: "granted" };
   const requestPermission = () => Promise.resolve(permission);
+  const getPermission = () => Promise.resolve(permission);
 
-  return [permission, requestPermission] as const;
+  return [permission, requestPermission, getPermission] as const;
 }
 
 export function useMicrophonePermissions() {
   const permission = { canAskAgain: true, granted: true, status: "granted" };
   const requestPermission = () => Promise.resolve(permission);
+  const getPermission = () => Promise.resolve(permission);
 
-  return [permission, requestPermission] as const;
+  return [permission, requestPermission, getPermission] as const;
 }
