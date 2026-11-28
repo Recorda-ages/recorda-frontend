@@ -12,7 +12,6 @@ import { OnboardingMusicRoute } from "@/features/onboarding/screens/OnboardingMu
 import { useRecordaDraft } from "@/features/recorda-creation/context/RecordaDraftContext";
 import { isInCreationFlow } from "@/features/recorda-creation/navigation/creationFlow";
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
-import { PreviewScreen } from "@/features/recorda-creation/screens/PreviewScreen";
 import { RecordaDetailsScreen } from "@/features/recorda-creation/screens/RecordaDetailsScreen";
 import { RecordaMusicScreen } from "@/features/recorda-creation/screens/RecordaMusicScreen";
 import { ShareCardScreen } from "@/features/share/screens/ShareCardScreen";
@@ -43,7 +42,6 @@ function CreationNavigator() {
   return (
     <CreationStack.Navigator screenOptions={{ headerShown: false }}>
       <CreationStack.Screen name="Camera" component={CameraScreen} />
-      <CreationStack.Screen name="Preview" component={PreviewScreen} />
       <CreationStack.Screen name="RecordaMusic" component={RecordaMusicScreen} />
       <CreationStack.Screen name="RecordaDetails" component={RecordaDetailsScreen} />
       <CreationStack.Screen name="ShareCard" component={ShareCardScreen} />

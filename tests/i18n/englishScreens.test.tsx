@@ -19,7 +19,6 @@ import { musicService } from "@/features/music/services/musicService";
 import { OnboardingArtistsScreen } from "@/features/onboarding/screens/OnboardingArtistsScreen";
 import { ProfileHeader, ProfilePrivateNotice, ProfileTabs } from "@/features/profile";
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
-import { PreviewScreen } from "@/features/recorda-creation/screens/PreviewScreen";
 import { i18n } from "@/i18n";
 import en from "@/i18n/locales/en.json";
 import ptBR from "@/i18n/locales/pt-BR.json";
@@ -238,10 +237,10 @@ describe("screens with the app in English", () => {
 
     render(<CameraScreen />);
 
-    expect(screen.getByText("Bring your music memories to life")).toBeTruthy();
+    expect(screen.getByText("Capture the moment and its soundtrack")).toBeTruthy();
     expect(
       screen.getByText(
-        "Recorda needs the camera and microphone so you can capture your moments with your favorite songs."
+        "Recorda uses the camera to capture the moment and the microphone for the video's audio."
       )
     ).toBeTruthy();
     expect(screen.getByText("Allow access")).toBeTruthy();
@@ -271,7 +270,7 @@ describe("screens with the app in English", () => {
         "Allow gallery access to choose a photo or video.",
         [
           expect.objectContaining({ text: "Cancel" }),
-          expect.objectContaining({ text: "Open settings" })
+          expect.objectContaining({ text: "Open Settings" })
         ]
       )
     );
@@ -292,11 +291,15 @@ describe("screens with the app in English", () => {
     );
   });
 
-  it("shows the preview confirmation in English", () => {
-    render(<PreviewScreen />);
+  it("shows the camera's title and shot actions in English", async () => {
+    await renderCamera();
+    const capture = screen.getByTestId("camera-capture-button");
+    fireEvent(capture, "pressIn");
+    fireEvent(capture, "pressOut");
 
-    expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
-    expect(screen.getByText("Next")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Add music" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retake" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "New recorda" })).toBeTruthy();
     expectNoPortuguese();
   });
 

@@ -7,7 +7,7 @@ import { AppState, type AppStateStatus } from "react-native";
 import { RecordaCard } from "@/features/feed/components/RecordaCard";
 import { FeedAudioProvider, useFeedAudioActions } from "@/features/feed/state/FeedAudioContext";
 import type { FeedItem } from "@/features/feed/types";
-import { PreviewScreen } from "@/features/recorda-creation/screens/PreviewScreen";
+import { CapturedMedia } from "@/features/recorda-creation/components/CapturedMedia";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { i18n } from "@/i18n";
 
@@ -140,23 +140,19 @@ describe("feed card video", () => {
   });
 });
 
-describe("camera preview video", () => {
+describe("video shot in the camera frame", () => {
+  // The camera passes `active` as "on screen and in front": it is off under the music
+  // picker and while the app is in the background.
+  const shot = { type: "video" as const, uri: "file://video.mp4" };
+
   it("stops under the music picker instead of playing over the song previews", () => {
-    render(<PreviewScreen />);
+    const { rerender } = render(<CapturedMedia active shot={shot} />);
     expect(lastCall()).toBe("play");
 
-    act(() => mockListeners.blur?.forEach((listener) => listener()));
+    rerender(<CapturedMedia active={false} shot={shot} />);
     expect(lastCall()).toBe("pause");
 
-    act(() => mockListeners.focus?.forEach((listener) => listener()));
+    rerender(<CapturedMedia active shot={shot} />);
     expect(lastCall()).toBe("play");
-  });
-
-  it("pauses while the app is in the background", () => {
-    render(<PreviewScreen />);
-    expect(lastCall()).toBe("play");
-
-    act(() => appStateListener?.("background"));
-    expect(lastCall()).toBe("pause");
   });
 });
