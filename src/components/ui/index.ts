@@ -10,3 +10,4 @@ export { Screen } from "./Screen";
 export { SCREEN_HEADER_HEIGHT, ScreenHeader } from "./ScreenHeader";
 export { ToastProvider, useToast } from "./ToastProvider";
 export { AppText, Text } from "./Text";
+export { GlassBackground } from "./GlassBackground";

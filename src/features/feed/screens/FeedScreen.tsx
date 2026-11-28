@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { Button, ErrorState, Loading } from "@/components/ui";
+import { Button, ErrorState, GlassBackground, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
@@ -28,7 +28,6 @@ import { useNotifications } from "@/features/notifications";
 import { spacing } from "@/theme";
 
 import { CommentsSheet } from "../components/CommentsSheet";
-import { FeedBackground } from "../components/FeedBackground";
 import { FeedEmptyState } from "../components/FeedEmptyState";
 import { FeedHeader } from "../components/FeedHeader";
 import { FEED_TABS, FeedTabs } from "../components/FeedTabs";
@@ -476,7 +475,7 @@ export function FeedScreen() {
   return (
     <View style={styles.screen} testID="feed-screen">
       <StatusBar style="light" />
-      <FeedBackground />
+      <GlassBackground />
       <SafeAreaView edges={["top"]} style={styles.content}>
         <FeedHeader
           onNotificationsPress={() => navigation.navigate("Notifications")}
