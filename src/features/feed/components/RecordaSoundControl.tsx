@@ -9,6 +9,8 @@ import { useFeedAudioActions, useFeedAudioMuted } from "../state/FeedAudioContex
 type RecordaSoundControlProps = Readonly<{
   hasPreview: boolean;
   recordaId: string;
+  /** "overlay" floats over the media; "inline" sits at the end of the Feed's song row. */
+  variant?: "inline" | "overlay";
 }>;
 
 /**
@@ -18,20 +20,25 @@ type RecordaSoundControlProps = Readonly<{
  * apagado e sem toque — é o Fallback Visual. Mantê-lo no mesmo lugar evita
  * que a interface dance entre um card e outro durante o scroll.
  */
-export function RecordaSoundControl({ hasPreview, recordaId }: RecordaSoundControlProps) {
+export function RecordaSoundControl({
+  hasPreview,
+  recordaId,
+  variant = "overlay"
+}: RecordaSoundControlProps) {
   const { t } = useTranslation();
   const isMuted = useFeedAudioMuted();
   const { toggleMuted } = useFeedAudioActions();
+  const controlStyle = variant === "inline" ? styles.inline : styles.control;
 
   if (!hasPreview) {
     return (
       <View
         accessibilityLabel={t("feed.sound.unavailable")}
         accessibilityRole="image"
-        style={[styles.control, styles.unavailable]}
+        style={[controlStyle, variant === "overlay" && styles.unavailable]}
         testID={`recorda-sound-unavailable-${recordaId}`}
       >
-        <Icon color={colors.neutrals[300]} size={18} source="music-note-off" />
+        <Icon color={colors.neutrals[400]} size={18} source="music-note-off" />
       </View>
     );
   }
@@ -43,11 +50,11 @@ export function RecordaSoundControl({ hasPreview, recordaId }: RecordaSoundContr
       accessibilityState={{ selected: isMuted }}
       hitSlop={8}
       onPress={toggleMuted}
-      style={styles.control}
+      style={controlStyle}
       testID={`recorda-sound-toggle-${recordaId}`}
     >
       <Icon
-        color={colors.neutrals[100]}
+        color={variant === "inline" ? "#C6D8CE" : colors.neutrals[100]}
         size={18}
         source={isMuted ? "volume-off" : "volume-high"}
       />
@@ -66,6 +73,12 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: spacing[3],
     width: 32
+  },
+  inline: {
+    alignItems: "center",
+    height: 44,
+    justifyContent: "center",
+    width: 44
   },
   unavailable: {
     backgroundColor: withOpacity(baseColors.black, 0.35)

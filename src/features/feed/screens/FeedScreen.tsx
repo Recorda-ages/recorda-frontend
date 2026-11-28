@@ -21,13 +21,15 @@ import { Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
+import { useMediaFrame } from "@/hooks/useAppLayout";
 import { useReportDialog } from "@/features/moderation";
 import { resolveApiAssetUrl } from "@/services/api";
 import { useNotifications } from "@/features/notifications";
-import { colors, spacing } from "@/theme";
+import { spacing } from "@/theme";
 
+import { CommentsSheet } from "../components/CommentsSheet";
+import { FeedBackground } from "../components/FeedBackground";
 import { FeedEmptyState } from "../components/FeedEmptyState";
-import { FeedGlow } from "../components/FeedGlow";
 import { FeedHeader } from "../components/FeedHeader";
 import { FEED_TABS, FeedTabs } from "../components/FeedTabs";
 import { DeleteRecordaDialog } from "../components/DeleteRecordaDialog";
@@ -61,6 +63,7 @@ type FeedRowProps = Readonly<{
   /** Undefined while the signed-in user isn't in the cache. */
   currentUserId: string | undefined;
   item: FeedItem;
+  onComment: (item: FeedItem) => void;
   onOpen: (item: FeedItem) => void;
   onDelete: (item: FeedItem) => void;
   onOpenAuthor: (userId: string) => void;
@@ -80,6 +83,7 @@ function ownershipOf(item: FeedItem, currentUserId: string | undefined): Recorda
 const FeedRow = memo(function FeedRow({
   currentUserId,
   item,
+  onComment,
   onDelete,
   onOpen,
   onOpenAuthor,
@@ -93,6 +97,7 @@ const FeedRow = memo(function FeedRow({
       focusKey={focusKeyFor(tab, item)}
       item={item}
       onAuthorPress={() => onOpenAuthor(item.author.user_id)}
+      onComment={() => onComment(item)}
       onDelete={() => onDelete(item)}
       onPress={() => onOpen(item)}
       onReport={() => onReport(item)}
@@ -107,6 +112,9 @@ export function FeedScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const { width: pageWidth } = useWindowDimensions();
+  // One post per page, its media in the rectangle the camera frames shots in.
+  const frame = useMediaFrame();
+  const [commentsFor, setCommentsFor] = useState<FeedItem | null>(null);
   const { deletedIds, openFeedItem } = useFeed();
   const { setActivePreview } = useFeedAudioActions();
   const [activeTab, setActiveTab] = useState<FeedTab>("geral");
@@ -194,6 +202,8 @@ export function FeedScreen() {
     [resetDeleteRecorda]
   );
 
+  const handleCardComment = useCallback((item: FeedItem) => setCommentsFor(item), []);
+
   // The profile screen sends the signed-in user on to "Profile", so no check is needed here.
   const handleAuthorPress = useCallback(
     (userId: string) => navigation.navigate("UserProfile", { userId }, { pop: true }),
@@ -207,6 +217,7 @@ export function FeedScreen() {
           <FeedRow
             currentUserId={currentUserId}
             item={item}
+            onComment={handleCardComment}
             onDelete={handleCardDelete}
             onOpen={handleCardPress}
             onOpenAuthor={handleAuthorPress}
@@ -221,6 +232,7 @@ export function FeedScreen() {
   }, [
     currentUserId,
     handleAuthorPress,
+    handleCardComment,
     handleCardPress,
     handleCardDelete,
     handleCardReport,
@@ -433,6 +445,14 @@ export function FeedScreen() {
           <FlatList
             contentContainerStyle={styles.list}
             data={items}
+            // One post per gesture: every page is exactly the list's height.
+            decelerationRate="fast"
+            getItemLayout={(_data, index) => ({
+              index,
+              length: frame.pageHeight,
+              offset: frame.pageHeight * index
+            })}
+            pagingEnabled
             keyExtractor={(item) => item.recorda_id}
             ListEmptyComponent={<FeedEmptyState variant={variant} />}
             ListFooterComponent={footer ?? undefined}
@@ -475,13 +495,13 @@ export function FeedScreen() {
   return (
     <View style={styles.screen} testID="feed-screen">
       <StatusBar style="light" />
-      <FeedGlow />
+      <FeedBackground />
       <SafeAreaView edges={["top"]} style={styles.content}>
         <FeedHeader
           onNotificationsPress={() => navigation.navigate("Notifications")}
+          tabs={<FeedTabs activeTab={activeTab} onChange={selectTab} position={pagerPosition} />}
           unreadCount={unreadCount}
         />
-        <FeedTabs activeTab={activeTab} onChange={selectTab} position={pagerPosition} />
         <Animated.ScrollView
           bounces={false}
           decelerationRate="fast"
@@ -496,7 +516,8 @@ export function FeedScreen() {
           ref={pagerRef}
           scrollEventThrottle={16}
           showsHorizontalScrollIndicator={false}
-          style={styles.pager}
+          // Ends where the floating tab bar's band starts; the background runs under it.
+          style={{ flexGrow: 0, height: frame.pageHeight }}
           testID="feed-pager"
         >
           <ScreenVisibilityProvider visible={isScreenFocused}>
@@ -506,6 +527,18 @@ export function FeedScreen() {
         </Animated.ScrollView>
       </SafeAreaView>
       {reportDialog}
+      {commentsFor ? (
+        <CommentsSheet
+          authorId={commentsFor.author.user_id}
+          onClose={() => setCommentsFor(null)}
+          onOpenProfile={(userId) => {
+            setCommentsFor(null);
+            handleAuthorPress(userId);
+          }}
+          recordaId={commentsFor.recorda_id}
+          visible
+        />
+      ) : null}
       <DeleteRecordaDialog
         error={deleteRecorda.isError}
         onCancel={() => {
@@ -535,13 +568,7 @@ const styles = StyleSheet.create({
     padding: spacing[4]
   },
   list: {
-    flexGrow: 1,
-    gap: spacing[4],
-    paddingBottom: spacing[4],
-    paddingTop: spacing[2]
-  },
-  pager: {
-    flex: 1
+    flexGrow: 1
   },
   paginationError: {
     gap: spacing[3],
@@ -551,7 +578,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
   screen: {
-    backgroundColor: colors.neutrals[900],
+    backgroundColor: "#101A17",
     flex: 1,
     overflow: "hidden"
   }

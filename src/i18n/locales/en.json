@@ -586,6 +586,16 @@
       "mute": "Mute music",
       "unmute": "Unmute music",
       "unavailable": "This Recorda has no music preview"
+    },
+    "commentsSheet": {
+      "emptyTitle": "The conversation starts with you",
+      "emptyMessage": "How did this memory make you feel?",
+      "send": "Send"
+    },
+    "commentPreview": {
+      "empty": "Be the first to comment",
+      "open_one": "View {{count}} comment",
+      "open_other": "View {{count}} comments"
     }
   },
   "recordaView": {

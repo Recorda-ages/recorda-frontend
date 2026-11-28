@@ -54,7 +54,7 @@ function SettingsRoute() {
 /**
  * The tab bar floats over the bottom band of every tab screen. Stacked screens end above
  * that band and fill it with the app background, so the pill always sits on the screen's
- * own color.
+ * own color. The Feed is the exception (see its options).
  */
 function useTabStackScreenOptions() {
   const bandHeight = useTabBarBandHeight();
@@ -69,7 +69,13 @@ function FeedStackNavigator() {
 
   return (
     <FeedStack.Navigator screenOptions={screenOptions}>
-      <FeedStack.Screen name="Feed" component={FeedScreen} />
+      <FeedStack.Screen
+        name="Feed"
+        component={FeedScreen}
+        // The Feed paints its background down to the bottom edge, under the tab bar, and
+        // lays itself out around the bar.
+        options={{ contentStyle: { backgroundColor: "#101A17" } }}
+      />
       <FeedStack.Screen name="Notifications" component={NotificationsScreen} />
       <FeedStack.Screen name="UserSearch" component={UserSearchScreen} />
       <FeedStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
