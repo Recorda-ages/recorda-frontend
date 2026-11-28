@@ -13,6 +13,8 @@ import { MyProfileScreen, UserProfileScreen } from "@/features/profile";
 import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
 import { UserSearchScreen } from "@/features/user-search";
+import { useTabBarBandHeight } from "@/hooks/useAppLayout";
+import { colors } from "@/theme";
 
 import { pressTab, TabScreenInsets } from "./tabBar";
 import type { FeedStackParamList, MainTabParamList, ProfileStackParamList } from "./types";
@@ -49,9 +51,24 @@ function SettingsRoute() {
   return <SettingsScreen onSignOut={signOut} />;
 }
 
+/**
+ * The tab bar floats over the bottom band of every tab screen. Stacked screens end above
+ * that band and fill it with the app background, so the pill always sits on the screen's
+ * own color.
+ */
+function useTabStackScreenOptions() {
+  const bandHeight = useTabBarBandHeight();
+  return {
+    contentStyle: { backgroundColor: colors.neutrals[900], paddingBottom: bandHeight },
+    headerShown: false
+  };
+}
+
 function FeedStackNavigator() {
+  const screenOptions = useTabStackScreenOptions();
+
   return (
-    <FeedStack.Navigator screenOptions={{ headerShown: false }}>
+    <FeedStack.Navigator screenOptions={screenOptions}>
       <FeedStack.Screen name="Feed" component={FeedScreen} />
       <FeedStack.Screen name="Notifications" component={NotificationsScreen} />
       <FeedStack.Screen name="UserSearch" component={UserSearchScreen} />
@@ -65,8 +82,10 @@ function FeedStackNavigator() {
 }
 
 function ProfileStackNavigator() {
+  const screenOptions = useTabStackScreenOptions();
+
   return (
-    <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
+    <ProfileStack.Navigator screenOptions={screenOptions}>
       <ProfileStack.Screen name="Profile" component={MyProfileScreen} />
       <ProfileStack.Screen name="Settings" component={SettingsRoute} />
       <ProfileStack.Screen name="SettingsPending" component={SettingsPendingScreen} />
@@ -91,18 +110,19 @@ function CameraTabPlaceholder() {
  * First level of the app. Each tab is a root with its own stack: switching tabs swaps
  * them instantly, as native tab bars do, without stacking anything, and every tab keeps
  * its screens and scroll position. Pressing the active tab again goes back to its root.
+ * The routes follow the bar's order: Home, create, Profile.
  */
 export function MainTabs() {
   return (
     <Tab.Navigator
-      // Back from Profile returns to the Feed; never to the camera placeholder, which is
-      // the first route only to sit first in the bar.
+      // Back from Profile returns to the Feed; never to the camera placeholder.
       backBehavior="initialRoute"
       initialRouteName="FeedTab"
       screenLayout={({ children }) => <TabScreenInsets>{children}</TabScreenInsets>}
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <MainTabBar {...props} />}
     >
+      <Tab.Screen name="FeedTab" component={FeedStackNavigator} />
       <Tab.Screen
         name="CameraTab"
         component={CameraTabPlaceholder}
@@ -114,7 +134,6 @@ export function MainTabs() {
           }
         })}
       />
-      <Tab.Screen name="FeedTab" component={FeedStackNavigator} />
       <Tab.Screen name="ProfileTab" component={ProfileStackNavigator} />
     </Tab.Navigator>
   );
