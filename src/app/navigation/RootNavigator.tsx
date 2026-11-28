@@ -36,8 +36,8 @@ const Stack = createNativeStackNavigator<RootRoutesParamList>();
 const CreationStack = createNativeStackNavigator<CreationStackParamList>();
 
 /**
- * The Recorda creation flow, presented over the whole app (tab bar included). Closing the
- * camera dismisses it and goes back to the tab it was opened from.
+ * The Recorda creation flow, over the whole app (tab bar included). Its screens push from
+ * the right as usual; the flow itself comes in from the left (see the `Creation` route).
  */
 function CreationNavigator() {
   return (
@@ -97,7 +97,14 @@ export function RootNavigator() {
         <Stack.Screen
           name="Creation"
           component={CreationNavigator}
-          options={{ presentation: "fullScreenModal" }}
+          options={{
+            // As in Instagram, the camera sits to the left of the app: it slides in from
+            // the left pushing everything to the right, and a swipe to the left anywhere
+            // on it (or the close button) slides it back out.
+            animation: "slide_from_left",
+            animationMatchesGesture: true,
+            fullScreenGestureEnabled: true
+          }}
         />
         <Stack.Screen name="ShareCard" component={ShareCardScreen} />
       </Stack.Navigator>

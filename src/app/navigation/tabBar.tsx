@@ -1,7 +1,41 @@
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import type { BottomTabBarProps, BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
 import { CommonActions } from "@react-navigation/native";
 import { type PropsWithChildren, useMemo } from "react";
+import { Easing, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+
+/**
+ * Tab switch as a horizontal pager, as in Instagram: the tabs sit side by side in the
+ * bar's order and both screens slide together a full width, so a tab to the right comes
+ * in from the right and one to the left from the left. The tab bar stays still. Runs on
+ * the native driver.
+ */
+export function useSlideTabTransition(): BottomTabNavigationOptions {
+  const { width } = useWindowDimensions();
+
+  return useMemo(
+    () => ({
+      // progress: -1 for tabs before the focused one, 0 focused, 1 after it.
+      sceneStyleInterpolator: ({ current }) => ({
+        sceneStyle: {
+          transform: [
+            {
+              translateX: current.progress.interpolate({
+                inputRange: [-1, 0, 1],
+                outputRange: [-width, 0, width]
+              })
+            }
+          ]
+        }
+      }),
+      transitionSpec: {
+        animation: "timing",
+        config: { duration: 260, easing: Easing.out(Easing.cubic) }
+      }
+    }),
+    [width]
+  );
+}
 
 /**
  * What a press on a custom tab bar item does, mirroring the default bottom tab bar:

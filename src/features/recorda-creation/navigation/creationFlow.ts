@@ -1,6 +1,6 @@
 /**
  * Root route that holds the whole Recorda creation flow (Camera, Preview, RecordaMusic,
- * RecordaDetails and the share card opened from it), presented as a full screen modal.
+ * RecordaDetails and the share card opened from it), shown over the whole app.
  */
 export const CREATION_FLOW_ROUTE = "Creation";
 

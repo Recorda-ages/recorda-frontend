@@ -8,11 +8,11 @@ import type { FriendsTab } from "@/features/friends/types";
  *   Root (native stack)
  *   ├─ Splash, auth and onboarding screens
  *   ├─ Main (bottom tabs): first level of the app. Switching tabs never stacks screens.
- *   │  ├─ CameraTab  → only a button: opens the Creation modal
+ *   │  ├─ CameraTab  → only a button: opens the Creation flow
  *   │  ├─ FeedTab    → FeedStack: Feed › details opened from the feed
  *   │  └─ ProfileTab → ProfileStack: Profile › settings and details opened from the profile
  *   ├─ Admin (bottom tabs): Reports, Users and Audit log, each with its own stack
- *   ├─ Creation (full screen modal): Camera › Preview › RecordaMusic › RecordaDetails
+ *   ├─ Creation (slides in from the left, over the tabs): Camera › Preview › RecordaMusic › RecordaDetails
  *   └─ ShareCard: covers the tabs when opened from the feed or a Recorda
  */
 

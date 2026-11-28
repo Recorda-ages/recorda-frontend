@@ -14,7 +14,7 @@ import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
 import { UserSearchScreen } from "@/features/user-search";
 
-import { pressTab, TabScreenInsets } from "./tabBar";
+import { pressTab, TabScreenInsets, useSlideTabTransition } from "./tabBar";
 import type { FeedStackParamList, MainTabParamList, ProfileStackParamList } from "./types";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -88,11 +88,13 @@ function CameraTabPlaceholder() {
 }
 
 /**
- * First level of the app. Each tab is a root with its own stack: switching tabs swaps
- * them instantly, as native tab bars do, without stacking anything, and every tab keeps
- * its screens and scroll position. Pressing the active tab again goes back to its root.
+ * First level of the app. Each tab is a root with its own stack: switching tabs slides
+ * between them like pages, without stacking anything, and every tab keeps its screens
+ * and scroll position. Pressing the active tab again goes back to its root.
  */
 export function MainTabs() {
+  const slideTransition = useSlideTabTransition();
+
   return (
     <Tab.Navigator
       // Back from Profile returns to the Feed; never to the camera placeholder, which is
@@ -100,7 +102,7 @@ export function MainTabs() {
       backBehavior="initialRoute"
       initialRouteName="FeedTab"
       screenLayout={({ children }) => <TabScreenInsets>{children}</TabScreenInsets>}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ ...slideTransition, headerShown: false }}
       tabBar={(props) => <MainTabBar {...props} />}
     >
       <Tab.Screen

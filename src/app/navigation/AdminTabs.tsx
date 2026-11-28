@@ -25,7 +25,7 @@ import { adminModerationService } from "@/features/admin/services/adminUserServi
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { AdminUserActions } from "@/features/moderation/components/AdminUserActions";
 
-import { pressTab, TabScreenInsets } from "./tabBar";
+import { pressTab, TabScreenInsets, useSlideTabTransition } from "./tabBar";
 import type {
   AdminAuditLogStackParamList,
   AdminReportsStackParamList,
@@ -212,10 +212,12 @@ function AuditLogStackNavigator() {
 
 /** Admin area: same model as the main tabs, each section a root with its own stack. */
 export function AdminTabs() {
+  const slideTransition = useSlideTabTransition();
+
   return (
     <Tab.Navigator
       screenLayout={({ children }) => <TabScreenInsets>{children}</TabScreenInsets>}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ ...slideTransition, headerShown: false }}
       tabBar={(props) => <AdminTabBar {...props} />}
     >
       <Tab.Screen name="AdminReportsTab" component={ReportsStackNavigator} />
