@@ -68,7 +68,6 @@ function renderCard(
             item={item}
             onAuthorPress={onAuthorPress}
             onComment={onComment}
-            onPress={onPress}
             onReport={onReport}
             onShare={onShare}
             onToggleLike={onToggleLike}
@@ -175,7 +174,6 @@ describe("RecordaCard", () => {
               item={item}
               onAuthorPress={jest.fn()}
               onComment={jest.fn()}
-              onPress={jest.fn()}
               onReport={jest.fn()}
               onToggleLike={jest.fn()}
               ownership="other"
@@ -185,7 +183,6 @@ describe("RecordaCard", () => {
               item={item}
               onAuthorPress={jest.fn()}
               onComment={jest.fn()}
-              onPress={jest.fn()}
               onReport={jest.fn()}
               onToggleLike={jest.fn()}
               ownership="other"
@@ -268,36 +265,49 @@ describe("RecordaCard", () => {
     );
   });
 
-  it("exposes the card, author, menu, comment preview and actions as interactive buttons", () => {
+  it("exposes the author, menu, comment preview and actions as interactive buttons", () => {
     renderCard(BASE_ITEM);
 
-    expect(screen.getAllByRole("button")).toHaveLength(7);
+    expect(screen.getAllByRole("button")).toHaveLength(6);
   });
 
   it("opens the author's profile from the username without opening the card", () => {
-    const { onAuthorPress, onPress } = renderCard(BASE_ITEM);
+    const { onAuthorPress } = renderCard(BASE_ITEM);
 
     fireEvent.press(screen.getByLabelText("Abrir perfil de lucas_almeida"));
 
     expect(onAuthorPress).toHaveBeenCalledTimes(1);
-    expect(onPress).not.toHaveBeenCalled();
   });
 
   it("opens the author's profile from the avatar without opening the card", () => {
-    const { onAuthorPress, onPress } = renderCard(BASE_ITEM);
+    const { onAuthorPress } = renderCard(BASE_ITEM);
 
     fireEvent.press(screen.getByTestId("recorda-author-avatar-button"));
 
     expect(onAuthorPress).toHaveBeenCalledTimes(1);
-    expect(onPress).not.toHaveBeenCalled();
   });
 
-  it("calls onPress with the whole card when tapped", () => {
-    const { onPress } = renderCard(BASE_ITEM);
+  it("is the Recorda's only screen: the post itself opens nothing", () => {
+    renderCard(BASE_ITEM);
 
-    fireEvent.press(screen.getByTestId("feed-post-recorda-1"));
+    // A plain view, not a control.
+    expect(screen.getByTestId("feed-post-recorda-1").props.onPress).toBeUndefined();
+    expect(screen.getByTestId("feed-post-recorda-1").props.accessibilityRole).toBeUndefined();
+  });
 
-    expect(onPress).toHaveBeenCalledTimes(1);
+  it("opens a long caption in place over the song and comment rows, and closes it", () => {
+    renderCard(BASE_ITEM);
+
+    fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
+
+    expect(screen.getByTestId("recorda-caption-open")).toBeTruthy();
+    expect(screen.queryByText("The Edge")).toBeNull();
+    expect(screen.getByText("Show I-N-C-R-I-V-E-L!").props.numberOfLines).toBeUndefined();
+
+    fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
+
+    expect(screen.queryByTestId("recorda-caption-open")).toBeNull();
+    expect(screen.getByText("The Edge")).toBeTruthy();
   });
 
   it("calls onShare when the share button is pressed", () => {
@@ -309,14 +319,13 @@ describe("RecordaCard", () => {
     expect(onShare).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the comments from the comment button and the comment preview, not the detail", () => {
-    const { onComment, onPress } = renderCard(BASE_ITEM);
+  it("opens the comments from the comment button and the comment preview", () => {
+    const { onComment } = renderCard(BASE_ITEM);
 
     fireEvent.press(screen.getByTestId("feed-comment-button-recorda-1"));
     fireEvent.press(screen.getByTestId("feed-comment-preview-recorda-1"));
 
     expect(onComment).toHaveBeenCalledTimes(2);
-    expect(onPress).not.toHaveBeenCalled();
   });
 
   it("previews the first comment of the post on screen, and invites one when there is none", async () => {
@@ -356,10 +365,9 @@ describe("RecordaCard", () => {
 
   describe("three-dots menu", () => {
     it("offers only Not interested and Report on another user's Recorda", () => {
-      const { onPress, onReport } = renderMenu("other");
+      const { onReport } = renderMenu("other");
 
       const menu = within(screen.getByTestId("recorda-card-menu"));
-      expect(onPress).not.toHaveBeenCalled();
       expect(menu.getAllByRole("button")).toHaveLength(2);
       expect(screen.queryByText("Excluir")).toBeNull();
       // No backend contract yet: shown but cannot be triggered.
@@ -420,12 +428,11 @@ describe("RecordaCard", () => {
     expect(screen.queryByText(/janeiro|fevereiro|março/i)).toBeNull();
   });
 
-  it("toggles like immediately, calls the server handler and does not open the card", async () => {
-    const onPress = jest.fn();
+  it("toggles like immediately and calls the server handler", async () => {
     const onToggleLike = jest.fn().mockResolvedValue(undefined);
     renderCard(
       { ...BASE_ITEM, is_liked: false, likes_count: 12 },
-      onPress,
+      jest.fn(),
       undefined,
       onToggleLike
     );
@@ -437,7 +444,6 @@ describe("RecordaCard", () => {
     expect(screen.getByText("13")).toBeTruthy();
     expect(likeButton).toBeSelected();
     await waitFor(() => expect(onToggleLike).toHaveBeenCalledWith(true));
-    expect(onPress).not.toHaveBeenCalled();
   });
 
   it("reverts the optimistic like when the server request fails", async () => {

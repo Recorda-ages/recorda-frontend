@@ -2,7 +2,15 @@ import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentRef, useEffect, useId, useRef, useState } from "react";
-import { Dimensions, Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  Dimensions,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View
+} from "react-native";
 import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,7 +47,6 @@ type RecordaCardProps = Readonly<{
   /** Opens the comments sheet. */
   onComment: () => void;
   onDelete?: () => void;
-  onPress: () => void;
   onReport: () => void;
   onToggleLike: (liked: boolean) => Promise<void>;
   onShare?: () => void;
@@ -61,7 +68,6 @@ export function RecordaCard({
   onAuthorPress,
   onComment,
   onDelete,
-  onPress,
   onReport,
   onToggleLike,
   onShare,
@@ -75,6 +81,9 @@ export function RecordaCard({
   const [prevItem, setPrevItem] = useState(item);
   const [likesCount, setLikesCount] = useState(item.likes_count);
   const [isLiked, setIsLiked] = useState(item.is_liked);
+  // The Feed is the Recorda's only screen: a long caption opens in place, over the song and
+  // comment rows, and a second tap closes it.
+  const [isCaptionOpen, setIsCaptionOpen] = useState(false);
   const isFocused = useFeedFocusKey() === (focusKey ?? item.recorda_id);
   // The feed doesn't carry comments: they are read for the post on screen only, into the
   // same cache the comments sheet uses, so opening it is instant.
@@ -121,10 +130,7 @@ export function RecordaCard({
 
   return (
     <>
-      <Pressable
-        accessibilityHint={t("publishedRecorda.open")}
-        accessibilityRole="button"
-        onPress={onPress}
+      <View
         style={[styles.page, { height: frame.pageHeight }]}
         testID={`feed-post-${item.recorda_id}`}
       >
@@ -189,69 +195,95 @@ export function RecordaCard({
             </Pressable>
           </View>
 
-          {/* Two lines at most, and the space is kept without a caption, so every page lines
-              up. The full text is in the details, which a tap on the post opens. */}
-          <AppText ellipsizeMode="tail" numberOfLines={2} style={styles.description}>
-            {item.description ?? ""}
-          </AppText>
-
-          <View style={styles.songRow}>
-            <View style={styles.disc}>
-              {coverSource ? (
-                <Image contentFit="cover" source={coverSource} style={styles.discCover} />
-              ) : (
-                <Icon color={colors.neutrals[400]} size={14} source="music-note" />
-              )}
-            </View>
-            <View style={styles.songCopy}>
-              <AppText numberOfLines={1} style={styles.songTitle}>
-                {item.song_title}
+          {isCaptionOpen ? (
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              style={styles.captionOpen}
+              testID="recorda-caption-open"
+            >
+              <AppText
+                accessibilityHint={t("feed.caption.collapse")}
+                onPress={() => setIsCaptionOpen(false)}
+                style={styles.description}
+              >
+                {item.description}
               </AppText>
-              <AppText numberOfLines={1} style={styles.songArtist}>
-                {item.song_artist_name}
-              </AppText>
-            </View>
-            <RecordaSoundControl
-              hasPreview={Boolean(item.song_preview_url)}
-              recordaId={item.recorda_id}
-              variant="inline"
-            />
-          </View>
+            </ScrollView>
+          ) : (
+            // Two lines at most, and the space is kept without a caption, so every page
+            // lines up. A tap shows the whole text.
+            <AppText
+              accessibilityHint={item.description ? t("feed.caption.expand") : undefined}
+              ellipsizeMode="tail"
+              numberOfLines={2}
+              onPress={item.description ? () => setIsCaptionOpen(true) : undefined}
+              style={styles.description}
+            >
+              {item.description ?? ""}
+            </AppText>
+          )}
 
-          <Pressable
-            accessibilityLabel={
-              commentCount
-                ? t("feed.commentPreview.open", { count: commentCount })
-                : t("feed.comment")
-            }
-            accessibilityRole="button"
-            onPress={(event) => {
-              stop(event);
-              onComment();
-            }}
-            style={styles.commentPreview}
-            testID={`feed-comment-preview-${item.recorda_id}`}
-          >
-            {comments.isSuccess ? (
-              firstComment ? (
-                <>
-                  <AppText numberOfLines={1} style={styles.commentAuthor}>
-                    @{firstComment.username}
+          {isCaptionOpen ? null : (
+            <>
+              <View style={styles.songRow}>
+                <View style={styles.disc}>
+                  {coverSource ? (
+                    <Image contentFit="cover" source={coverSource} style={styles.discCover} />
+                  ) : (
+                    <Icon color={colors.neutrals[400]} size={14} source="music-note" />
+                  )}
+                </View>
+                <View style={styles.songCopy}>
+                  <AppText numberOfLines={1} style={styles.songTitle}>
+                    {item.song_title}
                   </AppText>
-                  <AppText numberOfLines={1} style={styles.commentText}>
-                    {firstComment.content}
+                  <AppText numberOfLines={1} style={styles.songArtist}>
+                    {item.song_artist_name}
                   </AppText>
-                </>
-              ) : (
-                <AppText numberOfLines={1} style={styles.commentText}>
-                  {t("feed.commentPreview.empty")}
-                </AppText>
-              )
-            ) : (
-              <View style={styles.commentText} />
-            )}
-            <Icon color="#7B9D8B" size={14} source="chevron-right" />
-          </Pressable>
+                </View>
+                <RecordaSoundControl
+                  hasPreview={Boolean(item.song_preview_url)}
+                  recordaId={item.recorda_id}
+                  variant="inline"
+                />
+              </View>
+
+              <Pressable
+                accessibilityLabel={
+                  commentCount
+                    ? t("feed.commentPreview.open", { count: commentCount })
+                    : t("feed.comment")
+                }
+                accessibilityRole="button"
+                onPress={(event) => {
+                  stop(event);
+                  onComment();
+                }}
+                style={styles.commentPreview}
+                testID={`feed-comment-preview-${item.recorda_id}`}
+              >
+                {comments.isSuccess ? (
+                  firstComment ? (
+                    <>
+                      <AppText numberOfLines={1} style={styles.commentAuthor}>
+                        @{firstComment.username}
+                      </AppText>
+                      <AppText numberOfLines={1} style={styles.commentText}>
+                        {firstComment.content}
+                      </AppText>
+                    </>
+                  ) : (
+                    <AppText numberOfLines={1} style={styles.commentText}>
+                      {t("feed.commentPreview.empty")}
+                    </AppText>
+                  )
+                ) : (
+                  <View style={styles.commentText} />
+                )}
+                <Icon color="#7B9D8B" size={14} source="chevron-right" />
+              </Pressable>
+            </>
+          )}
         </View>
 
         <View style={styles.actions}>
@@ -294,7 +326,7 @@ export function RecordaCard({
             <Icon color={ACTION_COLOR} size={20} source="export-variant" />
           </Pressable>
         </View>
-      </Pressable>
+      </View>
       {isMenuOpen && ownership !== "unknown" ? (
         <RecordaCardMenu
           anchor={menuAnchor}
@@ -614,6 +646,9 @@ const styles = StyleSheet.create({
     height: MEDIA_CAPTION_HEIGHT,
     paddingHorizontal: 5,
     paddingTop: 10
+  },
+  captionOpen: {
+    flex: 1
   },
   commentAuthor: {
     color: "#BED1C6",

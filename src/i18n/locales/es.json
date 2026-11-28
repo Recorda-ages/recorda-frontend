@@ -596,6 +596,10 @@
       "empty": "Sé el primero en comentar",
       "open_one": "Ver {{count}} comentario",
       "open_other": "Ver {{count}} comentarios"
+    },
+    "caption": {
+      "expand": "Toca para leer la descripción completa",
+      "collapse": "Toca para contraer la descripción"
     }
   },
   "recordaView": {
