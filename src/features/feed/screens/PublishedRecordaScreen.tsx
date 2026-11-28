@@ -1,7 +1,6 @@
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,31 +14,18 @@ import { getSessionGeneration } from "@/services/api/sessionLifecycle";
 import { useReportDialog } from "@/features/moderation";
 import { colors, spacing } from "@/theme";
 import { DeleteCommentDialog } from "@/features/recorda-view/components/DeleteCommentDialog";
-import { ApiError, resolveApiAssetUrl } from "@/services/api";
+import { ApiError } from "@/services/api";
 
 import { RecordaDetailView } from "../components/RecordaDetailView";
 import { useRecordaLikeMutation } from "../hooks/useRecordaLikeMutation";
 import { useDeleteRecordaMutation } from "../hooks/useDeleteRecordaMutation";
 import { useRecordaDetails } from "../hooks/useRecordaDetails";
-import { recordaCommentsQueryKey } from "../queryKeys";
-import { feedService } from "../services/feedService";
+import { useRecordaComments } from "../hooks/useRecordaComments";
 import { useFeedAudioActions } from "../state/FeedAudioContext";
 import { feedItemToFeedPost, recordaDetailToFeedItem, useFeed } from "../state/FeedContext";
-import type { FeedComment, RecordaCommentResponse } from "../types";
-
-function toFeedComment(comment: RecordaCommentResponse): FeedComment {
-  return {
-    id: comment.comment_id,
-    userId: comment.user_id,
-    text: comment.content,
-    username: comment.username,
-    avatarUrl: comment.avatar_url ? resolveApiAssetUrl(comment.avatar_url) : null,
-    createdAt: comment.created_at
-  };
-}
+import { toFeedComment } from "../utils/toFeedComment";
 
 export function PublishedRecordaScreen() {
-  const queryClient = useQueryClient();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const isScreenFocused = useScreenFocused(navigation);
   const { params } = useRoute<RouteProp<RootStackParamList, "PublishedRecorda">>();
@@ -52,35 +38,10 @@ export function PublishedRecordaScreen() {
   const recorda = useRecordaDetails(params.postId, !isLocallyDeleted);
   const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
   const likeMutation = useRecordaLikeMutation();
-  const comments = useQuery({
-    enabled: !isLocallyDeleted,
-    queryKey: recordaCommentsQueryKey(params.postId),
-    queryFn: ({ signal }) => feedService.getComments(params.postId, signal)
-  });
-  const createComment = useMutation({
-    onMutate: () => queryClient.cancelQueries({ queryKey: recordaCommentsQueryKey(params.postId) }),
-    mutationFn: (content: string) => feedService.createComment(params.postId, content),
-    onSuccess: (created) => {
-      queryClient.setQueryData<RecordaCommentResponse[]>(
-        recordaCommentsQueryKey(params.postId),
-        (current = []) => [...current, created]
-      );
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    }
-  });
-  const removeComment = useMutation({
-    mutationFn: (commentId: string) => feedService.deleteComment(commentId),
-    onSuccess: (_result, commentId) => {
-      queryClient.setQueryData<RecordaCommentResponse[]>(
-        recordaCommentsQueryKey(params.postId),
-        (current) => current?.filter((item) => item.comment_id !== commentId)
-      );
-      setCommentToDelete(null);
-      void queryClient.invalidateQueries({ queryKey: recordaCommentsQueryKey(params.postId) });
-      void queryClient.invalidateQueries({ queryKey: ["feed"] });
-      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    }
-  });
+  const { comments, createComment, removeComment } = useRecordaComments(
+    params.postId,
+    !isLocallyDeleted
+  );
   const removeRecorda = useDeleteRecordaMutation(() => navigation.goBack());
   const remoteItem = recorda.data ? recordaDetailToFeedItem(recorda.data) : undefined;
   const remotePost = remoteItem ? feedItemToFeedPost(remoteItem) : undefined;
@@ -219,7 +180,9 @@ export function PublishedRecordaScreen() {
           if (!removeComment.isPending) setCommentToDelete(null);
         }}
         onConfirm={() => {
-          if (commentToDelete && !removeComment.isPending) removeComment.mutate(commentToDelete);
+          if (commentToDelete && !removeComment.isPending) {
+            removeComment.mutate(commentToDelete, { onSuccess: () => setCommentToDelete(null) });
+          }
         }}
       />
       {reportDialog}

@@ -6,6 +6,7 @@ import { Modal } from "react-native";
 
 import { RecordaCard, type RecordaOwnership } from "@/features/feed/components/RecordaCard";
 import { FeedAudioProvider, useFeedAudioActions } from "@/features/feed/state/FeedAudioContext";
+import { feedService } from "@/features/feed/services/feedService";
 import type { FeedItem } from "@/features/feed/types";
 import { i18n } from "@/i18n";
 import { fontFamily } from "@/theme";
@@ -48,7 +49,8 @@ function renderCard(
   focused = false,
   ownership: RecordaOwnership = "other",
   onReport = jest.fn(),
-  onAuthorPress = jest.fn()
+  onAuthorPress = jest.fn(),
+  onComment = jest.fn()
 ) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -65,6 +67,7 @@ function renderCard(
           <RecordaCard
             item={item}
             onAuthorPress={onAuthorPress}
+            onComment={onComment}
             onPress={onPress}
             onReport={onReport}
             onShare={onShare}
@@ -75,7 +78,7 @@ function renderCard(
       </QueryClientProvider>
     </I18nextProvider>
   );
-  return { onAuthorPress, onPress, onReport };
+  return { onAuthorPress, onComment, onPress, onReport };
 }
 
 function renderMenu(ownership: RecordaOwnership) {
@@ -88,17 +91,17 @@ describe("RecordaCard", () => {
   it("renders author, song and the description caption", () => {
     renderCard(BASE_ITEM);
 
-    expect(screen.getAllByText("lucas_almeida").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("@lucas_almeida").length).toBeGreaterThan(0);
     expect(screen.getByText("The Edge")).toBeTruthy();
     expect(screen.getByText(/The American Dawn/)).toBeTruthy();
     expect(screen.getByText(/Show I-N-C-R-I-V-E-L!/)).toBeTruthy();
   });
 
-  it("caps the caption at three lines", () => {
+  it("caps the caption at two lines", () => {
     renderCard(BASE_ITEM);
 
     const caption = screen.getByText(/Show I-N-C-R-I-V-E-L!/);
-    expect(caption.props.numberOfLines).toBe(3);
+    expect(caption.props.numberOfLines).toBe(2);
     expect(caption.props.ellipsizeMode).toBe("tail");
   });
 
@@ -111,19 +114,19 @@ describe("RecordaCard", () => {
   it("shows the likes count when greater than zero", () => {
     renderCard({ ...BASE_ITEM, likes_count: 1 });
 
-    expect(screen.getByText("1 curtida")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
   });
 
   it("shows zero likes beside the actions", () => {
     renderCard({ ...BASE_ITEM, likes_count: 0 });
 
-    expect(screen.getByText("0 curtidas")).toBeTruthy();
+    expect(screen.getByText("0")).toBeTruthy();
   });
 
   it("renders a fallback avatar when there is no profile picture", () => {
     renderCard({ ...BASE_ITEM, author: { ...BASE_ITEM.author, profile_picture_url: null } });
 
-    expect(screen.getAllByText("lucas_almeida").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("@lucas_almeida").length).toBeGreaterThan(0);
   });
 
   it("resolves relative backend URLs before rendering images", () => {
@@ -171,6 +174,7 @@ describe("RecordaCard", () => {
               focusKey="geral:recorda-1"
               item={item}
               onAuthorPress={jest.fn()}
+              onComment={jest.fn()}
               onPress={jest.fn()}
               onReport={jest.fn()}
               onToggleLike={jest.fn()}
@@ -180,6 +184,7 @@ describe("RecordaCard", () => {
               focusKey="following:recorda-1"
               item={item}
               onAuthorPress={jest.fn()}
+              onComment={jest.fn()}
               onPress={jest.fn()}
               onReport={jest.fn()}
               onToggleLike={jest.fn()}
@@ -263,10 +268,10 @@ describe("RecordaCard", () => {
     );
   });
 
-  it("exposes the card, author, menu and like controls as interactive buttons", () => {
+  it("exposes the card, author, menu, comment preview and actions as interactive buttons", () => {
     renderCard(BASE_ITEM);
 
-    expect(screen.getAllByRole("button")).toHaveLength(6);
+    expect(screen.getAllByRole("button")).toHaveLength(7);
   });
 
   it("opens the author's profile from the username without opening the card", () => {
@@ -304,10 +309,49 @@ describe("RecordaCard", () => {
     expect(onShare).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the detail from the comment control", () => {
-    const { onPress } = renderCard(BASE_ITEM);
-    fireEvent.press(screen.getByLabelText("Comentar"));
-    expect(onPress).toHaveBeenCalledTimes(1);
+  it("opens the comments from the comment button and the comment preview, not the detail", () => {
+    const { onComment, onPress } = renderCard(BASE_ITEM);
+
+    fireEvent.press(screen.getByTestId("feed-comment-button-recorda-1"));
+    fireEvent.press(screen.getByTestId("feed-comment-preview-recorda-1"));
+
+    expect(onComment).toHaveBeenCalledTimes(2);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("previews the first comment of the post on screen, and invites one when there is none", async () => {
+    const getComments = jest
+      .spyOn(feedService, "getComments")
+      .mockResolvedValueOnce([
+        {
+          avatar_url: null,
+          comment_id: "c-1",
+          content: "Que energia boa nesse show!",
+          created_at: "2026-01-01T12:00:00Z",
+          user_id: "user-2",
+          username: "brunokato"
+        }
+      ])
+      .mockResolvedValueOnce([]);
+
+    renderCard(BASE_ITEM, jest.fn(), undefined, jest.fn(), true);
+    expect(await screen.findByText("Que energia boa nesse show!")).toBeTruthy();
+    expect(screen.getByText("@brunokato")).toBeTruthy();
+    // The count shows next to the comment button.
+    expect(within(screen.getByTestId("feed-comment-button-recorda-1")).getByText("1")).toBeTruthy();
+
+    renderCard({ ...BASE_ITEM, recorda_id: "recorda-2" }, jest.fn(), undefined, jest.fn(), true);
+    expect(await screen.findByText("Seja o primeiro a comentar")).toBeTruthy();
+    getComments.mockRestore();
+  });
+
+  it("doesn't load comments for posts that aren't on screen", () => {
+    const getComments = jest.spyOn(feedService, "getComments");
+
+    renderCard(BASE_ITEM);
+
+    expect(getComments).not.toHaveBeenCalled();
+    getComments.mockRestore();
   });
 
   describe("three-dots menu", () => {
@@ -386,11 +430,11 @@ describe("RecordaCard", () => {
       onToggleLike
     );
 
-    expect(screen.getByText("12 curtidas")).toBeTruthy();
+    expect(screen.getByText("12")).toBeTruthy();
     const likeButton = screen.getByTestId("like-button-recorda-1");
     fireEvent.press(likeButton);
 
-    expect(screen.getByText("13 curtidas")).toBeTruthy();
+    expect(screen.getByText("13")).toBeTruthy();
     expect(likeButton).toBeSelected();
     await waitFor(() => expect(onToggleLike).toHaveBeenCalledWith(true));
     expect(onPress).not.toHaveBeenCalled();
@@ -407,10 +451,10 @@ describe("RecordaCard", () => {
 
     const likeButton = screen.getByTestId("like-button-recorda-1");
     fireEvent.press(likeButton);
-    expect(screen.getByText("13 curtidas")).toBeTruthy();
+    expect(screen.getByText("13")).toBeTruthy();
 
     await waitFor(() => {
-      expect(screen.getByText("12 curtidas")).toBeTruthy();
+      expect(screen.getByText("12")).toBeTruthy();
       expect(likeButton).not.toBeSelected();
     });
   });

@@ -589,6 +589,16 @@
       "mute": "Silenciar música",
       "unmute": "Reativar música",
       "unavailable": "Esta Recorda não tem prévia de música"
+    },
+    "commentsSheet": {
+      "emptyTitle": "A conversa começa com você",
+      "emptyMessage": "O que essa memória te fez sentir?",
+      "send": "Enviar"
+    },
+    "commentPreview": {
+      "empty": "Seja o primeiro a comentar",
+      "open_one": "Ver {{count}} comentário",
+      "open_other": "Ver {{count}} comentários"
     }
   },
   "recordaView": {

@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { useQuery } from "@tanstack/react-query";
 import { type ComponentRef, useEffect, useId, useRef, useState } from "react";
 import { Dimensions, Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -8,12 +9,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText, LikeButton } from "@/components/ui";
 import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
+import {
+  MEDIA_ACTIONS_HEIGHT,
+  MEDIA_CAPTION_HEIGHT,
+  MEDIA_TOP_GAP,
+  useMediaFrame
+} from "@/hooks/useAppLayout";
 import { useAppForeground } from "@/hooks/useAppForeground";
 import { resolveApiAssetUrl, useAuthImageSource, type AuthImageSource } from "@/services/api";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
 import { RecordaSoundControl } from "./RecordaSoundControl";
 import { VideoLoadingSpinner } from "./VideoLoadingSpinner";
+import { recordaCommentsQueryKey } from "../queryKeys";
+import { feedService } from "../services/feedService";
 import { useFeedAudioActions, useFeedFocusKey } from "../state/FeedAudioContext";
 import type { FeedItem } from "../types";
 import { formatFeedDate } from "../utils/formatFeedDate";
@@ -27,6 +36,8 @@ type RecordaCardProps = Readonly<{
   item: FeedItem;
   /** Opens the author's profile from the avatar or username, without opening the Recorda. */
   onAuthorPress: () => void;
+  /** Opens the comments sheet. */
+  onComment: () => void;
   onDelete?: () => void;
   onPress: () => void;
   onReport: () => void;
@@ -38,13 +49,17 @@ type RecordaCardProps = Readonly<{
 /** Where the three-dots button sits on screen, in window coordinates. */
 type MenuAnchor = { bottom: number; right: number; top: number };
 
-const MORE_ICON_SIZE = 24;
+const MORE_ICON_SIZE = 18;
 const MENU_ICON_SIZE = 20;
+const COMMENTS_STALE_TIME_MS = 30_000;
+const AUTHOR_COLOR = "#C2D4CB";
+const ACTION_COLOR = "#C1D7CB";
 
 export function RecordaCard({
   focusKey,
   item,
   onAuthorPress,
+  onComment,
   onDelete,
   onPress,
   onReport,
@@ -53,12 +68,22 @@ export function RecordaCard({
   ownership
 }: RecordaCardProps) {
   const { t, i18n } = useTranslation();
+  const frame = useMediaFrame();
   const moreButton = useRef<ComponentRef<typeof View>>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
   const [prevItem, setPrevItem] = useState(item);
   const [likesCount, setLikesCount] = useState(item.likes_count);
   const [isLiked, setIsLiked] = useState(item.is_liked);
+  const isFocused = useFeedFocusKey() === (focusKey ?? item.recorda_id);
+  // The feed doesn't carry comments: they are read for the post on screen only, into the
+  // same cache the comments sheet uses, so opening it is instant.
+  const comments = useQuery({
+    enabled: isFocused,
+    queryKey: recordaCommentsQueryKey(item.recorda_id),
+    queryFn: ({ signal }) => feedService.getComments(item.recorda_id, signal),
+    staleTime: COMMENTS_STALE_TIME_MS
+  });
 
   if (item !== prevItem) {
     setPrevItem(item);
@@ -72,6 +97,9 @@ export function RecordaCard({
     : null;
   const avatarSource = useAuthImageSource(avatarUrl);
   const mediaUrl = resolveApiAssetUrl(item.media_url);
+  const coverSource = item.song_cover_url ? { uri: item.song_cover_url } : undefined;
+  const commentCount = comments.data?.length;
+  const firstComment = comments.data?.[0];
 
   const openMenu = () => {
     setIsMenuOpen(true);
@@ -89,61 +117,18 @@ export function RecordaCard({
     setMenuAnchor(null);
   };
 
-  const openAuthor = (event?: { stopPropagation?: () => void }) => {
-    event?.stopPropagation?.();
-    onAuthorPress();
-  };
+  const stop = (event?: { stopPropagation?: () => void }) => event?.stopPropagation?.();
 
   return (
     <>
       <Pressable
+        accessibilityHint={t("publishedRecorda.open")}
         accessibilityRole="button"
         onPress={onPress}
-        style={styles.card}
+        style={[styles.page, { height: frame.pageHeight }]}
         testID={`feed-post-${item.recorda_id}`}
       >
-        <View style={styles.header}>
-          {/* The username below is the accessible control; the avatar only widens the target. */}
-          <Pressable accessible={false} onPress={openAuthor} testID="recorda-author-avatar-button">
-            {avatarSource ? (
-              <Image source={avatarSource} style={styles.avatar} testID="recorda-author-avatar" />
-            ) : (
-              <View style={[styles.avatar, styles.avatarFallback]}>
-                <Icon color={colors.neutrals[400]} size={20} source="account" />
-              </View>
-            )}
-          </Pressable>
-          <View style={styles.headerText}>
-            <Pressable
-              accessibilityLabel={t("profile.openA11y", { username: item.author.username })}
-              accessibilityRole="button"
-              hitSlop={4}
-              onPress={openAuthor}
-              style={styles.authorName}
-            >
-              <AppText style={styles.username}>{item.author.username}</AppText>
-            </Pressable>
-            <AppText numberOfLines={1} style={styles.song}>
-              <AppText style={styles.songTitle}>{item.song_title}</AppText>
-              {` • ${item.song_artist_name}`}
-            </AppText>
-          </View>
-          <Pressable
-            accessibilityLabel={t("feed.more")}
-            accessibilityRole="button"
-            disabled={ownership === "unknown"}
-            hitSlop={8}
-            onPress={(event) => {
-              event?.stopPropagation?.();
-              openMenu();
-            }}
-            ref={moreButton}
-          >
-            <Icon color={colors.neutrals[100]} size={MORE_ICON_SIZE} source="dots-horizontal" />
-          </Pressable>
-        </View>
-
-        <View style={styles.mediaWrapper}>
+        <View style={[styles.mediaFrame, { borderRadius: frame.radius, height: frame.height }]}>
           <RecordaCardMedia
             accessibilityLabel={item.description ?? item.song_title}
             focusKey={focusKey ?? item.recorda_id}
@@ -151,65 +136,164 @@ export function RecordaCard({
             mediaUrl={mediaUrl}
             recordaId={item.recorda_id}
           />
-          <RecordaSoundControl
-            hasPreview={Boolean(item.song_preview_url)}
-            recordaId={item.recorda_id}
-          />
+        </View>
+
+        <View style={styles.caption}>
+          <View style={styles.authorRow}>
+            {/* The username is the accessible control; the avatar only widens the target. */}
+            <Pressable
+              accessible={false}
+              onPress={(event) => {
+                stop(event);
+                onAuthorPress();
+              }}
+              testID="recorda-author-avatar-button"
+            >
+              {avatarSource ? (
+                <Image source={avatarSource} style={styles.avatar} testID="recorda-author-avatar" />
+              ) : (
+                <View style={[styles.avatar, styles.avatarFallback]}>
+                  <Icon color={colors.neutrals[400]} size={14} source="account" />
+                </View>
+              )}
+            </Pressable>
+            <Pressable
+              accessibilityLabel={t("profile.openA11y", { username: item.author.username })}
+              accessibilityRole="button"
+              hitSlop={6}
+              onPress={(event) => {
+                stop(event);
+                onAuthorPress();
+              }}
+            >
+              <AppText numberOfLines={1} style={styles.username}>
+                @{item.author.username}
+              </AppText>
+            </Pressable>
+            <AppText numberOfLines={1} style={styles.date}>
+              · {formattedDate}
+            </AppText>
+            <Pressable
+              accessibilityLabel={t("feed.more")}
+              accessibilityRole="button"
+              disabled={ownership === "unknown"}
+              hitSlop={10}
+              onPress={(event) => {
+                stop(event);
+                openMenu();
+              }}
+              ref={moreButton}
+              style={styles.more}
+            >
+              <Icon color={AUTHOR_COLOR} size={MORE_ICON_SIZE} source="dots-horizontal" />
+            </Pressable>
+          </View>
+
+          {/* Two lines at most, and the space is kept without a caption, so every page lines
+              up. The full text is in the details, which a tap on the post opens. */}
+          <AppText ellipsizeMode="tail" numberOfLines={2} style={styles.description}>
+            {item.description ?? ""}
+          </AppText>
+
+          <View style={styles.songRow}>
+            <View style={styles.disc}>
+              {coverSource ? (
+                <Image contentFit="cover" source={coverSource} style={styles.discCover} />
+              ) : (
+                <Icon color={colors.neutrals[400]} size={14} source="music-note" />
+              )}
+            </View>
+            <View style={styles.songCopy}>
+              <AppText numberOfLines={1} style={styles.songTitle}>
+                {item.song_title}
+              </AppText>
+              <AppText numberOfLines={1} style={styles.songArtist}>
+                {item.song_artist_name}
+              </AppText>
+            </View>
+            <RecordaSoundControl
+              hasPreview={Boolean(item.song_preview_url)}
+              recordaId={item.recorda_id}
+              variant="inline"
+            />
+          </View>
+
+          <Pressable
+            accessibilityLabel={
+              commentCount
+                ? t("feed.commentPreview.open", { count: commentCount })
+                : t("feed.comment")
+            }
+            accessibilityRole="button"
+            onPress={(event) => {
+              stop(event);
+              onComment();
+            }}
+            style={styles.commentPreview}
+            testID={`feed-comment-preview-${item.recorda_id}`}
+          >
+            {comments.isSuccess ? (
+              firstComment ? (
+                <>
+                  <AppText numberOfLines={1} style={styles.commentAuthor}>
+                    @{firstComment.username}
+                  </AppText>
+                  <AppText numberOfLines={1} style={styles.commentText}>
+                    {firstComment.content}
+                  </AppText>
+                </>
+              ) : (
+                <AppText numberOfLines={1} style={styles.commentText}>
+                  {t("feed.commentPreview.empty")}
+                </AppText>
+              )
+            ) : (
+              <View style={styles.commentText} />
+            )}
+            <Icon color="#7B9D8B" size={14} source="chevron-right" />
+          </Pressable>
         </View>
 
         <View style={styles.actions}>
-          <View style={styles.actionGroup}>
-            <LikeButton
-              accessibilityLabel={t("feed.like")}
-              count={likesCount}
-              initialLiked={isLiked}
-              onChange={({ count, liked }) => {
-                setLikesCount(count);
-                setIsLiked(liked);
-              }}
-              onToggle={onToggleLike}
-              showCount={false}
-              testID={`like-button-${item.recorda_id}`}
-            />
-            <Pressable
-              accessibilityLabel={t("feed.comment")}
-              accessibilityRole="button"
-              onPress={(event) => {
-                event?.stopPropagation?.();
-                onPress();
-              }}
-            >
-              <Icon color={colors.primary[500]} size={26} source="message-text-outline" />
-            </Pressable>
-            <Pressable
-              accessibilityLabel={t("feed.share")}
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={(event) => {
-                event?.stopPropagation?.();
-                onShare?.();
-              }}
-            >
-              <Icon color={colors.primary[500]} size={24} source="share-variant-outline" />
-            </Pressable>
-          </View>
-          <View style={styles.likes}>
-            <Icon color={colors.neutrals[300]} size={14} source="heart-outline" />
-            <AppText numberOfLines={1} style={styles.likesText}>
-              {t("feed.likesCount", { count: likesCount })}
-            </AppText>
-          </View>
-          <AppText style={styles.date}>{formattedDate}</AppText>
+          <LikeButton
+            accessibilityLabel={t("feed.like")}
+            count={likesCount}
+            initialLiked={isLiked}
+            onChange={({ count, liked }) => {
+              setLikesCount(count);
+              setIsLiked(liked);
+            }}
+            onToggle={onToggleLike}
+            testID={`like-button-${item.recorda_id}`}
+            variant="feed"
+          />
+          <Pressable
+            accessibilityLabel={t("feed.comment")}
+            accessibilityRole="button"
+            hitSlop={6}
+            onPress={(event) => {
+              stop(event);
+              onComment();
+            }}
+            style={styles.action}
+            testID={`feed-comment-button-${item.recorda_id}`}
+          >
+            <Icon color={ACTION_COLOR} size={20} source="chat-outline" />
+            {commentCount ? <AppText style={styles.actionCount}>{commentCount}</AppText> : null}
+          </Pressable>
+          <Pressable
+            accessibilityLabel={t("feed.share")}
+            accessibilityRole="button"
+            hitSlop={6}
+            onPress={(event) => {
+              stop(event);
+              onShare?.();
+            }}
+            style={[styles.action, styles.share]}
+          >
+            <Icon color={ACTION_COLOR} size={20} source="export-variant" />
+          </Pressable>
         </View>
-
-        {item.description ? (
-          // Capped so a long caption can't make the card taller than the screen (it would never
-          // reach the focus threshold that starts its song). The full text is in the details,
-          // which a tap anywhere on the card opens.
-          <AppText ellipsizeMode="tail" numberOfLines={3} style={styles.text}>
-            <AppText style={styles.bold}>{item.author.username}</AppText> {item.description}
-          </AppText>
-        ) : null}
       </Pressable>
       {isMenuOpen && ownership !== "unknown" ? (
         <RecordaCardMenu
@@ -492,66 +576,140 @@ function FocusedVideo({
 }
 
 const styles = StyleSheet.create({
-  actionGroup: {
+  action: {
+    alignItems: "center",
     flexDirection: "row",
-    gap: spacing[4]
+    gap: 6,
+    justifyContent: "center",
+    minHeight: 44,
+    minWidth: 44
+  },
+  actionCount: {
+    color: ACTION_COLOR,
+    fontSize: 11
   },
   actions: {
     alignItems: "center",
-    flexDirection: "row"
+    flexDirection: "row",
+    gap: 12,
+    height: MEDIA_ACTIONS_HEIGHT
   },
-  // Keeps the touch target as wide as the username, not the whole header row.
-  authorName: {
-    alignSelf: "flex-start"
+  authorRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 7,
+    marginBottom: 7
   },
   avatar: {
-    borderRadius: 20,
-    height: 40,
-    width: 40
+    borderRadius: 11.5,
+    height: 23,
+    width: 23
   },
   avatarFallback: {
     alignItems: "center",
     backgroundColor: colors.neutrals[800],
     justifyContent: "center"
   },
-  bold: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.bold
+  caption: {
+    height: MEDIA_CAPTION_HEIGHT,
+    paddingHorizontal: 5,
+    paddingTop: 10
   },
-  card: {
-    borderBottomColor: colors.neutrals[700],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: spacing[3],
-    paddingBottom: spacing[4],
-    paddingHorizontal: spacing[4]
+  commentAuthor: {
+    color: "#BED1C6",
+    flexShrink: 0,
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11,
+    maxWidth: "34%"
+  },
+  commentPreview: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 5,
+    minHeight: 36
+  },
+  commentText: {
+    color: "#9EB6A8",
+    flex: 1,
+    fontSize: 11
   },
   date: {
-    color: colors.neutrals[300],
-    fontSize: 12,
-    marginLeft: spacing[2]
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing[3]
-  },
-  headerText: {
-    flex: 1
-  },
-  likes: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    gap: spacing[1],
-    marginLeft: spacing[3]
-  },
-  likesText: {
-    color: colors.neutrals[100],
+    color: "#91A99E",
     flexShrink: 1,
+    fontSize: 11
+  },
+  description: {
+    color: "#F2F8F5",
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 4,
+    minHeight: 40
+  },
+  disc: {
+    alignItems: "center",
+    backgroundColor: "#121212",
+    borderColor: withOpacity("#555555", 0.33),
+    borderRadius: 18,
+    borderWidth: 1,
+    height: 36,
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOffset: { height: 2, width: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 5,
+    width: 36
+  },
+  discCover: {
+    borderRadius: 10,
+    height: 20,
+    width: 20
+  },
+  mediaFrame: {
+    backgroundColor: "#172B24",
+    borderColor: withOpacity("#CAFFF1", 0.14),
+    borderWidth: 1,
+    marginTop: MEDIA_TOP_GAP,
+    overflow: "hidden",
+    width: "100%"
+  },
+  more: {
+    alignItems: "center",
+    height: 28,
+    justifyContent: "center",
+    marginLeft: "auto",
+    width: 28
+  },
+  page: {
+    paddingHorizontal: 16
+  },
+  share: {
+    marginLeft: "auto"
+  },
+  songArtist: {
+    color: "#8EA99B",
+    fontSize: 11,
+    marginTop: 2
+  },
+  songCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  songRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 9,
+    minHeight: 44
+  },
+  songTitle: {
+    color: "#B4CDC0",
+    fontFamily: fontFamily.primary.semiBold,
     fontSize: 12
   },
-  mediaWrapper: {
-    position: "relative"
+  username: {
+    color: AUTHOR_COLOR,
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11
   },
   // Same look as the details screen's three-dots menu.
   menu: {
@@ -581,38 +739,17 @@ const styles = StyleSheet.create({
     opacity: 0
   },
   media: {
-    aspectRatio: 1,
-    backgroundColor: colors.neutrals[800],
-    borderRadius: radius.lg,
-    overflow: "hidden",
+    height: "100%",
     width: "100%"
   },
   videoPlaceholder: {
     alignItems: "center",
-    backgroundColor: colors.neutrals[800],
+    backgroundColor: "#172B24",
     bottom: 0,
     justifyContent: "center",
     left: 0,
     position: "absolute",
     right: 0,
     top: 0
-  },
-  song: {
-    color: colors.neutrals[100],
-    fontSize: 12
-  },
-  songTitle: {
-    color: colors.primary[500],
-    fontFamily: fontFamily.primary.semiBold,
-    fontSize: 12
-  },
-  text: {
-    color: colors.neutrals[100],
-    flexShrink: 1
-  },
-  username: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.bold,
-    fontSize: 16
   }
 });

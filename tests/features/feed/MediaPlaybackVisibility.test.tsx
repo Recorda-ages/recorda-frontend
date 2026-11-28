@@ -103,6 +103,7 @@ function FeedCard({ visible }: { visible: boolean }) {
             <RecordaCard
               item={VIDEO_ITEM}
               onAuthorPress={jest.fn()}
+              onComment={jest.fn()}
               onPress={jest.fn()}
               onReport={jest.fn()}
               onToggleLike={jest.fn()}
