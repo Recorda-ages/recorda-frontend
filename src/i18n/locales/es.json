@@ -759,22 +759,28 @@
     }
   },
   "camera": {
-    "permissionTitle": "Dale vida a tus recuerdos musicales",
-    "permissionMessage": "Recorda necesita la cámara y el micrófono para que registres tus momentos con tus canciones favoritas.",
+    "permissionTitle": "Graba el momento y su banda sonora",
+    "permissionMessage": "Recorda usa la cámara para registrar el momento y el micrófono para el audio del video.",
     "permissionAction": "Permitir acceso",
     "permissionNotNow": "Ahora no",
-    "permissionBlockedTitle": "El acceso está desactivado",
-    "permissionBlockedMessage": "Desactivaste la cámara o el micrófono para Recorda. Actívalos en la configuración del teléfono para crear tu Recorda.",
-    "openSettings": "Abrir configuración",
+    "permissionBlockedTitle": "Acceso a la cámara bloqueado",
+    "permissionBlockedMessage": "Para crear un recorda, permite la cámara y el micrófono en los Ajustes del dispositivo. Son dos toques.",
+    "openSettings": "Abrir Ajustes",
     "permissionCancel": "Cancelar",
     "capture": "Tomar foto",
     "galleryPermissionTitle": "Permiso necesario",
     "galleryPermissionMessage": "Permite el acceso a la galería para elegir una foto o un video.",
     "videoTooLongTitle": "Video demasiado largo",
-    "videoTooLongMessage": "Elige un video de hasta {{seconds}} segundos."
-  },
-  "preview": {
-    "confirm": "Siguiente"
+    "videoTooLongMessage": "Elige un video de hasta {{seconds}} segundos.",
+    "title": "Nuevo recorda",
+    "close": "Cerrar",
+    "memories": "Tus recuerdos",
+    "flashOn": "Flash activado",
+    "flashOff": "Flash desactivado",
+    "gallery": "Galería",
+    "flip": "Cambiar cámara",
+    "retake": "Repetir",
+    "addMusic": "Añadir música"
   },
   "splash": {
     "logo": "recorda."

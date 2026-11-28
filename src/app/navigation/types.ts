@@ -12,7 +12,7 @@ import type { FriendsTab } from "@/features/friends/types";
  *   │  ├─ FeedTab    → FeedStack: Feed › details opened from the feed
  *   │  └─ ProfileTab → ProfileStack: Profile › settings and details opened from the profile
  *   ├─ Admin (bottom tabs): Reports, Users and Audit log, each with its own stack
- *   ├─ Creation (full screen modal): Camera › Preview › RecordaMusic › RecordaDetails
+ *   ├─ Creation (full screen modal): Camera › RecordaMusic › RecordaDetails
  *   └─ ShareCard: covers the tabs when opened from the feed or a Recorda
  */
 
@@ -56,7 +56,6 @@ export type MainTabParamList = {
 
 export type CreationStackParamList = {
   Camera: undefined;
-  Preview: { uri: string; type: "photo" | "video" };
   RecordaDetails: undefined;
   RecordaMusic: undefined;
   ShareCard: ShareCardParams;

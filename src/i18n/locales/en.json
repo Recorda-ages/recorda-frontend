@@ -759,22 +759,28 @@
     }
   },
   "camera": {
-    "permissionTitle": "Bring your music memories to life",
-    "permissionMessage": "Recorda needs the camera and microphone so you can capture your moments with your favorite songs.",
+    "permissionTitle": "Capture the moment and its soundtrack",
+    "permissionMessage": "Recorda uses the camera to capture the moment and the microphone for the video's audio.",
     "permissionAction": "Allow access",
     "permissionNotNow": "Not now",
-    "permissionBlockedTitle": "Access is turned off",
-    "permissionBlockedMessage": "You turned off the camera or microphone for Recorda. Turn them on in your phone settings to create your Recorda.",
-    "openSettings": "Open settings",
+    "permissionBlockedTitle": "Camera access is blocked",
+    "permissionBlockedMessage": "To create a recorda, allow the camera and microphone in your device Settings. It takes two taps.",
+    "openSettings": "Open Settings",
     "permissionCancel": "Cancel",
     "capture": "Take photo",
     "galleryPermissionTitle": "Permission needed",
     "galleryPermissionMessage": "Allow gallery access to choose a photo or video.",
     "videoTooLongTitle": "Video too long",
-    "videoTooLongMessage": "Choose a video up to {{seconds}} seconds long."
-  },
-  "preview": {
-    "confirm": "Next"
+    "videoTooLongMessage": "Choose a video up to {{seconds}} seconds long.",
+    "title": "New recorda",
+    "close": "Close",
+    "memories": "Your memories",
+    "flashOn": "Flash on",
+    "flashOff": "Flash off",
+    "gallery": "Gallery",
+    "flip": "Switch camera",
+    "retake": "Retake",
+    "addMusic": "Add music"
   },
   "splash": {
     "logo": "recorda."

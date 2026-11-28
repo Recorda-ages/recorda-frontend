@@ -94,12 +94,12 @@ jest.mock("@/features/settings", () => ({
 }));
 jest.mock("@/features/recorda-creation/screens/CameraScreen", () => ({
   CameraScreen: mockStubScreen("camera", {
-    "Take photo": (nav: Nav) => nav.navigate("Preview", { type: "photo", uri: "photo.jpg" }),
+    "Add music": (nav: Nav) => nav.navigate("RecordaMusic"),
     "Finish on feed": (_nav: Nav, showTab: ShowTab) => showTab("feed")
   })
 }));
-jest.mock("@/features/recorda-creation/screens/PreviewScreen", () => ({
-  PreviewScreen: mockStubScreen("preview")
+jest.mock("@/features/recorda-creation/screens/RecordaMusicScreen", () => ({
+  RecordaMusicScreen: mockStubScreen("music")
 }));
 jest.mock("@/features/admin", () => {
   const actual = jest.requireActual("@/features/admin");
@@ -252,8 +252,8 @@ describe("camera", () => {
     expect(focusedTab("Main")).toBe("ProfileTab");
     expect(tabStack("ProfileTab")).toEqual(["Profile", "Settings"]);
 
-    await press("Take photo");
-    expect(currentRoute()).toBe("Preview");
+    await press("Add music");
+    expect(currentRoute()).toBe("RecordaMusic");
     await act(async () => mockNavigationRef.goBack());
     await act(async () => mockNavigationRef.goBack());
 
