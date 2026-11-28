@@ -3,6 +3,8 @@ import { CommonActions } from "@react-navigation/native";
 import { type PropsWithChildren, useMemo } from "react";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DeviceInsetsContext } from "@/hooks/useAppLayout";
+
 /**
  * What a press on a custom tab bar item does, mirroring the default bottom tab bar:
  * emits `tabPress` (the active tab's stack pops to its root on it, and a tab can cancel
@@ -32,5 +34,9 @@ export function TabScreenInsets({ children }: PropsWithChildren) {
   const insets = useSafeAreaInsets();
   const value = useMemo(() => ({ ...insets, bottom: 0 }), [insets]);
 
-  return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
+  return (
+    <DeviceInsetsContext.Provider value={insets}>
+      <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>
+    </DeviceInsetsContext.Provider>
+  );
 }
