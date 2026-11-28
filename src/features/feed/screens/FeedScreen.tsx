@@ -64,7 +64,6 @@ type FeedRowProps = Readonly<{
   currentUserId: string | undefined;
   item: FeedItem;
   onComment: (item: FeedItem) => void;
-  onOpen: (item: FeedItem) => void;
   onDelete: (item: FeedItem) => void;
   onOpenAuthor: (userId: string) => void;
   onReport: (item: FeedItem) => void;
@@ -85,7 +84,6 @@ const FeedRow = memo(function FeedRow({
   item,
   onComment,
   onDelete,
-  onOpen,
   onOpenAuthor,
   onReport,
   onShare,
@@ -99,7 +97,6 @@ const FeedRow = memo(function FeedRow({
       onAuthorPress={() => onOpenAuthor(item.author.user_id)}
       onComment={() => onComment(item)}
       onDelete={() => onDelete(item)}
-      onPress={() => onOpen(item)}
       onReport={() => onReport(item)}
       onShare={() => onShare(item)}
       onToggleLike={(liked) => onToggleLike(item.recorda_id, liked)}
@@ -115,7 +112,7 @@ export function FeedScreen() {
   // One post per page, its media in the rectangle the camera frames shots in.
   const frame = useMediaFrame();
   const [commentsFor, setCommentsFor] = useState<FeedItem | null>(null);
-  const { deletedIds, openFeedItem } = useFeed();
+  const { deletedIds } = useFeed();
   const { setActivePreview } = useFeedAudioActions();
   const [activeTab, setActiveTab] = useState<FeedTab>("geral");
   // Only the active tab's feed is fetched, except mid-swipe: then the incoming page is
@@ -168,20 +165,6 @@ export function FeedScreen() {
     following: null
   });
 
-  const handleCardPress = useCallback(
-    (item: FeedItem) => {
-      openFeedItem(item);
-      // Cards can only be pressed on the page in front.
-      setActivePreview(
-        item.recorda_id,
-        item.song_preview_url,
-        previewOptions(activeTabRef.current, item)
-      );
-      navigation.navigate("PublishedRecorda", { postId: item.recorda_id }, { pop: true });
-    },
-    [navigation, openFeedItem, setActivePreview]
-  );
-
   const handleToggleLike = useCallback(
     async (recordaId: string, liked: boolean) => {
       await toggleRecordaLike({ isLiked: liked, recordaId });
@@ -219,7 +202,6 @@ export function FeedScreen() {
             item={item}
             onComment={handleCardComment}
             onDelete={handleCardDelete}
-            onOpen={handleCardPress}
             onOpenAuthor={handleAuthorPress}
             onReport={handleCardReport}
             onShare={handleCardShare}
@@ -233,7 +215,6 @@ export function FeedScreen() {
     currentUserId,
     handleAuthorPress,
     handleCardComment,
-    handleCardPress,
     handleCardDelete,
     handleCardReport,
     handleCardShare,

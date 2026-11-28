@@ -419,7 +419,6 @@ describe("FeedScreen", () => {
 
       expect(cards).toHaveLength(2);
       for (const card of cards) {
-        expect(card.props.accessibilityRole).toBe("button");
         expect(
           within(card).queryByText(/descobr|discover|sugerid|suggest|seguindo|following/i)
         ).toBeNull();
@@ -522,19 +521,13 @@ describe("FeedScreen", () => {
       expect(mockGeneralRefetch).toHaveBeenCalledTimes(1);
     });
 
-    it("opens published Recorda details when a general card is tapped", async () => {
+    it("opens nothing when a general post is tapped: the Feed is the Recorda's screen", () => {
       mockGeneral(successResult(GENERAL_PAGE, false, generalHandlers));
       renderScreen();
 
       fireEvent.press(screen.getByTestId("feed-post-general-2"));
 
-      await waitFor(() =>
-        expect(mockNavigate).toHaveBeenCalledWith(
-          "PublishedRecorda",
-          { postId: "general-2" },
-          { pop: true }
-        )
-      );
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it("opens the author's profile, not the Recorda, from a general card", () => {
@@ -760,20 +753,14 @@ describe("FeedScreen", () => {
       expect(mockRefetch).toHaveBeenCalledTimes(1);
     });
 
-    it("opens published Recorda details when a following card is tapped", async () => {
+    it("opens nothing when a following post is tapped: the Feed is the Recorda's screen", () => {
       mockFollowing(successResult(FEED_PAGE));
       renderScreen();
-
       switchTab("Seguindo");
+
       fireEvent.press(screen.getByTestId("feed-post-recorda-1"));
 
-      await waitFor(() =>
-        expect(mockNavigate).toHaveBeenCalledWith(
-          "PublishedRecorda",
-          { postId: "recorda-1" },
-          { pop: true }
-        )
-      );
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it("opens the author's profile, not the Recorda, from a following card", () => {
@@ -1097,16 +1084,6 @@ describe("FeedScreen", () => {
       } finally {
         jest.useRealTimers();
       }
-    });
-
-    it("activates audio preview on card tap even before visibility threshold", () => {
-      mockGeneral(successResult({ items: withPreview, next_cursor: null }, false, generalHandlers));
-      renderScreen();
-
-      mockAudioPlayer.replace.mockClear();
-      fireEvent.press(screen.getByTestId("feed-post-recorda-2"));
-
-      expect(mockAudioPlayer.replace).toHaveBeenCalledWith("https://cdn.example.com/b.mp3");
     });
   });
 });
