@@ -10,7 +10,10 @@ import { OnboardingArtistsRoute } from "@/features/onboarding/screens/Onboarding
 import { OnboardingGenresRoute } from "@/features/onboarding/screens/OnboardingGenresRoute";
 import { OnboardingMusicRoute } from "@/features/onboarding/screens/OnboardingMusicRoute";
 import { useRecordaDraft } from "@/features/recorda-creation/context/RecordaDraftContext";
-import { isInCreationFlow } from "@/features/recorda-creation/navigation/creationFlow";
+import {
+  creationFlowAnimation,
+  isInCreationFlow
+} from "@/features/recorda-creation/navigation/creationFlow";
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
 import { RecordaDetailsScreen } from "@/features/recorda-creation/screens/RecordaDetailsScreen";
 import { RecordaMusicScreen } from "@/features/recorda-creation/screens/RecordaMusicScreen";
@@ -95,14 +98,14 @@ export function RootNavigator() {
         <Stack.Screen
           name="Creation"
           component={CreationNavigator}
-          options={{
-            // As in Instagram, the camera sits to the left of the app: it slides in from
-            // the left pushing everything to the right, and a swipe to the left anywhere
-            // on it (or the close button) slides it back out.
-            animation: "slide_from_left",
+          options={({ navigation }) => ({
+            // Comes in from the side the camera sits on in the tab bar, relative to the tab
+            // it is opened from, and a swipe anywhere on it (or the close button) sends it
+            // back the same way.
+            animation: creationFlowAnimation(navigation.getState()),
             animationMatchesGesture: true,
             fullScreenGestureEnabled: true
-          }}
+          })}
         />
         <Stack.Screen name="ShareCard" component={ShareCardScreen} />
       </Stack.Navigator>

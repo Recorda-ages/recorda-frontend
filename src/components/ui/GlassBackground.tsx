@@ -5,10 +5,10 @@ import { StyleSheet, View } from "react-native";
 const GLOW_SOURCE = require("@/assets/images/glow.png");
 
 /**
- * The Feed's glass background: a deep green diagonal gradient with two soft glows (top left
- * and lower right) and a faint sheen, as in the redesign prototype.
+ * The redesign's glass background, shared by the Feed and the camera: a deep green diagonal
+ * gradient with two soft glows (top left and lower right) and a faint sheen.
  */
-export function FeedBackground() {
+export function GlassBackground() {
   return (
     <View
       accessibilityElementsHidden

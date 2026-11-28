@@ -10,7 +10,7 @@ import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText } from "@/components/ui";
+import { AppText, GlassBackground } from "@/components/ui";
 import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
 import { useAppForeground } from "@/hooks/useAppForeground";
 import { SCREEN_TOP_BAR_HEIGHT, useMediaFrame } from "@/hooks/useAppLayout";
@@ -528,6 +528,8 @@ export function CameraScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="camera-screen">
+      {/* Same background as the Feed, which the camera slides in next to. */}
+      <GlassBackground />
       <View style={styles.topBar}>
         <Pressable
           accessibilityLabel={t("camera.close")}
@@ -744,7 +746,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.16
   },
   screen: {
-    backgroundColor: baseColors.black,
+    backgroundColor: "#101A17",
     flex: 1
   },
   shutter: {
