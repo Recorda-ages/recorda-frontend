@@ -511,7 +511,7 @@
   "recordaMusic": {
     "back": "Volver",
     "header": "Música",
-    "search": "¿Qué sonido te representa?",
+    "search": "¿Qué canción quieres agregar a tu Recorda?",
     "next": "Siguiente",
     "loading": "Buscando canciones",
     "hint": "Busca por canción, artista o álbum para asociar a tu Recorda.",

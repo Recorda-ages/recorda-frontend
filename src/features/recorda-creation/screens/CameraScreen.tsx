@@ -2,26 +2,39 @@ import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/n
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { CameraMode } from "expo-camera";
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from "expo-camera";
+import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Animated, Linking, PanResponder, Pressable, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Animated,
+  Linking,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View
+} from "react-native";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, GlassBackground } from "@/components/ui";
 import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
+import { usePublishRecorda } from "@/features/recorda-publish";
 import { useAppForeground } from "@/hooks/useAppForeground";
 import { SCREEN_TOP_BAR_HEIGHT, useMediaFrame } from "@/hooks/useAppLayout";
 import { baseColors, colors, fontFamily, withOpacity } from "@/theme";
 
 import { CameraPermissionPanel } from "../components/CameraPermissionPanel";
 import { CapturedMedia, type CapturedShot } from "../components/CapturedMedia";
-import { GlossButton, INK } from "../components/GlossButton";
+import { GlossButton } from "../components/GlossButton";
+import { MusicPickerSheet } from "../components/MusicPickerSheet";
 import { useRecordaDraft } from "../context/RecordaDraftContext";
 import { cropPhotoToFrame } from "../utils/cropToFrame";
 import { PinchZoomTracker } from "../utils/pinchZoom";
+import { toPublishRecordaDraft } from "../utils/toPublishRecordaDraft";
 
 const HOLD_THRESHOLD_MS = 300;
 const MAX_VIDEO_DURATION_SECONDS = 60;
@@ -38,8 +51,11 @@ export function CameraScreen() {
   // The photo or video just taken or picked: shown in the frame until it is kept or redone.
   const [shot, setShot] = useState<CapturedShot | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isMusicSheetOpen, setIsMusicSheetOpen] = useState(false);
   const isConfirmingRef = useRef(false);
-  const { setMedia } = useRecordaDraft();
+  const draft = useRecordaDraft();
+  const publishFlow = usePublishRecorda();
+  const handledSuccessRef = useRef(false);
   const showTab = useBottomTabNavigation();
   const frame = useMediaFrame();
   const insets = useSafeAreaInsets();
@@ -77,6 +93,17 @@ export function CameraScreen() {
   const skipPhotoOnPressOutRef = useRef(false);
   const [captureButtonScale] = useState(() => new Animated.Value(1));
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  useEffect(() => {
+    if (publishFlow.status !== "success" || handledSuccessRef.current) return;
+    handledSuccessRef.current = true;
+    draft.reset();
+    navigation.navigate(
+      "Main",
+      { screen: "FeedTab", params: { screen: "Feed", pop: true } },
+      { pop: true }
+    );
+  }, [draft, navigation, publishFlow.status]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -307,7 +334,9 @@ export function CameraScreen() {
       const photo = await cameraRef.current.takePictureAsync();
 
       if (photo && isFocusedRef.current && isMountedRef.current) {
-        setShot({ type: "photo", uri: photo.uri });
+        const captured: CapturedShot = { type: "photo", uri: photo.uri };
+        setShot(captured);
+        void prepareCapturedMedia(captured);
       }
     } catch (error) {
       console.log("erro ao capturar foto:", error);
@@ -349,7 +378,9 @@ export function CameraScreen() {
       });
 
       if (video && isFocusedRef.current && isMountedRef.current) {
-        setShot({ type: "video", uri: video.uri });
+        const captured: CapturedShot = { type: "video", uri: video.uri };
+        setShot(captured);
+        void prepareCapturedMedia(captured);
       }
     } catch (error) {
       console.log("erro ao gravar video:", error);
@@ -486,7 +517,12 @@ export function CameraScreen() {
         return;
       }
 
-      setShot({ type: asset.type === "video" ? "video" : "photo", uri: asset.uri });
+      const captured: CapturedShot = {
+        type: asset.type === "video" ? "video" : "photo",
+        uri: asset.uri
+      };
+      setShot(captured);
+      void prepareCapturedMedia(captured);
     } catch (error) {
       console.log("erro ao abrir galeria:", error);
     }
@@ -494,24 +530,24 @@ export function CameraScreen() {
 
   function handleRetake() {
     if (isConfirmingRef.current) return;
+    draft.clearMedia?.();
     setShot(null);
   }
 
-  /** Keeps the shot: photos are cropped to what the frame showed, then the song is picked. */
-  async function handleConfirm() {
-    if (!shot || isConfirmingRef.current) return;
+  /** Prepares media as soon as it enters the frame, preserving a song chosen beforehand. */
+  async function prepareCapturedMedia(captured: CapturedShot) {
+    if (isConfirmingRef.current) return;
 
     isConfirmingRef.current = true;
     setIsConfirming(true);
 
     try {
       const uri =
-        shot.type === "photo"
-          ? await cropPhotoToFrame(shot.uri, frame.width / frame.height)
-          : shot.uri;
+        captured.type === "photo"
+          ? await cropPhotoToFrame(captured.uri, frame.width / frame.height)
+          : captured.uri;
 
-      setMedia({ type: shot.type, uri });
-      navigation.navigate("RecordaMusic");
+      draft.setMedia({ type: captured.type, uri });
     } catch (error) {
       console.log("erro ao preparar a mídia:", error);
     } finally {
@@ -523,8 +559,17 @@ export function CameraScreen() {
     }
   }
 
+  async function handlePublish() {
+    const publishDraft = toPublishRecordaDraft(draft);
+    if (!publishDraft) return;
+
+    if (publishFlow.status === "error") await publishFlow.retry(publishDraft);
+    else await publishFlow.publish(publishDraft);
+  }
+
   const canCapture = !needsPermission && isCameraReady;
   const showsLiveCamera = !needsPermission && !shot && isFocused;
+  const isPublishing = publishFlow.status === "uploading" || publishFlow.status === "creating";
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="camera-screen">
@@ -556,138 +601,204 @@ export function CameraScreen() {
         </Pressable>
       </View>
 
-      {/* Same rectangle as a post's media in the Feed: what is framed here is what is posted. */}
-      <View
-        {...pinchHandlers}
-        style={[styles.frame, { borderRadius: frame.radius, height: frame.height }]}
-        testID="camera-stage"
-      >
-        {needsPermission && !shot ? (
-          <CameraPermissionPanel
-            blocked={isPermissionBlocked}
-            onNotNow={() => navigation.goBack()}
-            onPrimary={() => void handlePermissionPrimary()}
-          />
-        ) : null}
-
-        {showsLiveCamera ? (
-          <CameraView
-            ref={cameraRef}
-            active={isFocused}
-            facing={facing}
-            flash={flash}
-            key={`${facing}-${cameraMode}`}
-            mirror={facing === "front"}
-            mode={cameraMode}
-            onCameraReady={handleCameraReady}
-            onMountError={markCameraNotReady}
-            style={StyleSheet.absoluteFill}
-            zoom={zoom}
-          />
-        ) : null}
-
-        {shot ? <CapturedMedia active={isFocused && isForeground} shot={shot} /> : null}
-
-        {showsLiveCamera && cameraMode === "picture" ? (
-          <Pressable
-            accessibilityLabel={t(flash === "on" ? "camera.flashOn" : "camera.flashOff")}
-            accessibilityRole="button"
-            accessibilityState={{ selected: flash === "on" }}
-            hitSlop={6}
-            onPress={() => setFlash((current) => (current === "on" ? "off" : "on"))}
-            style={styles.flash}
-            testID="camera-flash-button"
-          >
-            <Icon
-              color={colors.neutrals[100]}
-              size={18}
-              source={flash === "on" ? "flash" : "flash-off"}
+      <View style={styles.cameraBody}>
+        <Pressable
+          accessibilityLabel={draft.song ? draft.song.title : t("camera.addMusic")}
+          accessibilityRole="button"
+          onPress={() => setIsMusicSheetOpen(true)}
+          style={({ pressed }) => [styles.musicStrip, pressed && styles.pressed]}
+          testID="camera-music-picker"
+        >
+          {draft.song?.coverUrl ? (
+            <Image source={draft.song.coverUrl} style={styles.musicStripCover} />
+          ) : (
+            <View style={[styles.musicStripCover, styles.musicStripFallback]}>
+              <Icon color={colors.primary[400]} size={20} source="music-note-plus" />
+            </View>
+          )}
+          <View style={styles.musicStripCopy}>
+            <AppText numberOfLines={1} style={styles.musicStripTitle}>
+              {draft.song?.title ?? t("camera.addMusic")}
+            </AppText>
+            <AppText numberOfLines={1} style={styles.musicStripSubtitle}>
+              {draft.song?.artistName ?? t("recordaMusic.search")}
+            </AppText>
+          </View>
+          <Icon color={colors.neutrals[300]} size={20} source="chevron-right" />
+        </Pressable>
+        {/* Same rectangle as a post's media in the Feed: what is framed here is what is posted. */}
+        <View
+          {...pinchHandlers}
+          style={[styles.frame, { borderRadius: frame.radius, height: frame.height }]}
+          testID="camera-stage"
+        >
+          {needsPermission && !shot ? (
+            <CameraPermissionPanel
+              blocked={isPermissionBlocked}
+              onNotNow={() => navigation.goBack()}
+              onPrimary={() => void handlePermissionPrimary()}
             />
-          </Pressable>
-        ) : null}
-      </View>
+          ) : null}
 
-      {shot ? (
-        <View style={styles.after}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={isConfirming}
-            onPress={handleRetake}
-            style={({ pressed }) => [styles.retake, pressed && styles.pressed]}
-            testID="camera-retake-button"
-          >
-            <AppText style={styles.retakeLabel}>{t("camera.retake")}</AppText>
-          </Pressable>
-          <GlossButton
-            busy={isConfirming}
-            label={t("camera.addMusic")}
-            onPress={() => void handleConfirm()}
-            style={styles.confirm}
-            testID="camera-confirm-button"
-            trailing={<Icon color={INK} size={20} source="chevron-right" />}
-          />
-        </View>
-      ) : (
-        <View style={styles.controls}>
-          <Pressable
-            accessibilityLabel={t("camera.gallery")}
-            accessibilityRole="button"
-            disabled={isRecording}
-            onPress={handleOpenGallery}
-            style={({ pressed }) => [styles.side, pressed && styles.pressed]}
-            testID="camera-gallery-button"
-          >
-            <Icon color={colors.neutrals[100]} size={24} source="image-outline" />
-          </Pressable>
+          {showsLiveCamera ? (
+            <CameraView
+              ref={cameraRef}
+              active={isFocused}
+              facing={facing}
+              flash={flash}
+              key={`${facing}-${cameraMode}`}
+              mirror={facing === "front"}
+              mode={cameraMode}
+              onCameraReady={handleCameraReady}
+              onMountError={markCameraNotReady}
+              style={StyleSheet.absoluteFill}
+              zoom={zoom}
+            />
+          ) : null}
 
-          <Pressable
-            accessibilityLabel={t("camera.capture")}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canCapture }}
-            disabled={needsPermission}
-            onPressIn={() => {
-              animateCaptureButtonPressIn();
-              handlePressIn();
-            }}
-            onPressOut={() => {
-              animateCaptureButtonPressOut();
-              handlePressOut();
-            }}
-            testID="camera-capture-button"
-          >
-            <Animated.View
-              style={[
-                styles.shutter,
-                !canCapture && styles.shutterDisabled,
-                { transform: [{ scale: captureButtonScale }] }
-              ]}
+          {shot ? <CapturedMedia active={isFocused && isForeground} shot={shot} /> : null}
+
+          {showsLiveCamera && cameraMode === "picture" ? (
+            <Pressable
+              accessibilityLabel={t(flash === "on" ? "camera.flashOn" : "camera.flashOff")}
+              accessibilityRole="button"
+              accessibilityState={{ selected: flash === "on" }}
+              hitSlop={6}
+              onPress={() => setFlash((current) => (current === "on" ? "off" : "on"))}
+              style={styles.flash}
+              testID="camera-flash-button"
             >
-              <View
-                style={[
-                  styles.shutterInner,
-                  !canCapture && styles.shutterInnerDisabled,
-                  isRecording && styles.shutterInnerRecording
-                ]}
+              <Icon
+                color={colors.neutrals[100]}
+                size={18}
+                source={flash === "on" ? "flash" : "flash-off"}
               />
-            </Animated.View>
-          </Pressable>
-
-          <Pressable
-            accessibilityLabel={t("camera.flip")}
-            accessibilityRole="button"
-            disabled={isRecording || needsPermission}
-            onPress={handleFlipCamera}
-            style={({ pressed }) => [
-              styles.side,
-              (isRecording || needsPermission) && styles.sideDisabled,
-              pressed && styles.pressed
-            ]}
-            testID="camera-flip-button"
-          >
-            <Icon color={colors.neutrals[100]} size={24} source="camera-flip-outline" />
-          </Pressable>
+            </Pressable>
+          ) : null}
         </View>
-      )}
+
+        {shot ? (
+          <View style={styles.editor}>
+            <TextInput
+              accessibilityLabel={t("recordaDetails.descriptionLabel")}
+              maxLength={2200}
+              multiline
+              onChangeText={draft.setDescription}
+              placeholder={t("recordaDetails.descriptionPlaceholder")}
+              placeholderTextColor={colors.neutrals[400]}
+              style={styles.description}
+              testID="camera-description-input"
+              value={draft.description}
+            />
+            <View style={styles.after}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={isConfirming || isPublishing}
+                onPress={handleRetake}
+                style={({ pressed }) => [styles.retake, pressed && styles.pressed]}
+                testID="camera-retake-button"
+              >
+                <AppText style={styles.retakeLabel}>{t("camera.retake")}</AppText>
+              </Pressable>
+              {/* The song is picked in the strip above the frame; publishing needs one. */}
+              {draft.song ? (
+                <GlossButton
+                  busy={isConfirming || isPublishing}
+                  disabled={!draft.media || isConfirming}
+                  label={
+                    publishFlow.status === "uploading"
+                      ? t("recordaDetails.publishUploading")
+                      : publishFlow.status === "creating"
+                        ? t("recordaDetails.publishCreating")
+                        : publishFlow.status === "error"
+                          ? t("recordaDetails.publishRetry")
+                          : t("recordaDetails.publish")
+                  }
+                  onPress={() => void handlePublish()}
+                  style={styles.publish}
+                  testID="camera-publish-button"
+                />
+              ) : null}
+            </View>
+            {publishFlow.error ? (
+              <AppText accessibilityLiveRegion="polite" style={styles.publishError}>
+                {t(`recordaDetails.publishError.${publishFlow.error.step}`)}
+              </AppText>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.controls}>
+            <Pressable
+              accessibilityLabel={t("camera.gallery")}
+              accessibilityRole="button"
+              disabled={isRecording}
+              onPress={handleOpenGallery}
+              style={({ pressed }) => [styles.side, pressed && styles.pressed]}
+              testID="camera-gallery-button"
+            >
+              <Icon color={colors.neutrals[100]} size={24} source="image-outline" />
+            </Pressable>
+
+            <Pressable
+              accessibilityLabel={t("camera.capture")}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canCapture }}
+              disabled={needsPermission}
+              onPressIn={() => {
+                animateCaptureButtonPressIn();
+                handlePressIn();
+              }}
+              onPressOut={() => {
+                animateCaptureButtonPressOut();
+                handlePressOut();
+              }}
+              testID="camera-capture-button"
+            >
+              <Animated.View
+                style={[
+                  styles.shutter,
+                  !canCapture && styles.shutterDisabled,
+                  { transform: [{ scale: captureButtonScale }] }
+                ]}
+              >
+                <View
+                  style={[
+                    styles.shutterInner,
+                    !canCapture && styles.shutterInnerDisabled,
+                    isRecording && styles.shutterInnerRecording
+                  ]}
+                />
+              </Animated.View>
+            </Pressable>
+
+            <Pressable
+              accessibilityLabel={t("camera.flip")}
+              accessibilityRole="button"
+              disabled={isRecording || needsPermission}
+              onPress={handleFlipCamera}
+              style={({ pressed }) => [
+                styles.side,
+                (isRecording || needsPermission) && styles.sideDisabled,
+                pressed && styles.pressed
+              ]}
+              testID="camera-flip-button"
+            >
+              <Icon color={colors.neutrals[100]} size={24} source="camera-flip-outline" />
+            </Pressable>
+          </View>
+        )}
+      </View>
+      {isMusicSheetOpen ? (
+        <MusicPickerSheet
+          onClose={() => setIsMusicSheetOpen(false)}
+          onSelect={(selectedSong) => {
+            draft.setSong(selectedSong);
+            setIsMusicSheetOpen(false);
+          }}
+          open
+          selectedSong={draft.song}
+        />
+      ) : null}
     </View>
   );
 }
@@ -696,10 +807,9 @@ const styles = StyleSheet.create({
   after: {
     flexDirection: "row",
     gap: 10,
-    paddingHorizontal: 20,
-    paddingTop: 22
+    paddingTop: 10
   },
-  confirm: {
+  cameraBody: {
     flex: 1
   },
   controls: {
@@ -707,7 +817,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 33,
     justifyContent: "center",
-    paddingTop: 16
+    paddingTop: 24
+  },
+  description: {
+    backgroundColor: withOpacity(colors.neutrals[800], 0.8),
+    borderColor: withOpacity(colors.primary[400], 0.16),
+    borderRadius: 14,
+    borderWidth: 1,
+    color: colors.neutrals[100],
+    fontFamily: fontFamily.primary.regular,
+    fontSize: 14,
+    minHeight: 54,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    textAlignVertical: "top"
+  },
+  editor: {
+    marginHorizontal: 16,
+    paddingTop: 18
   },
   flash: {
     alignItems: "center",
@@ -725,11 +852,54 @@ const styles = StyleSheet.create({
     borderColor: withOpacity("#CAFFF1", 0.14),
     borderWidth: 1,
     marginHorizontal: 16,
-    marginTop: 12,
     overflow: "hidden"
+  },
+  musicStrip: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+    height: 54,
+    marginHorizontal: 16,
+    paddingBottom: 8,
+    paddingHorizontal: 4
+  },
+  musicStripCopy: {
+    flex: 1,
+    minWidth: 0
+  },
+  musicStripCover: {
+    borderRadius: 18,
+    height: 36,
+    width: 36
+  },
+  musicStripFallback: {
+    alignItems: "center",
+    backgroundColor: withOpacity(colors.primary[500], 0.12),
+    borderColor: withOpacity(colors.primary[400], 0.28),
+    borderWidth: 1,
+    justifyContent: "center"
+  },
+  musicStripSubtitle: {
+    color: colors.neutrals[300],
+    fontSize: 11,
+    marginTop: 2
+  },
+  musicStripTitle: {
+    color: colors.neutrals[100],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 13
   },
   pressed: {
     transform: [{ scale: 0.96 }]
+  },
+  publish: {
+    flex: 1
+  },
+  publishError: {
+    color: colors.error[200],
+    fontSize: 12,
+    paddingTop: 6,
+    textAlign: "center"
   },
   retake: {
     alignItems: "center",

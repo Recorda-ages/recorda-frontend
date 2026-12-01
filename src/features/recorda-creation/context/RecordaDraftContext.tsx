@@ -29,7 +29,7 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
     setDraft((current) =>
       current.media?.uri === media.uri && current.media.type === media.type
         ? current
-        : { ...current, media, song: null }
+        : { ...current, media }
     );
   }, []);
 

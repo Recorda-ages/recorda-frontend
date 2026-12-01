@@ -297,8 +297,8 @@ describe("screens with the app in English", () => {
     fireEvent(capture, "pressIn");
     fireEvent(capture, "pressOut");
 
-    expect(await screen.findByRole("button", { name: "Add music" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Retake" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Retake" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add music" })).toBeTruthy();
     expect(screen.getByRole("header", { name: "New recorda" })).toBeTruthy();
     expectNoPortuguese();
   });
