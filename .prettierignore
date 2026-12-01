@@ -5,3 +5,4 @@ node_modules/
 package-lock.json
 web-build/
 src/services/api/generated/
+docs/prototype/*.html
