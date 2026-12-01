@@ -1,6 +1,6 @@
 /**
- * Root route that holds the whole Recorda creation flow (Camera, RecordaMusic,
- * RecordaDetails and the share card opened from it), shown over the whole app.
+ * Root route that holds the Recorda creation flow, shown over the whole app. Camera is
+ * now the main one-screen flow; the older music/details routes remain for compatibility.
  */
 export const CREATION_FLOW_ROUTE = "Creation";
 

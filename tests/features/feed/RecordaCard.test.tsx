@@ -265,10 +265,10 @@ describe("RecordaCard", () => {
     );
   });
 
-  it("exposes the author, menu, comment preview and actions as interactive buttons", () => {
+  it("exposes the author, menu and actions as interactive buttons", () => {
     renderCard(BASE_ITEM);
 
-    expect(screen.getAllByRole("button")).toHaveLength(6);
+    expect(screen.getAllByRole("button")).toHaveLength(5);
   });
 
   it("opens the author's profile from the username without opening the card", () => {
@@ -295,13 +295,13 @@ describe("RecordaCard", () => {
     expect(screen.getByTestId("feed-post-recorda-1").props.accessibilityRole).toBeUndefined();
   });
 
-  it("opens a long caption in place over the song and comment rows, and closes it", () => {
+  it("opens a long caption in place over the comment row, and closes it", () => {
     renderCard(BASE_ITEM);
 
     fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
 
     expect(screen.getByTestId("recorda-caption-open")).toBeTruthy();
-    expect(screen.queryByText("The Edge")).toBeNull();
+    expect(screen.getByText("The Edge")).toBeTruthy();
     expect(screen.getByText("Show I-N-C-R-I-V-E-L!").props.numberOfLines).toBeUndefined();
 
     fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
@@ -319,13 +319,12 @@ describe("RecordaCard", () => {
     expect(onShare).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the comments from the comment button and the comment preview", () => {
+  it("opens the comments from the comment button", () => {
     const { onComment } = renderCard(BASE_ITEM);
 
     fireEvent.press(screen.getByTestId("feed-comment-button-recorda-1"));
-    fireEvent.press(screen.getByTestId("feed-comment-preview-recorda-1"));
 
-    expect(onComment).toHaveBeenCalledTimes(2);
+    expect(onComment).toHaveBeenCalledTimes(1);
   });
 
   it("previews the first comment of the post on screen, and invites one when there is none", async () => {

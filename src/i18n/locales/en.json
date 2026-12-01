@@ -511,7 +511,7 @@
   "recordaMusic": {
     "back": "Back",
     "header": "Music",
-    "search": "What sound represents you?",
+    "search": "What song do you want to add to your Recorda?",
     "next": "Next",
     "loading": "Searching songs",
     "hint": "Search by song, artist or album to add to your Recorda.",

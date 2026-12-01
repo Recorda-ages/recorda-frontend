@@ -97,7 +97,10 @@ describe("RecordaMusicScreen", () => {
     renderScreen();
     expect(screen.queryByTestId("draft-sound-toggle")).toBeNull();
 
-    fireEvent.changeText(screen.getByLabelText("Que som te representa?"), "tempo");
+    fireEvent.changeText(
+      screen.getByLabelText("Que música você quer adicionar ao seu Recorda?"),
+      "tempo"
+    );
     fireEvent.press(await screen.findByRole("radio", { name: "Tempo Perdido, Legião Urbana" }));
 
     await waitFor(() => expect(mockAudioPlayer.play).toHaveBeenCalled());
@@ -114,7 +117,10 @@ describe("RecordaMusicScreen", () => {
   it("offers no sound control and plays nothing for a song without preview", async () => {
     renderScreen();
 
-    fireEvent.changeText(screen.getByLabelText("Que som te representa?"), "evidencias");
+    fireEvent.changeText(
+      screen.getByLabelText("Que música você quer adicionar ao seu Recorda?"),
+      "evidencias"
+    );
     fireEvent.press(await screen.findByRole("radio", { name: "Evidências, Chitãozinho & Xororó" }));
 
     expect(screen.queryByTestId("draft-sound-toggle")).toBeNull();
@@ -129,7 +135,10 @@ describe("RecordaMusicScreen", () => {
     ).toBeTruthy();
     expect(screen.getByTestId("recorda-music-next-button")).toBeDisabled();
 
-    fireEvent.changeText(screen.getByLabelText("Que som te representa?"), "tempo");
+    fireEvent.changeText(
+      screen.getByLabelText("Que música você quer adicionar ao seu Recorda?"),
+      "tempo"
+    );
     const track = await screen.findByRole("radio", { name: "Tempo Perdido, Legião Urbana" });
     fireEvent.press(track);
 
@@ -141,7 +150,10 @@ describe("RecordaMusicScreen", () => {
   it("stores the chosen song in the draft and moves to details", async () => {
     renderScreen();
 
-    fireEvent.changeText(screen.getByLabelText("Que som te representa?"), "evidencias");
+    fireEvent.changeText(
+      screen.getByLabelText("Que música você quer adicionar ao seu Recorda?"),
+      "evidencias"
+    );
     fireEvent.press(await screen.findByRole("radio", { name: "Evidências, Chitãozinho & Xororó" }));
     fireEvent.press(screen.getByTestId("recorda-music-next-button"));
 
@@ -153,7 +165,10 @@ describe("RecordaMusicScreen", () => {
     mockSearchTracks.mockResolvedValueOnce([]);
     renderScreen();
 
-    fireEvent.changeText(screen.getByLabelText("Que som te representa?"), "zzzz");
+    fireEvent.changeText(
+      screen.getByLabelText("Que música você quer adicionar ao seu Recorda?"),
+      "zzzz"
+    );
 
     expect(
       await screen.findByText("Nenhuma música encontrada. Tente outro nome ou artista.")
@@ -164,7 +179,10 @@ describe("RecordaMusicScreen", () => {
     mockSearchTracks.mockRejectedValueOnce(new Error("offline"));
     renderScreen();
 
-    fireEvent.changeText(screen.getByLabelText("Que som te representa?"), "tempo");
+    fireEvent.changeText(
+      screen.getByLabelText("Que música você quer adicionar ao seu Recorda?"),
+      "tempo"
+    );
 
     expect(await screen.findByText("Não foi possível buscar músicas.")).toBeTruthy();
 

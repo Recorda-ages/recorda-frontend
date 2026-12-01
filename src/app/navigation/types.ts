@@ -12,7 +12,7 @@ import type { FriendsTab } from "@/features/friends/types";
  *   │  ├─ FeedTab    → FeedStack: Feed › details opened from the feed
  *   │  └─ ProfileTab → ProfileStack: Profile › settings and details opened from the profile
  *   ├─ Admin (bottom tabs): Reports, Users and Audit log, each with its own stack
- *   ├─ Creation (slides in from the left, over the tabs): Camera › RecordaMusic › RecordaDetails
+ *   ├─ Creation (slides in from the left, over the tabs): Camera with inline details and music sheet
  *   └─ ShareCard: covers the tabs when opened from the feed or a Recorda
  */
 

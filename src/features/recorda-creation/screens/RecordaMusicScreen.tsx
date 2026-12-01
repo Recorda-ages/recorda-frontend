@@ -21,7 +21,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText } from "@/components/ui";
 import { useTrackSearch } from "@/features/music/hooks/useTrackSearch";
-import type { Track } from "@/features/music/services/musicService";
 import { baseColors, colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
 import { useScreenFocused } from "@/hooks/useScreenFocused";
@@ -30,18 +29,11 @@ import { SongSoundToggle } from "../components/SongSoundToggle";
 import { useRecordaDraft } from "../context/RecordaDraftContext";
 import { useSongPreviewPlayback } from "../hooks/useSongPreviewPlayback";
 import type { RecordaDraftSong } from "../types";
+import { toDraftSong } from "../utils/toDraftSong";
+
+export { toDraftSong } from "../utils/toDraftSong";
 
 const SEARCH_DEBOUNCE_MS = 350;
-
-export function toDraftSong(track: Track): RecordaDraftSong {
-  return {
-    artistName: track.artist,
-    coverUrl: track.cover_url ?? "",
-    deezerTrackId: String(track.id),
-    previewUrl: track.preview_url,
-    title: track.title
-  };
-}
 
 export function RecordaMusicScreen() {
   const { t } = useTranslation();

@@ -24,7 +24,20 @@ const mockSetMedia = jest.fn();
 let mockIsFocused = true;
 
 jest.mock("@/features/recorda-creation/context/RecordaDraftContext", () => ({
-  useRecordaDraft: () => ({ setMedia: mockSetMedia })
+  useRecordaDraft: () => ({
+    clearMedia: jest.fn(),
+    description: "",
+    media: null,
+    reset: jest.fn(),
+    setDescription: jest.fn(),
+    setMedia: mockSetMedia,
+    setSong: jest.fn(),
+    song: null
+  })
+}));
+
+jest.mock("@/features/recorda-creation/components/MusicPickerSheet", () => ({
+  MusicPickerSheet: () => null
 }));
 
 jest.mock("@react-navigation/native", () => {
@@ -59,7 +72,7 @@ function expectShot(type: "photo" | "video", uri: string) {
   } else {
     expect(videoMock.mockUseVideoPlayer).toHaveBeenLastCalledWith(uri, expect.any(Function));
   }
-  expect(screen.getByRole("button", { name: "Adicionar música" })).toBeTruthy();
+  expect(screen.getByTestId("camera-music-picker")).toBeTruthy();
   expect(mockNavigate).not.toHaveBeenCalled();
 }
 
@@ -533,12 +546,11 @@ describe("CameraScreen", () => {
     await screen.findByTestId("camera-shot-photo");
   }
 
-  it("crops a kept photo to the frame, stores it in the draft and moves on to the music", async () => {
+  it("crops and stores a photo immediately without navigating", async () => {
     await takePhoto();
 
-    fireEvent.press(screen.getByRole("button", { name: "Adicionar música" }));
-
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("RecordaMusic"));
+    await waitFor(() => expect(mockSetMedia).toHaveBeenCalled());
+    expect(mockNavigate).not.toHaveBeenCalledWith("RecordaMusic");
     expect(imageManipulatorMock.mockManipulate).toHaveBeenCalledWith("file://mock-photo.jpg");
     // What the frame showed of the 3000x4000 mock photo: centered, one side kept whole.
     const crop = imageManipulatorMock.mockCrop.mock.calls[0][0];
@@ -560,27 +572,23 @@ describe("CameraScreen", () => {
     await waitFor(() => expectShot("video", "file://mock-video.mp4"));
     jest.useRealTimers();
 
-    fireEvent.press(screen.getByRole("button", { name: "Adicionar música" }));
-
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("RecordaMusic"));
+    await waitFor(() => expect(mockSetMedia).toHaveBeenCalled());
+    expect(mockNavigate).not.toHaveBeenCalledWith("RecordaMusic");
     expect(imageManipulatorMock.mockManipulate).not.toHaveBeenCalled();
     expect(mockSetMedia).toHaveBeenCalledWith({ type: "video", uri: "file://mock-video.mp4" });
   });
 
-  it("does not keep the photo twice while it is still being processed", async () => {
+  it("does not store the photo twice while it is being processed", async () => {
     let finishSave: (value: { uri: string }) => void = () => undefined;
     imageManipulatorMock.mockSaveAsync.mockImplementationOnce(
       () => new Promise((resolve) => (finishSave = resolve))
     );
     await takePhoto();
 
-    const confirm = screen.getByTestId("camera-confirm-button");
-    fireEvent.press(confirm);
-    fireEvent.press(confirm);
     await waitFor(() => expect(imageManipulatorMock.mockSaveAsync).toHaveBeenCalled());
     await act(async () => finishSave({ uri: "file://compressed.jpg" }));
 
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(1));
+    expect(mockNavigate).not.toHaveBeenCalledWith("RecordaMusic");
     expect(mockSetMedia).toHaveBeenCalledTimes(1);
   });
 

@@ -27,10 +27,10 @@ const TAB_BAR_MIN_BOTTOM_GAP = 12;
 
 /** Top bar of the Feed and of the camera ("Para você · Seguindo" / "Novo recorda"). */
 export const SCREEN_TOP_BAR_HEIGHT = 54;
-/** Gap between that top bar and the media. */
-export const MEDIA_TOP_GAP = 12;
-/** Under the media in the Feed: author, caption, song and comment preview. */
-export const MEDIA_CAPTION_HEIGHT = 180;
+/** Author and compact song metadata shown immediately above the media. */
+export const MEDIA_AUTHOR_HEIGHT = 54;
+/** Under the media in the Feed: caption and comment preview. */
+export const MEDIA_CAPTION_HEIGHT = 112;
 /** Like, comment and share row under the caption. */
 export const MEDIA_ACTIONS_HEIGHT = 44;
 export const MEDIA_HORIZONTAL_MARGIN = 16;
@@ -64,7 +64,7 @@ export function computeMediaFrame(
 ): MediaFrame {
   const pageHeight = window.height - insets.top - SCREEN_TOP_BAR_HEIGHT - tabBarBandHeight(insets);
   const height = Math.max(
-    pageHeight - MEDIA_TOP_GAP - MEDIA_CAPTION_HEIGHT - MEDIA_ACTIONS_HEIGHT,
+    pageHeight - MEDIA_AUTHOR_HEIGHT - MEDIA_CAPTION_HEIGHT - MEDIA_ACTIONS_HEIGHT,
     180
   );
 
@@ -72,7 +72,7 @@ export function computeMediaFrame(
     height: Math.round(height),
     pageHeight: Math.round(pageHeight),
     radius: MEDIA_RADIUS,
-    top: Math.round(insets.top + SCREEN_TOP_BAR_HEIGHT + MEDIA_TOP_GAP),
+    top: Math.round(insets.top + SCREEN_TOP_BAR_HEIGHT + MEDIA_AUTHOR_HEIGHT),
     width: Math.round(window.width - MEDIA_HORIZONTAL_MARGIN * 2)
   };
 }
