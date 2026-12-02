@@ -1,6 +1,6 @@
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -85,6 +85,13 @@ export function PublishedRecordaScreen() {
       }
     );
   };
+
+  const showsOwnView = Boolean(isOwnPost && remoteItem);
+  // As a Feed page, the background runs under the tab bar like the Feed's, instead of the
+  // solid band other stacked screens keep there (that band keeps the comment field clear).
+  useLayoutEffect(() => {
+    if (showsOwnView) navigation.setOptions({ contentStyle: { backgroundColor: "#101A17" } });
+  }, [navigation, showsOwnView]);
 
   useEffect(() => {
     if (!isLocallyDeleted && recorda.data) {

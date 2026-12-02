@@ -33,12 +33,17 @@ import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const mockSetOptions = jest.fn();
 let mockRoute = { name: "PublishedRecorda", params: { postId: "post-1" } };
 let queryClient: QueryClient;
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
+  useNavigation: () => ({
+    goBack: mockGoBack,
+    navigate: mockNavigate,
+    setOptions: mockSetOptions
+  }),
   useRoute: () => mockRoute
 }));
 
@@ -482,6 +487,8 @@ describe("PublishedRecordaScreen", () => {
     fireEvent.press(screen.getByText("Open API item"));
 
     expect(screen.queryByRole("button", { name: "Compartilhar" })).toBeNull();
+    // Keeps the tab bar band, which leaves the comment field clear of the bar.
+    expect(mockSetOptions).not.toHaveBeenCalled();
   });
 
   it("opens the signed-in author's own Recorda as a Feed page, where it can be shared", async () => {
@@ -505,6 +512,8 @@ describe("PublishedRecordaScreen", () => {
     renderScreen();
 
     expect(await screen.findByTestId("own-recorda-view")).toBeTruthy();
+    // Full-bleed like the Feed, without the tab bar's solid band.
+    expect(mockSetOptions).toHaveBeenCalledWith({ contentStyle: { backgroundColor: "#101A17" } });
     expect(screen.getByTestId("feed-post-own-recorda")).toBeTruthy();
     fireEvent.press(screen.getByTestId("feed-share-button-own-recorda"));
 
