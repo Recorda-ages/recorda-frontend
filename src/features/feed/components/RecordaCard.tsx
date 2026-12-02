@@ -49,6 +49,7 @@ type RecordaCardProps = Readonly<{
   onDelete?: () => void;
   onReport: () => void;
   onToggleLike: (liked: boolean) => Promise<void>;
+  /** Only the author's own Recorda can be shared; without it the card has no share button. */
   onShare?: () => void;
   ownership: RecordaOwnership;
 }>;
@@ -58,6 +59,7 @@ type MenuAnchor = { bottom: number; right: number; top: number };
 
 const MORE_ICON_SIZE = 18;
 const MENU_ICON_SIZE = 20;
+const ACTION_ICON_SIZE = 26;
 const COMMENTS_STALE_TIME_MS = 30_000;
 const AUTHOR_COLOR = "#C2D4CB";
 const ACTION_COLOR = "#C1D7CB";
@@ -232,7 +234,7 @@ export function RecordaCard({
             style={styles.action}
             testID={`feed-comment-button-${item.recorda_id}`}
           >
-            <Icon color={ACTION_COLOR} size={20} source="chat-outline" />
+            <Icon color={ACTION_COLOR} size={ACTION_ICON_SIZE} source="chat-outline" />
             {commentCount ? (
               <AppText style={styles.actionCount}>{commentCount}</AppText>
             ) : comments.isSuccess ? (
@@ -241,18 +243,21 @@ export function RecordaCard({
               </AppText>
             ) : null}
           </Pressable>
-          <Pressable
-            accessibilityLabel={t("feed.share")}
-            accessibilityRole="button"
-            hitSlop={6}
-            onPress={(event) => {
-              stop(event);
-              onShare?.();
-            }}
-            style={[styles.action, styles.share]}
-          >
-            <Icon color={ACTION_COLOR} size={20} source="export-variant" />
-          </Pressable>
+          {onShare ? (
+            <Pressable
+              accessibilityLabel={t("feed.share")}
+              accessibilityRole="button"
+              hitSlop={6}
+              onPress={(event) => {
+                stop(event);
+                onShare();
+              }}
+              style={[styles.action, styles.share]}
+              testID={`feed-share-button-${item.recorda_id}`}
+            >
+              <Icon color={ACTION_COLOR} size={ACTION_ICON_SIZE} source="export-variant" />
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={[styles.caption, !firstComment && styles.captionCompact]}>
@@ -604,7 +609,7 @@ const styles = StyleSheet.create({
   },
   actionCount: {
     color: ACTION_COLOR,
-    fontSize: 11
+    fontSize: 14
   },
   actions: {
     alignItems: "center",

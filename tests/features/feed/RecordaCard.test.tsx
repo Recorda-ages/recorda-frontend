@@ -268,7 +268,15 @@ describe("RecordaCard", () => {
   it("exposes the author, menu and actions as interactive buttons", () => {
     renderCard(BASE_ITEM);
 
-    expect(screen.getAllByRole("button")).toHaveLength(5);
+    expect(screen.getAllByRole("button")).toHaveLength(4);
+  });
+
+  it("has no share button unless sharing is offered (only the author's own Recorda)", () => {
+    renderCard(BASE_ITEM);
+    expect(screen.queryByLabelText("Compartilhar")).toBeNull();
+
+    renderCard(BASE_ITEM, jest.fn(), jest.fn());
+    expect(screen.getByLabelText("Compartilhar")).toBeTruthy();
   });
 
   it("opens the author's profile from the username without opening the card", () => {

@@ -59,7 +59,8 @@ type Props = {
   /** Opens a profile from the author or a commenter. */
   onOpenProfile: (userId: string) => void;
   onReport: () => void;
-  onShare: () => void;
+  /** Only the author can share their Recorda; without it there is no share button. */
+  onShare?: () => void;
 };
 
 type RecordaMenu = "options" | "delete" | null;
@@ -794,11 +795,13 @@ export function RecordaDetailView({
                     icon="message-text-outline"
                     onPress={openComments}
                   />
-                  <IconAction
-                    label={t("feed.share")}
-                    icon="share-variant-outline"
-                    onPress={onShare}
-                  />
+                  {onShare ? (
+                    <IconAction
+                      label={t("feed.share")}
+                      icon="share-variant-outline"
+                      onPress={onShare}
+                    />
+                  ) : null}
                   <View style={styles.likes}>
                     <Icon source="heart-outline" size={14} color={colors.neutrals[200]} />
                     <AppText numberOfLines={1} style={styles.likesText}>

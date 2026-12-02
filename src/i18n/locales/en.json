@@ -511,6 +511,7 @@
     "empty": "No songs found. Try another name or artist."
   },
   "publishedRecorda": {
+    "title": "Your recorda",
     "back": "Back",
     "open": "View Recorda details",
     "likes_one": "{{count}} like",

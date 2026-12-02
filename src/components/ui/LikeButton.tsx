@@ -90,7 +90,7 @@ export function LikeButton({
         <AnimatedHeart
           color={isFeed && !liked ? FEED_IDLE_COLOR : colors.primary[500]}
           liked={liked}
-          size={isFeed ? 20 : 26}
+          size={26}
         />
       </Pressable>
       {showCount ? (
@@ -115,6 +115,6 @@ const styles = StyleSheet.create({
   },
   feedCount: {
     color: FEED_IDLE_COLOR,
-    fontSize: 11
+    fontSize: 14
   }
 });

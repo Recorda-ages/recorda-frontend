@@ -6,7 +6,14 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, ErrorState, Loading } from "@/components/ui";
+import {
+  AppText,
+  Button,
+  ErrorState,
+  GlassBackground,
+  Loading,
+  ScreenHeader
+} from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
@@ -14,8 +21,11 @@ import { getSessionGeneration } from "@/services/api/sessionLifecycle";
 import { useReportDialog } from "@/features/moderation";
 import { colors, spacing } from "@/theme";
 import { DeleteCommentDialog } from "@/features/recorda-view/components/DeleteCommentDialog";
-import { ApiError } from "@/services/api";
+import { ApiError, resolveApiAssetUrl } from "@/services/api";
 
+import { CommentsSheet } from "../components/CommentsSheet";
+import { DeleteRecordaDialog } from "../components/DeleteRecordaDialog";
+import { RecordaCard } from "../components/RecordaCard";
 import { RecordaDetailView } from "../components/RecordaDetailView";
 import { useRecordaLikeMutation } from "../hooks/useRecordaLikeMutation";
 import { useDeleteRecordaMutation } from "../hooks/useDeleteRecordaMutation";
@@ -23,6 +33,7 @@ import { useRecordaDetails } from "../hooks/useRecordaDetails";
 import { useRecordaComments } from "../hooks/useRecordaComments";
 import { useFeedAudioActions } from "../state/FeedAudioContext";
 import { feedItemToFeedPost, recordaDetailToFeedItem, useFeed } from "../state/FeedContext";
+import type { FeedItem } from "../types";
 import { toFeedComment } from "../utils/toFeedComment";
 
 export function PublishedRecordaScreen() {
@@ -124,6 +135,44 @@ export function PublishedRecordaScreen() {
     );
   }
 
+  // The author's own Recorda opens as in the Feed, and only there it can be shared.
+  if (isOwnPost && remoteItem) {
+    return (
+      <ScreenVisibilityProvider visible={isScreenFocused}>
+        <OwnRecordaView
+          deleteError={removeRecorda.isError}
+          deleteSubmitting={removeRecorda.isPending}
+          item={remoteItem}
+          onBack={() => navigation.goBack()}
+          onDelete={() =>
+            removeRecorda.mutate({
+              ownerId: authenticatedUser?.user_id,
+              recordaId: params.postId
+            })
+          }
+          onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
+          onShare={() =>
+            navigation.navigate("ShareCard", {
+              artistName: remoteItem.song_artist_name,
+              coverUrl: remoteItem.song_cover_url || null,
+              mediaUri: resolveApiAssetUrl(remoteItem.media_url),
+              mediaType: remoteItem.media_type === "VIDEO" ? "video" : "photo",
+              songTitle: remoteItem.song_title
+            })
+          }
+          onToggleLike={async (liked) => {
+            const state = await likeMutation.mutateAsync({
+              isLiked: liked,
+              recordaId: params.postId
+            });
+            setLikeState(params.postId, state.is_liked, state.likes_count);
+          }}
+        />
+        {reportDialog}
+      </ScreenVisibilityProvider>
+    );
+  }
+
   // Navigation only reads the post. Playback must remain owned by the shared
   // player when that feature is integrated, with no seek/play on screen mount.
   return (
@@ -162,14 +211,17 @@ export function PublishedRecordaScreen() {
         }}
         onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
         onReport={() => openReport({ recordaId: post.id, type: "RECORDA" })}
-        onShare={() =>
-          navigation.navigate("ShareCard", {
-            artistName: post.song.artistName,
-            coverUrl: post.song.coverUrl || remoteItem?.song_cover_url || null,
-            mediaUri: post.mediaUrl,
-            mediaType: post.mediaType === "VIDEO" ? "video" : "photo",
-            songTitle: post.song.title
-          })
+        onShare={
+          isOwnPost
+            ? () =>
+                navigation.navigate("ShareCard", {
+                  artistName: post.song.artistName,
+                  coverUrl: post.song.coverUrl || remoteItem?.song_cover_url || null,
+                  mediaUri: post.mediaUrl,
+                  mediaType: post.mediaType === "VIDEO" ? "video" : "photo",
+                  songTitle: post.song.title
+                })
+            : undefined
         }
       />
       <DeleteCommentDialog
@@ -190,6 +242,79 @@ export function PublishedRecordaScreen() {
   );
 }
 
+type OwnRecordaViewProps = Readonly<{
+  deleteError: boolean;
+  deleteSubmitting: boolean;
+  item: FeedItem;
+  onBack: () => void;
+  onDelete: () => void;
+  onOpenProfile: (userId: string) => void;
+  onShare: () => void;
+  onToggleLike: (liked: boolean) => Promise<void>;
+}>;
+
+/** A single Feed page: same card, comments sheet and delete confirmation as the Feed. */
+function OwnRecordaView({
+  deleteError,
+  deleteSubmitting,
+  item,
+  onBack,
+  onDelete,
+  onOpenProfile,
+  onShare,
+  onToggleLike
+}: OwnRecordaViewProps) {
+  const { t } = useTranslation();
+  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
+  return (
+    <View style={styles.own} testID="own-recorda-view">
+      <GlassBackground />
+      <SafeAreaView edges={["top"]} style={styles.ownContent}>
+        <ScreenHeader
+          backLabel={t("publishedRecorda.back")}
+          onBack={onBack}
+          title={t("publishedRecorda.title")}
+        />
+        <RecordaCard
+          item={item}
+          onAuthorPress={() => onOpenProfile(item.author.user_id)}
+          onComment={() => setIsCommentsOpen(true)}
+          onDelete={() => setIsDeleteOpen(true)}
+          onReport={() => undefined}
+          onShare={onShare}
+          onToggleLike={onToggleLike}
+          ownership="own"
+        />
+      </SafeAreaView>
+      {isCommentsOpen ? (
+        <CommentsSheet
+          authorId={item.author.user_id}
+          onClose={() => setIsCommentsOpen(false)}
+          onOpenProfile={(userId) => {
+            setIsCommentsOpen(false);
+            onOpenProfile(userId);
+          }}
+          recordaId={item.recorda_id}
+          visible
+        />
+      ) : null}
+      <DeleteRecordaDialog
+        error={deleteError}
+        onCancel={() => {
+          if (!deleteSubmitting) setIsDeleteOpen(false);
+        }}
+        onConfirm={() => {
+          if (!deleteSubmitting) onDelete();
+        }}
+        submitting={deleteSubmitting}
+        visible={isDeleteOpen}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   empty: {
     flex: 1,
@@ -201,5 +326,7 @@ const styles = StyleSheet.create({
   feedback: {
     gap: spacing[3]
   },
+  own: { backgroundColor: "#101A17", flex: 1, overflow: "hidden" },
+  ownContent: { flex: 1 },
   text: { color: colors.neutrals[100] }
 });

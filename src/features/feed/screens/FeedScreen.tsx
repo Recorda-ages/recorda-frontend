@@ -24,7 +24,6 @@ import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
 import { useMediaFrame } from "@/hooks/useAppLayout";
 import { useReportDialog } from "@/features/moderation";
-import { resolveApiAssetUrl } from "@/services/api";
 import { useNotifications } from "@/features/notifications";
 import { spacing } from "@/theme";
 
@@ -67,7 +66,6 @@ type FeedRowProps = Readonly<{
   onDelete: (item: FeedItem) => void;
   onOpenAuthor: (userId: string) => void;
   onReport: (item: FeedItem) => void;
-  onShare: (item: FeedItem) => void;
   onToggleLike: (recordaId: string, liked: boolean) => Promise<void>;
   tab: FeedTab;
 }>;
@@ -86,7 +84,6 @@ const FeedRow = memo(function FeedRow({
   onDelete,
   onOpenAuthor,
   onReport,
-  onShare,
   onToggleLike,
   tab
 }: FeedRowProps) {
@@ -98,7 +95,6 @@ const FeedRow = memo(function FeedRow({
       onComment={() => onComment(item)}
       onDelete={() => onDelete(item)}
       onReport={() => onReport(item)}
-      onShare={() => onShare(item)}
       onToggleLike={(liked) => onToggleLike(item.recorda_id, liked)}
       ownership={ownershipOf(item, currentUserId)}
     />
@@ -145,19 +141,6 @@ export function FeedScreen() {
 
   // The Feed stays mounted under every screen opened from it; its video must not keep going.
   const isScreenFocused = useScreenFocused(navigation);
-
-  const handleCardShare = useCallback(
-    (item: FeedItem) => {
-      navigation.navigate("ShareCard", {
-        artistName: item.song_artist_name,
-        coverUrl: item.song_cover_url || null,
-        mediaUri: resolveApiAssetUrl(item.media_url),
-        mediaType: item.media_type === "VIDEO" ? "video" : "photo",
-        songTitle: item.song_title
-      });
-    },
-    [navigation]
-  );
 
   // As duas listas ficam montadas, então ambas disparam viewability. Cada handler
   // armazena a Recorda em foco da sua aba e só entrega o áudio se for a ativa. Ao
@@ -208,7 +191,6 @@ export function FeedScreen() {
             onDelete={handleCardDelete}
             onOpenAuthor={handleAuthorPress}
             onReport={handleCardReport}
-            onShare={handleCardShare}
             onToggleLike={handleToggleLike}
             tab={tab}
           />
@@ -221,7 +203,6 @@ export function FeedScreen() {
     handleCardComment,
     handleCardDelete,
     handleCardReport,
-    handleCardShare,
     handleToggleLike
   ]);
 

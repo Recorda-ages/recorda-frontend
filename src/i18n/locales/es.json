@@ -511,6 +511,7 @@
     "empty": "No se encontraron canciones. Prueba otro nombre o artista."
   },
   "publishedRecorda": {
+    "title": "Tu recorda",
     "back": "Volver",
     "open": "Ver detalles de la Recorda",
     "likes_one": "{{count}} me gusta",

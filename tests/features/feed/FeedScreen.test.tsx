@@ -812,23 +812,13 @@ describe("FeedScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("Notifications");
   });
 
-  it("navigates to ShareCard when the share button on a general card is pressed", async () => {
+  it("offers no sharing in the Feed: only the author's own Recorda can be shared", () => {
     mockGeneral(successResult(GENERAL_PAGE, false, generalHandlers));
     renderScreen();
 
-    fireEvent.press(
-      within(screen.getByTestId("feed-post-general-1")).getByLabelText("Compartilhar")
-    );
-
-    await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith("ShareCard", {
-        artistName: "The American Dawn",
-        coverUrl: "https://cdn.example.com/cover-1.jpg",
-        mediaUri: expect.stringContaining("media-1.jpg"),
-        mediaType: "photo",
-        songTitle: "Ocean"
-      })
-    );
+    expect(
+      within(screen.getByTestId("feed-post-general-1")).queryByLabelText("Compartilhar")
+    ).toBeNull();
   });
 
   it("shows the pagination error footer and retries when the next-page fetch fails", () => {

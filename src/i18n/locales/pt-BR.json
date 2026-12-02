@@ -512,6 +512,7 @@
     "empty": "Nenhuma música encontrada. Tente outro nome ou artista."
   },
   "publishedRecorda": {
+    "title": "Seu recorda",
     "back": "Voltar",
     "open": "Ver detalhes da Recorda",
     "likes_zero": "{{count}} curtidas",
