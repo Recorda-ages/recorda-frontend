@@ -12,11 +12,18 @@ import type { RecordaGridItem } from "@/features/profile/types";
 import { i18n } from "@/i18n";
 
 const mockNavigate = jest.fn();
+let mockParams: { recordaId: string; userId: string; username?: string } = {
+  recordaId: "r2",
+  userId: "me"
+};
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ goBack: jest.fn(), navigate: mockNavigate }),
-  useRoute: () => ({ params: { recordaId: "r2", userId: "me" } })
+  useRoute: () => ({ params: mockParams })
+}));
+jest.mock("@/features/auth/hooks/useCurrentUser", () => ({
+  useCurrentUser: () => ({ user_id: "me" })
 }));
 jest.mock("@/features/profile/hooks/useProfileRecordas", () => ({
   useProfileRecordas: jest.fn()
@@ -34,9 +41,9 @@ function gridItem(id: string): RecordaGridItem {
   };
 }
 
-function detail(id: string): RecordaDetailResponse {
+function detail(id: string, authorId = mockParams.userId): RecordaDetailResponse {
   return {
-    author: { avatar_url: null, user_id: "me", username: "eu" },
+    author: { avatar_url: null, user_id: authorId, username: "eu" },
     created_at: "2026-01-01T12:00:00Z",
     deezer_track_id: "1",
     description: `Lembrança ${id}`,
@@ -71,6 +78,7 @@ let getRecordaById: jest.SpyInstance;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = { recordaId: "r2", userId: "me" };
   jest.mocked(useProfileRecordas).mockReturnValue({
     data: { pageParams: [null], pages: [{ items: ["r1", "r2", "r3", "r4"].map(gridItem) }] },
     hasNextPage: false,
@@ -107,4 +115,16 @@ it("can share the user's own Recorda from its page", async () => {
     mediaType: "photo",
     songTitle: "Song r2"
   });
+});
+
+it("shows someone else's Recordas without sharing, offering a report instead", async () => {
+  mockParams = { recordaId: "r2", userId: "lucas", username: "lucas_almeida" };
+  renderScreen();
+
+  expect(await screen.findByTestId("feed-post-r2")).toBeTruthy();
+  expect(screen.getByText("Recordas de @lucas_almeida")).toBeTruthy();
+  expect(screen.queryByTestId("feed-share-button-r2")).toBeNull();
+  fireEvent.press(screen.getAllByRole("button", { name: "Mais opções" })[0]);
+  expect(screen.getByRole("button", { name: "Denunciar" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
 });

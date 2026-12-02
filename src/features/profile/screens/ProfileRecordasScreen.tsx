@@ -9,13 +9,15 @@ import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { Button, ErrorState, GlassBackground, ScreenHeader } from "@/components/ui";
 import { CommentsSheet } from "@/features/feed/components/CommentsSheet";
 import { DeleteRecordaDialog } from "@/features/feed/components/DeleteRecordaDialog";
-import { RecordaCard } from "@/features/feed/components/RecordaCard";
+import { RecordaCard, type RecordaOwnership } from "@/features/feed/components/RecordaCard";
 import { useDeleteRecordaMutation } from "@/features/feed/hooks/useDeleteRecordaMutation";
 import { useRecordaDetails } from "@/features/feed/hooks/useRecordaDetails";
 import { useRecordaLikeMutation } from "@/features/feed/hooks/useRecordaLikeMutation";
 import { useFeedAudioActions } from "@/features/feed/state/FeedAudioContext";
 import { recordaDetailToFeedItem, useFeed } from "@/features/feed/state/FeedContext";
 import type { FeedItem } from "@/features/feed/types";
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
+import { useReportDialog } from "@/features/moderation";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useMediaFrame } from "@/hooks/useAppLayout";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
@@ -28,8 +30,9 @@ import type { RecordaGridItem } from "../types";
 const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 70 };
 
 /**
- * The signed-in user's Recordas as a Feed: one per page, opened at the one tapped in the
- * profile grid. The grid only carries thumbnails, so each page loads its Recorda (the one
+ * A profile's Recordas as a Feed: one per page, opened at the one tapped in the profile
+ * grid. Only the signed-in user's own Recordas can be shared or deleted; others' can be
+ * reported, as in the Feed. The grid only carries thumbnails, so each page loads its Recorda (the one
  * on screen and the next) and shows the Feed card once it arrives.
  */
 export function ProfileRecordasScreen() {
@@ -41,6 +44,10 @@ export function ProfileRecordasScreen() {
   const recordas = useProfileRecordas(params.userId);
   const { deletedIds } = useFeed();
   const { setActivePreview } = useFeedAudioActions();
+  const currentUserId = useCurrentUser()?.user_id;
+  const isOwn = currentUserId === params.userId;
+  const ownership: RecordaOwnership = !currentUserId ? "unknown" : isOwn ? "own" : "other";
+  const { openReport, reportDialog } = useReportDialog();
   const items = useMemo(
     () =>
       (recordas.data?.pages.flatMap((page) => page.items) ?? []).filter(
@@ -74,15 +81,20 @@ export function ProfileRecordasScreen() {
       onComment={setCommentsFor}
       onDelete={setToDelete}
       onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
-      onShare={(recorda) =>
-        navigation.navigate("ShareCard", {
-          artistName: recorda.song_artist_name,
-          coverUrl: recorda.song_cover_url || null,
-          mediaUri: resolveApiAssetUrl(recorda.media_url),
-          mediaType: recorda.media_type === "VIDEO" ? "video" : "photo",
-          songTitle: recorda.song_title
-        })
+      onReport={(recorda) => openReport({ recordaId: recorda.recorda_id, type: "RECORDA" })}
+      onShare={
+        isOwn
+          ? (recorda) =>
+              navigation.navigate("ShareCard", {
+                artistName: recorda.song_artist_name,
+                coverUrl: recorda.song_cover_url || null,
+                mediaUri: resolveApiAssetUrl(recorda.media_url),
+                mediaType: recorda.media_type === "VIDEO" ? "video" : "photo",
+                songTitle: recorda.song_title
+              })
+          : undefined
       }
+      ownership={ownership}
       onToggleLike={async (recordaId, liked) => {
         await likeMutation.mutateAsync({ isLiked: liked, recordaId });
       }}
@@ -100,7 +112,13 @@ export function ProfileRecordasScreen() {
           <ScreenHeader
             backLabel={t("publishedRecorda.back")}
             onBack={() => navigation.goBack()}
-            title={t("profileRecordas.title")}
+            title={
+              isOwn
+                ? t("profileRecordas.title")
+                : params.username
+                  ? t("profileRecordas.titleOf", { username: params.username })
+                  : t("profileRecordas.titleOther")
+            }
           />
           {recordas.isError && items.length === 0 ? (
             <View style={styles.feedback}>
@@ -172,6 +190,7 @@ export function ProfileRecordasScreen() {
           submitting={deleteRecorda.isPending}
           visible={toDelete !== null}
         />
+        {reportDialog}
       </View>
     </ScreenVisibilityProvider>
   );
@@ -183,8 +202,11 @@ type ProfileRecordaPageProps = Readonly<{
   onComment: (item: FeedItem) => void;
   onDelete: (item: FeedItem) => void;
   onOpenProfile: (userId: string) => void;
-  onShare: (item: FeedItem) => void;
+  onReport: (item: FeedItem) => void;
+  /** Only for the signed-in user's own Recordas. */
+  onShare?: (item: FeedItem) => void;
   onToggleLike: (recordaId: string, liked: boolean) => Promise<void>;
+  ownership: RecordaOwnership;
   pageHeight: number;
   recordaId: string;
   setActivePreview: ReturnType<typeof useFeedAudioActions>["setActivePreview"];
@@ -196,8 +218,10 @@ function ProfileRecordaPage({
   onComment,
   onDelete,
   onOpenProfile,
+  onReport,
   onShare,
   onToggleLike,
+  ownership,
   pageHeight,
   recordaId,
   setActivePreview
@@ -243,10 +267,10 @@ function ProfileRecordaPage({
       onAuthorPress={() => onOpenProfile(item.author.user_id)}
       onComment={() => onComment(item)}
       onDelete={() => onDelete(item)}
-      onReport={() => undefined}
-      onShare={() => onShare(item)}
+      onReport={() => onReport(item)}
+      onShare={onShare ? () => onShare(item) : undefined}
       onToggleLike={(liked) => onToggleLike(item.recorda_id, liked)}
-      ownership="own"
+      ownership={ownership}
     />
   );
 }

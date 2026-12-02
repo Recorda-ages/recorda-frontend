@@ -79,6 +79,7 @@ function FeedStackNavigator() {
       <FeedStack.Screen name="Notifications" component={NotificationsScreen} />
       <FeedStack.Screen name="UserSearch" component={UserSearchScreen} />
       <FeedStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
+      <FeedStack.Screen name="ProfileRecordas" component={ProfileRecordasScreen} />
       <FeedStack.Screen name="UserProfile" component={UserProfileScreen} />
       <FeedStack.Screen name="Friends" component={FriendsScreen} />
       <FeedStack.Screen name="RecordaShare" component={RecordaIntegrationScreen} />

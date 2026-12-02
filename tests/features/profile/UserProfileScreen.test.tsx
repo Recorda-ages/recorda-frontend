@@ -682,16 +682,16 @@ describe("UserProfileScreen", () => {
       expect(mockGetUserRecordas.mock.calls.length).toBe(gridCalls + 1);
     });
 
-    it("opens a Recorda's details", async () => {
+    it("opens their Recordas as a Feed at the one tapped", async () => {
       await renderProfile(makeProfile());
 
       fireEvent.press(await screen.findByTestId("recorda-grid-item-r2"));
 
-      expect(mockNavigate).toHaveBeenCalledWith(
-        "PublishedRecorda",
-        { postId: "r2" },
-        { pop: true }
-      );
+      expect(mockNavigate).toHaveBeenCalledWith("ProfileRecordas", {
+        recordaId: "r2",
+        userId: "user-2",
+        username: "lucas_almeida"
+      });
     });
   });
 

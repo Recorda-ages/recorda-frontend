@@ -1031,6 +1031,8 @@
     "publish": "Publicar recorda"
   },
   "profileRecordas": {
-    "title": "Seus recordas"
+    "title": "Seus recordas",
+    "titleOf": "Recordas de @{{username}}",
+    "titleOther": "Recordas"
   }
 }

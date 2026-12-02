@@ -178,7 +178,11 @@ export function UserProfileScreen() {
             isRefreshing={isPullRefreshing}
             onLoadMore={loadMore}
             onPressRecorda={(recordaId) =>
-              navigation.navigate("PublishedRecorda", { postId: recordaId }, { pop: true })
+              navigation.navigate("ProfileRecordas", {
+                recordaId,
+                userId,
+                username: data.username
+              })
             }
             onRefresh={() => void refresh()}
             onScroll={handleScroll}

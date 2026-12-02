@@ -1028,6 +1028,8 @@
     "publish": "Publicar recorda"
   },
   "profileRecordas": {
-    "title": "Tus recordas"
+    "title": "Tus recordas",
+    "titleOf": "Recordas de @{{username}}",
+    "titleOther": "Recordas"
   }
 }

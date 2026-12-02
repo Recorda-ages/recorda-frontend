@@ -27,6 +27,8 @@ type ShareCardParams = {
 /** Screens pushed from either tab, so each tab stack registers them. */
 type SharedTabScreens = {
   Friends: { tab?: FriendsTab; userId?: string } | undefined;
+  /** A profile's Recordas as a Feed, opened at `recordaId`. */
+  ProfileRecordas: { recordaId: string; userId: string; username?: string };
   PublishedRecorda: { postId: string };
   RecordaShare: { postId: string };
   RecordaView: { recordaId: string };
@@ -44,8 +46,6 @@ export type ProfileStackParamList = SharedTabScreens & {
   EditMusicPreferences: undefined;
   LanguageSettings: undefined;
   Profile: undefined;
-  /** The user's Recordas as a Feed, opened at `recordaId`. */
-  ProfileRecordas: { recordaId: string; userId: string };
   Settings: { notice?: string } | undefined;
   SettingsPending: { destination: "account" | "music" | "language" };
 };
