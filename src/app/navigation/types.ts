@@ -44,6 +44,8 @@ export type ProfileStackParamList = SharedTabScreens & {
   EditMusicPreferences: undefined;
   LanguageSettings: undefined;
   Profile: undefined;
+  /** The user's Recordas as a Feed, opened at `recordaId`. */
+  ProfileRecordas: { recordaId: string; userId: string };
   Settings: { notice?: string } | undefined;
   SettingsPending: { destination: "account" | "music" | "language" };
 };

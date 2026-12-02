@@ -217,7 +217,9 @@ export function MyProfileScreen() {
                     items={recordas.data?.pages.flatMap((page) => page.items) ?? []}
                     onLoadMore={loadMore}
                     onPressItem={(recordaId) =>
-                      navigation.navigate("PublishedRecorda", { postId: recordaId }, { pop: true })
+                      myUserId
+                        ? navigation.navigate("ProfileRecordas", { recordaId, userId: myUserId })
+                        : undefined
                     }
                     onRetry={() => void recordas.refetch()}
                     status={gridStatus(recordas)}

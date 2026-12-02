@@ -372,16 +372,15 @@ describe("MyProfileScreen", () => {
       expect(await screen.findByText("Nenhuma Recorda publicada ainda.")).toBeTruthy();
     });
 
-    it("opens a Recorda's details", async () => {
+    it("opens the Recordas as a Feed at the one tapped", async () => {
       await renderLoaded();
 
       fireEvent.press(await screen.findByTestId("recorda-grid-item-r2"));
 
-      expect(mockNavigate).toHaveBeenCalledWith(
-        "PublishedRecorda",
-        { postId: "r2" },
-        { pop: true }
-      );
+      expect(mockNavigate).toHaveBeenCalledWith("ProfileRecordas", {
+        recordaId: "r2",
+        userId: "user-1"
+      });
     });
 
     it("requests the next page near the end of the scroll, once at a time", async () => {

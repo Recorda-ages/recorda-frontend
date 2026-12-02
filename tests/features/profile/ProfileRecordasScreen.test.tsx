@@ -1,0 +1,110 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { I18nextProvider } from "react-i18next";
+
+import { FeedProvider } from "@/features/feed";
+import { feedService } from "@/features/feed/services/feedService";
+import { FeedAudioProvider } from "@/features/feed/state/FeedAudioContext";
+import type { RecordaDetailResponse } from "@/features/feed/types";
+import { useProfileRecordas } from "@/features/profile/hooks/useProfileRecordas";
+import { ProfileRecordasScreen } from "@/features/profile/screens/ProfileRecordasScreen";
+import type { RecordaGridItem } from "@/features/profile/types";
+import { i18n } from "@/i18n";
+
+const mockNavigate = jest.fn();
+
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ goBack: jest.fn(), navigate: mockNavigate }),
+  useRoute: () => ({ params: { recordaId: "r2", userId: "me" } })
+}));
+jest.mock("@/features/profile/hooks/useProfileRecordas", () => ({
+  useProfileRecordas: jest.fn()
+}));
+
+function gridItem(id: string): RecordaGridItem {
+  return {
+    created_at: "2026-01-01T12:00:00Z",
+    media_type: "PHOTO",
+    media_url: `https://cdn.example.com/${id}.jpg`,
+    recorda_id: id,
+    song_artist_name: "Artist",
+    song_cover_url: "",
+    song_title: "Song"
+  };
+}
+
+function detail(id: string): RecordaDetailResponse {
+  return {
+    author: { avatar_url: null, user_id: "me", username: "eu" },
+    created_at: "2026-01-01T12:00:00Z",
+    deezer_track_id: "1",
+    description: `Lembrança ${id}`,
+    is_liked: false,
+    likes_count: 2,
+    media_type: "PHOTO",
+    media_url: `https://cdn.example.com/${id}.jpg`,
+    recorda_id: id,
+    song_artist_name: "Artist",
+    song_cover_url: "https://cdn.example.com/cover.jpg",
+    song_preview_url: null,
+    song_title: `Song ${id}`
+  };
+}
+
+function renderScreen() {
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } });
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={client}>
+        <FeedProvider>
+          <FeedAudioProvider>
+            <ProfileRecordasScreen />
+          </FeedAudioProvider>
+        </FeedProvider>
+      </QueryClientProvider>
+    </I18nextProvider>
+  );
+}
+
+let getRecordaById: jest.SpyInstance;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(useProfileRecordas).mockReturnValue({
+    data: { pageParams: [null], pages: [{ items: ["r1", "r2", "r3", "r4"].map(gridItem) }] },
+    hasNextPage: false,
+    isError: false,
+    isFetchingNextPage: false
+  } as unknown as ReturnType<typeof useProfileRecordas>);
+  getRecordaById = jest
+    .spyOn(feedService, "getRecordaById")
+    .mockImplementation(async (id) => detail(id));
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+it("opens all the user's Recordas as a Feed, at the one tapped in the grid", async () => {
+  renderScreen();
+
+  expect(screen.getByTestId("profile-recordas-list")).toHaveProp("initialScrollIndex", 1);
+  expect(await screen.findByTestId("feed-post-r2")).toBeTruthy();
+  // The page on screen and the next load; the rest waits for a swipe.
+  const loaded = getRecordaById.mock.calls.map(([id]) => id);
+  expect(loaded).toEqual(expect.arrayContaining(["r2", "r3"]));
+  expect(loaded).not.toContain("r4");
+});
+
+it("can share the user's own Recorda from its page", async () => {
+  renderScreen();
+
+  fireEvent.press(await screen.findByTestId("feed-share-button-r2"));
+
+  expect(mockNavigate).toHaveBeenCalledWith("ShareCard", {
+    artistName: "Artist",
+    coverUrl: "https://cdn.example.com/cover.jpg",
+    mediaUri: "https://cdn.example.com/r2.jpg",
+    mediaType: "photo",
+    songTitle: "Song r2"
+  });
+});

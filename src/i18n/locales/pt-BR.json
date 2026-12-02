@@ -1029,5 +1029,8 @@
     "saveErrorTitle": "Erro ao salvar",
     "saveErrorMessage": "Não foi possível salvar na galeria. Tente novamente.",
     "publish": "Publicar recorda"
+  },
+  "profileRecordas": {
+    "title": "Seus recordas"
   }
 }

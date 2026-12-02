@@ -1026,5 +1026,8 @@
     "saveErrorTitle": "Save error",
     "saveErrorMessage": "Could not save to your gallery. Please try again.",
     "publish": "Publish recorda"
+  },
+  "profileRecordas": {
+    "title": "Your recordas"
   }
 }

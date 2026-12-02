@@ -8,5 +8,6 @@ export { useProfile } from "./hooks/useProfile";
 export { useUserProfile } from "./hooks/useUserProfile";
 export { profileQueryKey } from "./queryKeys";
 export { MyProfileScreen } from "./screens/MyProfileScreen";
+export { ProfileRecordasScreen } from "./screens/ProfileRecordasScreen";
 export { UserProfileScreen } from "./screens/UserProfileScreen";
 export type { ProfileRead } from "./types";

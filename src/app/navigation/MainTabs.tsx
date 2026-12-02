@@ -9,7 +9,7 @@ import { FriendsScreen } from "@/features/friends";
 import { LanguageSettingsScreen } from "@/features/language";
 import { NotificationsScreen } from "@/features/notifications";
 import { EditMusicPreferencesRoute } from "@/features/onboarding/screens/EditMusicPreferencesRoute";
-import { MyProfileScreen, UserProfileScreen } from "@/features/profile";
+import { MyProfileScreen, ProfileRecordasScreen, UserProfileScreen } from "@/features/profile";
 import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
 import { UserSearchScreen } from "@/features/user-search";
@@ -93,6 +93,7 @@ function ProfileStackNavigator() {
   return (
     <ProfileStack.Navigator screenOptions={screenOptions}>
       <ProfileStack.Screen name="Profile" component={MyProfileScreen} />
+      <ProfileStack.Screen name="ProfileRecordas" component={ProfileRecordasScreen} />
       <ProfileStack.Screen name="Settings" component={SettingsRoute} />
       <ProfileStack.Screen name="SettingsPending" component={SettingsPendingScreen} />
       <ProfileStack.Screen name="EditMusicPreferences" component={EditMusicPreferencesRoute} />
