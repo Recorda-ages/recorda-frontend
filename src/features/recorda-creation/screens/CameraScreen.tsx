@@ -6,23 +6,13 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  Animated,
-  Linking,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View
-} from "react-native";
+import { Alert, Animated, Linking, PanResponder, Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, GlassBackground } from "@/components/ui";
 import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
-import { usePublishRecorda } from "@/features/recorda-publish";
 import { useAppForeground } from "@/hooks/useAppForeground";
 import { SCREEN_TOP_BAR_HEIGHT, useMediaFrame } from "@/hooks/useAppLayout";
 import { baseColors, colors, fontFamily, withOpacity } from "@/theme";
@@ -34,7 +24,6 @@ import { MusicPickerSheet } from "../components/MusicPickerSheet";
 import { useRecordaDraft } from "../context/RecordaDraftContext";
 import { cropPhotoToFrame } from "../utils/cropToFrame";
 import { PinchZoomTracker } from "../utils/pinchZoom";
-import { toPublishRecordaDraft } from "../utils/toPublishRecordaDraft";
 
 const HOLD_THRESHOLD_MS = 300;
 const MAX_VIDEO_DURATION_SECONDS = 60;
@@ -54,8 +43,8 @@ export function CameraScreen() {
   const [isMusicSheetOpen, setIsMusicSheetOpen] = useState(false);
   const isConfirmingRef = useRef(false);
   const draft = useRecordaDraft();
-  const publishFlow = usePublishRecorda();
-  const handledSuccessRef = useRef(false);
+  // Continuar without a song opens the music sheet first, then goes on once one is picked.
+  const continueAfterSongRef = useRef(false);
   const showTab = useBottomTabNavigation();
   const frame = useMediaFrame();
   const insets = useSafeAreaInsets();
@@ -93,17 +82,6 @@ export function CameraScreen() {
   const skipPhotoOnPressOutRef = useRef(false);
   const [captureButtonScale] = useState(() => new Animated.Value(1));
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-
-  useEffect(() => {
-    if (publishFlow.status !== "success" || handledSuccessRef.current) return;
-    handledSuccessRef.current = true;
-    draft.reset();
-    navigation.navigate(
-      "Main",
-      { screen: "FeedTab", params: { screen: "Feed", pop: true } },
-      { pop: true }
-    );
-  }, [draft, navigation, publishFlow.status]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -559,17 +537,17 @@ export function CameraScreen() {
     }
   }
 
-  async function handlePublish() {
-    const publishDraft = toPublishRecordaDraft(draft);
-    if (!publishDraft) return;
-
-    if (publishFlow.status === "error") await publishFlow.retry(publishDraft);
-    else await publishFlow.publish(publishDraft);
+  function handleContinue() {
+    if (draft.song) {
+      navigation.navigate("NewRecorda");
+      return;
+    }
+    continueAfterSongRef.current = true;
+    setIsMusicSheetOpen(true);
   }
 
   const canCapture = !needsPermission && isCameraReady;
   const showsLiveCamera = !needsPermission && !shot && isFocused;
-  const isPublishing = publishFlow.status === "uploading" || publishFlow.status === "creating";
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="camera-screen">
@@ -678,53 +656,24 @@ export function CameraScreen() {
         </View>
 
         {shot ? (
-          <View style={styles.editor}>
-            <TextInput
-              accessibilityLabel={t("recordaDetails.descriptionLabel")}
-              maxLength={2200}
-              multiline
-              onChangeText={draft.setDescription}
-              placeholder={t("recordaDetails.descriptionPlaceholder")}
-              placeholderTextColor={colors.neutrals[400]}
-              style={styles.description}
-              testID="camera-description-input"
-              value={draft.description}
+          <View style={styles.after}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isConfirming}
+              onPress={handleRetake}
+              style={({ pressed }) => [styles.retake, pressed && styles.pressed]}
+              testID="camera-retake-button"
+            >
+              <AppText style={styles.retakeLabel}>{t("camera.retake")}</AppText>
+            </Pressable>
+            <GlossButton
+              busy={isConfirming}
+              disabled={!draft.media}
+              label={t("camera.continue")}
+              onPress={handleContinue}
+              style={styles.continue}
+              testID="camera-continue-button"
             />
-            <View style={styles.after}>
-              <Pressable
-                accessibilityRole="button"
-                disabled={isConfirming || isPublishing}
-                onPress={handleRetake}
-                style={({ pressed }) => [styles.retake, pressed && styles.pressed]}
-                testID="camera-retake-button"
-              >
-                <AppText style={styles.retakeLabel}>{t("camera.retake")}</AppText>
-              </Pressable>
-              {/* The song is picked in the strip above the frame; publishing needs one. */}
-              {draft.song ? (
-                <GlossButton
-                  busy={isConfirming || isPublishing}
-                  disabled={!draft.media || isConfirming}
-                  label={
-                    publishFlow.status === "uploading"
-                      ? t("recordaDetails.publishUploading")
-                      : publishFlow.status === "creating"
-                        ? t("recordaDetails.publishCreating")
-                        : publishFlow.status === "error"
-                          ? t("recordaDetails.publishRetry")
-                          : t("recordaDetails.publish")
-                  }
-                  onPress={() => void handlePublish()}
-                  style={styles.publish}
-                  testID="camera-publish-button"
-                />
-              ) : null}
-            </View>
-            {publishFlow.error ? (
-              <AppText accessibilityLiveRegion="polite" style={styles.publishError}>
-                {t(`recordaDetails.publishError.${publishFlow.error.step}`)}
-              </AppText>
-            ) : null}
           </View>
         ) : (
           <View style={styles.controls}>
@@ -790,10 +739,17 @@ export function CameraScreen() {
       </View>
       {isMusicSheetOpen ? (
         <MusicPickerSheet
-          onClose={() => setIsMusicSheetOpen(false)}
+          onClose={() => {
+            continueAfterSongRef.current = false;
+            setIsMusicSheetOpen(false);
+          }}
           onSelect={(selectedSong) => {
             draft.setSong(selectedSong);
             setIsMusicSheetOpen(false);
+            if (continueAfterSongRef.current) {
+              continueAfterSongRef.current = false;
+              navigation.navigate("NewRecorda");
+            }
           }}
           open
           selectedSong={draft.song}
@@ -807,9 +763,13 @@ const styles = StyleSheet.create({
   after: {
     flexDirection: "row",
     gap: 10,
-    paddingTop: 10
+    marginHorizontal: 16,
+    paddingTop: 24
   },
   cameraBody: {
+    flex: 1
+  },
+  continue: {
     flex: 1
   },
   controls: {
@@ -818,23 +778,6 @@ const styles = StyleSheet.create({
     gap: 33,
     justifyContent: "center",
     paddingTop: 24
-  },
-  description: {
-    backgroundColor: withOpacity(colors.neutrals[800], 0.8),
-    borderColor: withOpacity(colors.primary[400], 0.16),
-    borderRadius: 14,
-    borderWidth: 1,
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.regular,
-    fontSize: 14,
-    minHeight: 54,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    textAlignVertical: "top"
-  },
-  editor: {
-    marginHorizontal: 16,
-    paddingTop: 18
   },
   flash: {
     alignItems: "center",
@@ -891,15 +834,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     transform: [{ scale: 0.96 }]
-  },
-  publish: {
-    flex: 1
-  },
-  publishError: {
-    color: colors.error[200],
-    fontSize: 12,
-    paddingTop: 6,
-    textAlign: "center"
   },
   retake: {
     alignItems: "center",

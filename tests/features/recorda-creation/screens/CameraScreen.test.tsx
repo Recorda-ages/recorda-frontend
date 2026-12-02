@@ -22,22 +22,31 @@ const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
 const mockSetMedia = jest.fn();
 let mockIsFocused = true;
+let mockDraftMedia: { type: "photo"; uri: string } | null = null;
+let mockDraftSong: { title: string } | null = null;
 
 jest.mock("@/features/recorda-creation/context/RecordaDraftContext", () => ({
   useRecordaDraft: () => ({
     clearMedia: jest.fn(),
     description: "",
-    media: null,
+    media: mockDraftMedia,
     reset: jest.fn(),
     setDescription: jest.fn(),
     setMedia: mockSetMedia,
     setSong: jest.fn(),
-    song: null
+    song: mockDraftSong
   })
 }));
 
 jest.mock("@/features/recorda-creation/components/MusicPickerSheet", () => ({
-  MusicPickerSheet: () => null
+  MusicPickerSheet: ({ onSelect }: { onSelect: (song: unknown) => void }) => {
+    const { Pressable, Text } = jest.requireActual("react-native");
+    return (
+      <Pressable onPress={() => onSelect({ title: "Dreams" })} testID="mock-music-sheet">
+        <Text>Pick a song</Text>
+      </Pressable>
+    );
+  }
 }));
 
 jest.mock("@react-navigation/native", () => {
@@ -102,6 +111,8 @@ describe("CameraScreen", () => {
     mockNavigate.mockClear();
     mockSetMedia.mockClear();
     mockIsFocused = true;
+    mockDraftMedia = null;
+    mockDraftSong = null;
     imageManipulatorMock.resetImageManipulatorMock();
     videoMock.resetVideoMock();
     expoCameraMock.resetCameraMock();
@@ -550,7 +561,7 @@ describe("CameraScreen", () => {
     await takePhoto();
 
     await waitFor(() => expect(mockSetMedia).toHaveBeenCalled());
-    expect(mockNavigate).not.toHaveBeenCalledWith("RecordaMusic");
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(imageManipulatorMock.mockManipulate).toHaveBeenCalledWith("file://mock-photo.jpg");
     // What the frame showed of the 3000x4000 mock photo: centered, one side kept whole.
     const crop = imageManipulatorMock.mockCrop.mock.calls[0][0];
@@ -573,7 +584,7 @@ describe("CameraScreen", () => {
     jest.useRealTimers();
 
     await waitFor(() => expect(mockSetMedia).toHaveBeenCalled());
-    expect(mockNavigate).not.toHaveBeenCalledWith("RecordaMusic");
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(imageManipulatorMock.mockManipulate).not.toHaveBeenCalled();
     expect(mockSetMedia).toHaveBeenCalledWith({ type: "video", uri: "file://mock-video.mp4" });
   });
@@ -588,7 +599,7 @@ describe("CameraScreen", () => {
     await waitFor(() => expect(imageManipulatorMock.mockSaveAsync).toHaveBeenCalled());
     await act(async () => finishSave({ uri: "file://compressed.jpg" }));
 
-    expect(mockNavigate).not.toHaveBeenCalledWith("RecordaMusic");
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(mockSetMedia).toHaveBeenCalledTimes(1);
   });
 
@@ -600,6 +611,29 @@ describe("CameraScreen", () => {
     expect(screen.queryByTestId("camera-shot-photo")).toBeNull();
     expect(screen.getByTestId("mock-camera-view")).toBeTruthy();
     expect(screen.getByTestId("camera-capture-button")).toBeTruthy();
+  });
+
+  it("continues to the New Recorda review once the shot has a song", async () => {
+    mockDraftSong = { title: "Dreams" };
+    await takePhoto();
+    mockDraftMedia = { type: "photo", uri: "file://compressed.jpg" };
+    screen.rerender(<CameraScreen />);
+
+    fireEvent.press(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(mockNavigate).toHaveBeenCalledWith("NewRecorda");
+  });
+
+  it("asks for the song first when continuing without one, then goes on", async () => {
+    await takePhoto();
+    mockDraftMedia = { type: "photo", uri: "file://compressed.jpg" };
+    screen.rerender(<CameraScreen />);
+
+    fireEvent.press(screen.getByRole("button", { name: "Continuar" }));
+    expect(mockNavigate).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("mock-music-sheet"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("NewRecorda");
   });
 
   it("opens the profile from the memories shortcut", async () => {

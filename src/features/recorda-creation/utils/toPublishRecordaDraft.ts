@@ -9,7 +9,7 @@ export function toPublishRecordaDraft(draft: RecordaDraft): PublishRecordaDraft 
 
   return {
     description: draft.description || undefined,
-    mentionedUserIds: draft.mentionedUserIds,
+    mentionedUserIds: draft.mentions?.length ? draft.mentions.map(({ id }) => id) : undefined,
     media: {
       fileName: getMediaFileName(draft.media, mediaType),
       mimeType: mediaType === "VIDEO" ? "video/mp4" : "image/jpeg",

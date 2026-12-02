@@ -108,26 +108,20 @@
   },
   "recordaDetails": {
     "mentions": {
-      "label": "Tag friends ({{count}})",
-      "search": "Search friends",
-      "loading": "Loading friends…",
-      "more": "Show more",
-      "clear": "Clear tags",
-      "empty": "No friends found"
+      "title": "Tag friends",
+      "search": "Search by name or @",
+      "empty": "No friends found",
+      "error": "Could not load your friends.",
+      "remove": "Remove @{{username}}",
+      "limit": "You can tag up to {{count}} friends.",
+      "confirm_one": "Tag {{count}} friend",
+      "confirm_other": "Tag {{count}} friends",
+      "confirmNone": "Done"
     },
     "back": "Back",
-    "descriptionLabel": "Description",
-    "descriptionPlaceholder": "Add a description...",
-    "mediaSelected": "Selected media",
-    "mediaUnavailable": "Media unavailable",
-    "publish": "Publish",
     "publishCreating": "Publishing...",
     "publishRetry": "Try again",
-    "publishSuccessMessage": "Your Recorda was published successfully.",
-    "publishSuccessTitle": "Recorda published",
     "publishUploading": "Uploading media...",
-    "share": "Share",
-    "songCover": "Song cover",
     "publishError": {
       "upload": "Unable to upload the media. Please try again.",
       "create": "Unable to publish the Recorda. Please try again."
@@ -512,13 +506,9 @@
     "back": "Back",
     "header": "Music",
     "search": "What song do you want to add to your Recorda?",
-    "next": "Next",
-    "loading": "Searching songs",
     "hint": "Search by song, artist or album to add to your Recorda.",
     "searchError": "Unable to search songs.",
-    "retry": "Try again",
-    "empty": "No songs found. Try another name or artist.",
-    "noMedia": "No media selected."
+    "empty": "No songs found. Try another name or artist."
   },
   "publishedRecorda": {
     "back": "Back",
@@ -784,7 +774,8 @@
     "gallery": "Gallery",
     "flip": "Switch camera",
     "retake": "Retake",
-    "addMusic": "Add music"
+    "addMusic": "Add music",
+    "continue": "Continue"
   },
   "splash": {
     "logo": "recorda."
@@ -1009,5 +1000,25 @@
       "days_one": "{{count}} day",
       "days_other": "{{count}} days"
     }
+  },
+  "newRecorda": {
+    "media": "Media",
+    "photo": "Photo",
+    "video": "Video",
+    "change": "Change",
+    "music": "Song",
+    "memory": "Your memory",
+    "memoryPlaceholder": "What do you want to keep from this moment?",
+    "mentions": "Tag friends",
+    "mentionsNone": "No one tagged",
+    "mentionsMore_one": "{{names}} and {{count}} more",
+    "mentionsMore_other": "{{names}} and {{count}} more",
+    "save": "Save",
+    "saved": "Saved to your gallery",
+    "savePermissionTitle": "Permission needed",
+    "savePermissionMessage": "Allow gallery access in Settings to save the photo or video.",
+    "saveErrorTitle": "Save error",
+    "saveErrorMessage": "Could not save to your gallery. Please try again.",
+    "publish": "Publish recorda"
   }
 }

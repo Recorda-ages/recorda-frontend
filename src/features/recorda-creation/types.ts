@@ -1,3 +1,5 @@
+import type { FriendProfile } from "@/features/friends/types";
+
 export type RecordaDraftMedia = {
   type: "photo" | "video";
   uri: string;
@@ -12,7 +14,8 @@ export type RecordaDraftSong = {
 };
 
 export type RecordaDraft = {
-  mentionedUserIds?: string[];
+  /** Friends tagged in the Recorda; kept whole so the review screen can show their @. */
+  mentions?: FriendProfile[];
   media: RecordaDraftMedia | null;
   song: RecordaDraftSong | null;
   description: string;

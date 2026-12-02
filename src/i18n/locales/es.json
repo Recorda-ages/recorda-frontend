@@ -108,26 +108,20 @@
   },
   "recordaDetails": {
     "mentions": {
-      "label": "Etiquetar amigos ({{count}})",
-      "search": "Buscar amigos",
-      "loading": "Cargando amigos…",
-      "more": "Ver más",
-      "clear": "Quitar etiquetas",
-      "empty": "No se encontraron amigos"
+      "title": "Etiquetar amigos",
+      "search": "Buscar por nombre o @",
+      "empty": "No se encontraron amigos",
+      "error": "No fue posible cargar tus amigos.",
+      "remove": "Quitar @{{username}}",
+      "limit": "Puedes etiquetar hasta {{count}} amigos.",
+      "confirm_one": "Etiquetar {{count}} amigo",
+      "confirm_other": "Etiquetar {{count}} amigos",
+      "confirmNone": "Listo"
     },
     "back": "Volver",
-    "descriptionLabel": "Descripción",
-    "descriptionPlaceholder": "Añade una descripción...",
-    "mediaSelected": "Medio seleccionado",
-    "mediaUnavailable": "Medio no disponible",
-    "publish": "Publicar",
     "publishCreating": "Publicando...",
     "publishRetry": "Intentar de nuevo",
-    "publishSuccessMessage": "Tu Recorda se publicó correctamente.",
-    "publishSuccessTitle": "Recorda publicada",
     "publishUploading": "Enviando medio...",
-    "share": "Compartir",
-    "songCover": "Portada de la canción",
     "publishError": {
       "upload": "No fue posible enviar el medio. Inténtalo de nuevo.",
       "create": "No fue posible publicar la Recorda. Inténtalo de nuevo."
@@ -512,13 +506,9 @@
     "back": "Volver",
     "header": "Música",
     "search": "¿Qué canción quieres agregar a tu Recorda?",
-    "next": "Siguiente",
-    "loading": "Buscando canciones",
     "hint": "Busca por canción, artista o álbum para asociar a tu Recorda.",
     "searchError": "No fue posible buscar canciones.",
-    "retry": "Intentar de nuevo",
-    "empty": "No se encontraron canciones. Prueba otro nombre o artista.",
-    "noMedia": "Ningún medio seleccionado."
+    "empty": "No se encontraron canciones. Prueba otro nombre o artista."
   },
   "publishedRecorda": {
     "back": "Volver",
@@ -784,7 +774,8 @@
     "gallery": "Galería",
     "flip": "Cambiar cámara",
     "retake": "Repetir",
-    "addMusic": "Añadir música"
+    "addMusic": "Añadir música",
+    "continue": "Continuar"
   },
   "splash": {
     "logo": "recorda."
@@ -1009,5 +1000,25 @@
       "days_one": "{{count}} día",
       "days_other": "{{count}} días"
     }
+  },
+  "newRecorda": {
+    "media": "Medio",
+    "photo": "Foto",
+    "video": "Video",
+    "change": "Cambiar",
+    "music": "Canción",
+    "memory": "Tu recuerdo",
+    "memoryPlaceholder": "¿Qué quieres guardar de este momento?",
+    "mentions": "Etiquetar amigos",
+    "mentionsNone": "Nadie etiquetado",
+    "mentionsMore_one": "{{names}} y {{count}} más",
+    "mentionsMore_other": "{{names}} y {{count}} más",
+    "save": "Guardar",
+    "saved": "Guardado en la galería",
+    "savePermissionTitle": "Permiso necesario",
+    "savePermissionMessage": "Permite el acceso a la galería en Ajustes para guardar la foto o el video.",
+    "saveErrorTitle": "Error al guardar",
+    "saveErrorMessage": "No fue posible guardar en la galería. Inténtalo de nuevo.",
+    "publish": "Publicar recorda"
   }
 }

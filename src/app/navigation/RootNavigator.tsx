@@ -15,8 +15,7 @@ import {
   isInCreationFlow
 } from "@/features/recorda-creation/navigation/creationFlow";
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
-import { RecordaDetailsScreen } from "@/features/recorda-creation/screens/RecordaDetailsScreen";
-import { RecordaMusicScreen } from "@/features/recorda-creation/screens/RecordaMusicScreen";
+import { NewRecordaScreen } from "@/features/recorda-creation/screens/NewRecordaScreen";
 import { ShareCardScreen } from "@/features/share/screens/ShareCardScreen";
 import { SplashScreen } from "@/features/splash";
 import { clearSession } from "@/features/auth/session";
@@ -45,8 +44,7 @@ function CreationNavigator() {
   return (
     <CreationStack.Navigator screenOptions={{ headerShown: false }}>
       <CreationStack.Screen name="Camera" component={CameraScreen} />
-      <CreationStack.Screen name="RecordaMusic" component={RecordaMusicScreen} />
-      <CreationStack.Screen name="RecordaDetails" component={RecordaDetailsScreen} />
+      <CreationStack.Screen name="NewRecorda" component={NewRecordaScreen} />
       <CreationStack.Screen name="ShareCard" component={ShareCardScreen} />
     </CreationStack.Navigator>
   );

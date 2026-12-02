@@ -34,7 +34,9 @@ jest.mock("@/features/splash", () => ({
           label="Start a Recorda"
           onPress={() => {
             draft.setDescription("abandoned caption");
-            draft.setMentionedUserIds(["friend-1"]);
+            draft.setMentions([
+              { avatarUrl: null, displayName: "Friend", id: "friend-1", username: "friend" }
+            ]);
             navigation.navigate("Creation");
           }}
         />

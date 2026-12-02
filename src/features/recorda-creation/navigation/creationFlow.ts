@@ -1,6 +1,6 @@
 /**
- * Root route that holds the Recorda creation flow, shown over the whole app. Camera is
- * now the main one-screen flow; the older music/details routes remain for compatibility.
+ * Root route that holds the Recorda creation flow, shown over the whole app: the camera,
+ * then the New Recorda review that publishes.
  */
 export const CREATION_FLOW_ROUTE = "Creation";
 

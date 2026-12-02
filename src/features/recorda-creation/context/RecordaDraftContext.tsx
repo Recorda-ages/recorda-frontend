@@ -2,6 +2,8 @@ import { onPrivateStateReset } from "@/services/api/sessionLifecycle";
 import type { PropsWithChildren } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
+import type { FriendProfile } from "@/features/friends/types";
+
 import type { RecordaDraft, RecordaDraftMedia, RecordaDraftSong } from "../types";
 
 export type DraftMedia = RecordaDraftMedia;
@@ -10,7 +12,7 @@ type RecordaDraftContextValue = RecordaDraft & {
   clearMedia: () => void;
   isSongMuted: boolean;
   reset: () => void;
-  setMentionedUserIds: (ids: string[]) => void;
+  setMentions: (mentions: FriendProfile[]) => void;
   setDescription: (description: string) => void;
   setMedia: (media: RecordaDraftMedia) => void;
   setSong: (song: RecordaDraftSong | null) => void;
@@ -45,8 +47,8 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
     setDraft((current) => ({ ...current, description }));
   }, []);
 
-  const setMentionedUserIds = useCallback((mentionedUserIds: string[]) => {
-    setDraft((current) => ({ ...current, mentionedUserIds }));
+  const setMentions = useCallback((mentions: FriendProfile[]) => {
+    setDraft((current) => ({ ...current, mentions }));
   }, []);
 
   const toggleSongMuted = useCallback(() => setIsSongMuted((current) => !current), []);
@@ -66,7 +68,7 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
       reset,
       setDescription,
       setMedia,
-      setMentionedUserIds,
+      setMentions,
       setSong,
       toggleSongMuted
     }),
@@ -77,7 +79,7 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
       reset,
       setDescription,
       setMedia,
-      setMentionedUserIds,
+      setMentions,
       setSong,
       toggleSongMuted
     ]
