@@ -64,22 +64,26 @@ function useTabStackScreenOptions() {
   };
 }
 
+/**
+ * The Feed, and the profile Recordas shown as a Feed, paint their background down to the
+ * bottom edge, under the tab bar, and lay themselves out around the bar.
+ */
+const FEED_LIKE_OPTIONS = { contentStyle: { backgroundColor: "#101A17" } };
+
 function FeedStackNavigator() {
   const screenOptions = useTabStackScreenOptions();
 
   return (
     <FeedStack.Navigator screenOptions={screenOptions}>
-      <FeedStack.Screen
-        name="Feed"
-        component={FeedScreen}
-        // The Feed paints its background down to the bottom edge, under the tab bar, and
-        // lays itself out around the bar.
-        options={{ contentStyle: { backgroundColor: "#101A17" } }}
-      />
+      <FeedStack.Screen name="Feed" component={FeedScreen} options={FEED_LIKE_OPTIONS} />
       <FeedStack.Screen name="Notifications" component={NotificationsScreen} />
       <FeedStack.Screen name="UserSearch" component={UserSearchScreen} />
       <FeedStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
-      <FeedStack.Screen name="ProfileRecordas" component={ProfileRecordasScreen} />
+      <FeedStack.Screen
+        name="ProfileRecordas"
+        component={ProfileRecordasScreen}
+        options={FEED_LIKE_OPTIONS}
+      />
       <FeedStack.Screen name="UserProfile" component={UserProfileScreen} />
       <FeedStack.Screen name="Friends" component={FriendsScreen} />
       <FeedStack.Screen name="RecordaShare" component={RecordaIntegrationScreen} />
@@ -94,7 +98,11 @@ function ProfileStackNavigator() {
   return (
     <ProfileStack.Navigator screenOptions={screenOptions}>
       <ProfileStack.Screen name="Profile" component={MyProfileScreen} />
-      <ProfileStack.Screen name="ProfileRecordas" component={ProfileRecordasScreen} />
+      <ProfileStack.Screen
+        name="ProfileRecordas"
+        component={ProfileRecordasScreen}
+        options={FEED_LIKE_OPTIONS}
+      />
       <ProfileStack.Screen name="Settings" component={SettingsRoute} />
       <ProfileStack.Screen name="SettingsPending" component={SettingsPendingScreen} />
       <ProfileStack.Screen name="EditMusicPreferences" component={EditMusicPreferencesRoute} />
