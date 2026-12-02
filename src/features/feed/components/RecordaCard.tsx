@@ -281,19 +281,20 @@ export function RecordaCard({
                 {item.description}
               </AppText>
             </ScrollView>
-          ) : (
-            // Two lines at most, and the space is kept without a caption, so every page
-            // lines up. A tap shows the whole text.
+          ) : item.description ? (
+            // Two lines at most; a tap shows the whole text. Without a caption nothing is
+            // reserved, so the date sits right under the actions.
             <AppText
-              accessibilityHint={item.description ? t("feed.caption.expand") : undefined}
+              accessibilityHint={t("feed.caption.expand")}
               ellipsizeMode="tail"
               numberOfLines={2}
-              onPress={item.description ? () => setIsCaptionOpen(true) : undefined}
+              onPress={() => setIsCaptionOpen(true)}
               style={styles.description}
+              testID="recorda-caption"
             >
-              {item.description ?? ""}
+              {item.description}
             </AppText>
-          )}
+          ) : null}
 
           {isCaptionOpen || !firstComment ? null : (
             <Pressable

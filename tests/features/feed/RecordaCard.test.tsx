@@ -108,6 +108,14 @@ describe("RecordaCard", () => {
     renderCard({ ...BASE_ITEM, description: null });
 
     expect(screen.queryByText(/Show I-N-C-R-I-V-E-L!/)).toBeNull();
+    // No empty two-line block is reserved: the date follows the actions directly.
+    expect(screen.queryByTestId("recorda-caption")).toBeNull();
+  });
+
+  it("keeps the caption block when there is a description", () => {
+    renderCard(BASE_ITEM);
+
+    expect(screen.getByTestId("recorda-caption")).toBeTruthy();
   });
 
   it("shows the likes count when greater than zero", () => {
