@@ -89,7 +89,10 @@ export async function shareCardToInstagramStories(uri: string): Promise<"shared"
   return "shared";
 }
 
-export async function saveCardToGallery(uri: string): Promise<"saved" | "permission-denied"> {
+export async function saveCardToGallery(
+  uri: string,
+  mediaType: "photo" | "video" = "photo"
+): Promise<"saved" | "permission-denied"> {
   if (Platform.OS === "web") {
     downloadCard(uri);
     return "saved";
@@ -98,7 +101,7 @@ export async function saveCardToGallery(uri: string): Promise<"saved" | "permiss
   // The native module is unavailable on web; load it only for a gallery save on device.
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- Conditional native loading also works in Jest's CommonJS runtime.
   const MediaLibrary: typeof import("expo-media-library") = require("expo-media-library");
-  const permission = await MediaLibrary.requestPermissionsAsync(true, ["photo"]);
+  const permission = await MediaLibrary.requestPermissionsAsync(true, [mediaType]);
   if (!permission.granted) return "permission-denied";
 
   await MediaLibrary.Asset.create(uri);

@@ -81,10 +81,14 @@ export function AdminReportsScreen() {
   const { canSearch, items, total } = reports;
 
   const openReport = (item: AdminReportGroup) => {
-    navigation.navigate("AdminReportDetail", {
-      targetId: item.targetId,
-      targetType: item.targetType
-    });
+    navigation.navigate(
+      "AdminReportDetail",
+      {
+        targetId: item.targetId,
+        targetType: item.targetType
+      },
+      { pop: true }
+    );
   };
 
   const handleEndReached = () => {
@@ -117,11 +121,7 @@ export function AdminReportsScreen() {
   };
 
   return (
-    <AdminScreenLayout
-      activeTab="reports"
-      title={t("admin.reports.title")}
-      testID="admin-reports-screen"
-    >
+    <AdminScreenLayout title={t("admin.reports.title")} testID="admin-reports-screen">
       {canSearch ? (
         <AdminSearchInput
           accessibilityLabel={t("admin.reports.search")}

@@ -567,10 +567,61 @@ describe("NotificationsScreen", () => {
     fireEvent.press(screen.getByTestId("notification-n-like"));
     fireEvent.press(screen.getByTestId("notification-n-follower"));
 
-    expect(mockNavigate).toHaveBeenNthCalledWith(1, "PublishedRecorda", {
-      postId: "recorda-1"
-    });
-    expect(mockNavigate).toHaveBeenNthCalledWith(2, "UserProfile", { userId: "user-9" });
+    expect(mockNavigate).toHaveBeenNthCalledWith(
+      1,
+      "PublishedRecorda",
+      {
+        postId: "recorda-1"
+      },
+      { pop: true }
+    );
+    expect(mockNavigate).toHaveBeenNthCalledWith(
+      2,
+      "UserProfile",
+      { userId: "user-9" },
+      { pop: true }
+    );
+  });
+
+  it("opens the sender profile from their photo or name, and the Recorda from the rest", async () => {
+    serverPage = {
+      items: [
+        notification({
+          notification_id: "n-photo-like",
+          recorda_id: "recorda-1",
+          recorda_media_type: "PHOTO",
+          recorda_media_url: "https://cdn.example.com/photo.jpg",
+          type: "LIKE"
+        })
+      ],
+      unread_count: 0
+    };
+    renderScreen();
+    await screen.findByTestId("notification-n-photo-like");
+
+    const photo = screen.getByTestId("notification-sender-n-photo-like");
+    expect(photo).toHaveProp("accessibilityLabel", "Abrir o perfil de lucas_almeida");
+    fireEvent.press(photo);
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "UserProfile",
+      { userId: "user-9" },
+      { pop: true }
+    );
+
+    fireEvent.press(screen.getByTestId("notification-username-n-photo-like"));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "UserProfile",
+      { userId: "user-9" },
+      { pop: true }
+    );
+
+    fireEvent.press(screen.getByTestId("notification-thumbnail-n-photo-like"));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "PublishedRecorda",
+      { postId: "recorda-1" },
+      { pop: true }
+    );
+    expect(mockNavigate).toHaveBeenCalledTimes(3);
   });
 
   it("loads the next notification page at the end of the list", async () => {

@@ -13,6 +13,7 @@ import { paperTheme } from "@/theme";
 
 const mockNavigation = {
   navigate: jest.fn(),
+  replace: jest.fn(),
   reset: jest.fn()
 };
 
@@ -102,7 +103,7 @@ describe("SignInScreen", () => {
     });
   });
 
-  it("logs in a common account, stores session and redirects to Feed", async () => {
+  it("logs in a common account, stores session and redirects to the main tabs", async () => {
     jest.spyOn(signInApi, "signInUser").mockResolvedValueOnce({
       access_token: "jwt_common",
       token_type: "bearer",
@@ -137,7 +138,7 @@ describe("SignInScreen", () => {
     expect(secureStorage.setItem).toHaveBeenCalledWith("role", "USER");
     expect(navigation.reset).toHaveBeenCalledWith({
       index: 0,
-      routes: [{ name: "Feed" }]
+      routes: [{ name: "Main" }]
     });
   });
 
@@ -200,7 +201,7 @@ describe("SignInScreen", () => {
     await waitFor(() => {
       expect(navigation.reset).toHaveBeenCalledWith({
         index: 0,
-        routes: [{ name: "AdminReports" }]
+        routes: [{ name: "Admin" }]
       });
     });
   });
@@ -276,6 +277,6 @@ describe("SignInScreen", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("PasswordRecovery");
 
     fireEvent.press(screen.getByTestId("sign-up-link"));
-    expect(navigation.navigate).toHaveBeenCalledWith("SignUp");
+    expect(navigation.replace).toHaveBeenCalledWith("SignUp");
   });
 });

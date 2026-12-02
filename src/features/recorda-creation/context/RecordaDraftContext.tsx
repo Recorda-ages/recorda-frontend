@@ -2,6 +2,8 @@ import { onPrivateStateReset } from "@/services/api/sessionLifecycle";
 import type { PropsWithChildren } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
+import type { FriendProfile } from "@/features/friends/types";
+
 import type { RecordaDraft, RecordaDraftMedia, RecordaDraftSong } from "../types";
 
 export type DraftMedia = RecordaDraftMedia;
@@ -10,10 +12,13 @@ type RecordaDraftContextValue = RecordaDraft & {
   clearMedia: () => void;
   isSongMuted: boolean;
   reset: () => void;
-  setMentionedUserIds: (ids: string[]) => void;
+  setMentions: (mentions: FriendProfile[]) => void;
   setDescription: (description: string) => void;
   setMedia: (media: RecordaDraftMedia) => void;
   setSong: (song: RecordaDraftSong | null) => void;
+  setSongQuery: (query: string) => void;
+  /** Last music search, kept while the flow is open so reopening the sheet shows it again. */
+  songQuery: string;
   toggleSongMuted: () => void;
 };
 
@@ -24,12 +29,13 @@ const RecordaDraftContext = createContext<RecordaDraftContextValue | undefined>(
 export function RecordaDraftProvider({ children }: PropsWithChildren) {
   const [draft, setDraft] = useState<RecordaDraft>(EMPTY_DRAFT);
   const [isSongMuted, setIsSongMuted] = useState(false);
+  const [songQuery, setSongQuery] = useState("");
 
   const setMedia = useCallback((media: RecordaDraftMedia) => {
     setDraft((current) =>
       current.media?.uri === media.uri && current.media.type === media.type
         ? current
-        : { ...current, media, song: null }
+        : { ...current, media }
     );
   }, []);
 
@@ -45,8 +51,8 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
     setDraft((current) => ({ ...current, description }));
   }, []);
 
-  const setMentionedUserIds = useCallback((mentionedUserIds: string[]) => {
-    setDraft((current) => ({ ...current, mentionedUserIds }));
+  const setMentions = useCallback((mentions: FriendProfile[]) => {
+    setDraft((current) => ({ ...current, mentions }));
   }, []);
 
   const toggleSongMuted = useCallback(() => setIsSongMuted((current) => !current), []);
@@ -54,6 +60,7 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
   const reset = useCallback(() => {
     setDraft(EMPTY_DRAFT);
     setIsSongMuted(false);
+    setSongQuery("");
   }, []);
 
   useEffect(() => onPrivateStateReset(reset), [reset]);
@@ -66,8 +73,10 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
       reset,
       setDescription,
       setMedia,
-      setMentionedUserIds,
+      setMentions,
       setSong,
+      setSongQuery,
+      songQuery,
       toggleSongMuted
     }),
     [
@@ -77,8 +86,9 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
       reset,
       setDescription,
       setMedia,
-      setMentionedUserIds,
+      setMentions,
       setSong,
+      songQuery,
       toggleSongMuted
     ]
   );

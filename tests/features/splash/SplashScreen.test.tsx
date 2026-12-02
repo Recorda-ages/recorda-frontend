@@ -81,7 +81,7 @@ describe("SplashScreen", () => {
     expect(getCurrentUser).not.toHaveBeenCalled();
   });
 
-  it("navigates to Feed when user is regular account with completed onboarding", async () => {
+  it("navigates to the main tabs when user is regular account with completed onboarding", async () => {
     mockGetItem.mockResolvedValueOnce("valid-token");
     const user = {
       role: "USER",
@@ -95,7 +95,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Feed");
+        expect(mockReplace).toHaveBeenCalledWith("Main");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
@@ -139,7 +139,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("AdminReports");
+        expect(mockReplace).toHaveBeenCalledWith("Admin");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
@@ -231,7 +231,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Feed");
+        expect(mockReplace).toHaveBeenCalledWith("Main");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );

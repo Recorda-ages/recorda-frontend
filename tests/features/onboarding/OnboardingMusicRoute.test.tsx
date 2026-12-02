@@ -91,7 +91,7 @@ it("submits the selections kept in the onboarding state and lands on the feed", 
     track: { id: 1, title: "Tempo Perdido", artist: "Legião Urbana" }
   });
   await waitFor(() =>
-    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Feed" }] })
+    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Main" }] })
   );
   expect(appQueryClient.getQueryData(AUTH_ME_QUERY_KEY)).toEqual(
     expect.objectContaining({ onboarding_completed: true })

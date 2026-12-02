@@ -108,26 +108,20 @@
   },
   "recordaDetails": {
     "mentions": {
-      "label": "Tag friends ({{count}})",
-      "search": "Search friends",
-      "loading": "Loading friends…",
-      "more": "Show more",
-      "clear": "Clear tags",
-      "empty": "No friends found"
+      "title": "Tag friends",
+      "search": "Search by name or @",
+      "empty": "No friends found",
+      "error": "Could not load your friends.",
+      "remove": "Remove @{{username}}",
+      "limit": "You can tag up to {{count}} friends.",
+      "confirm_one": "Tag {{count}} friend",
+      "confirm_other": "Tag {{count}} friends",
+      "confirmNone": "Done"
     },
     "back": "Back",
-    "descriptionLabel": "Description",
-    "descriptionPlaceholder": "Add a description...",
-    "mediaSelected": "Selected media",
-    "mediaUnavailable": "Media unavailable",
-    "publish": "Publish",
     "publishCreating": "Publishing...",
     "publishRetry": "Try again",
-    "publishSuccessMessage": "Your Recorda was published successfully.",
-    "publishSuccessTitle": "Recorda published",
     "publishUploading": "Uploading media...",
-    "share": "Share",
-    "songCover": "Song cover",
     "publishError": {
       "upload": "Unable to upload the media. Please try again.",
       "create": "Unable to publish the Recorda. Please try again."
@@ -492,6 +486,7 @@
   },
   "friends": {
     "title": "Friends",
+    "back": "Back",
     "followers": "Followers",
     "following": "Following",
     "search": "Search by username",
@@ -510,16 +505,13 @@
   "recordaMusic": {
     "back": "Back",
     "header": "Music",
-    "search": "What sound represents you?",
-    "next": "Next",
-    "loading": "Searching songs",
+    "search": "What song do you want to add to your Recorda?",
     "hint": "Search by song, artist or album to add to your Recorda.",
     "searchError": "Unable to search songs.",
-    "retry": "Try again",
-    "empty": "No songs found. Try another name or artist.",
-    "noMedia": "No media selected."
+    "empty": "No songs found. Try another name or artist."
   },
   "publishedRecorda": {
+    "title": "Your recorda",
     "back": "Back",
     "open": "View Recorda details",
     "likes_one": "{{count}} like",
@@ -585,6 +577,20 @@
       "mute": "Mute music",
       "unmute": "Unmute music",
       "unavailable": "This Recorda has no music preview"
+    },
+    "commentsSheet": {
+      "emptyTitle": "The conversation starts with you",
+      "emptyMessage": "How did this memory make you feel?",
+      "send": "Send"
+    },
+    "commentPreview": {
+      "empty": "Be the first to comment",
+      "open_one": "View {{count}} comment",
+      "open_other": "View {{count}} comments"
+    },
+    "caption": {
+      "expand": "Tap to read the whole caption",
+      "collapse": "Tap to collapse the caption"
     }
   },
   "recordaView": {
@@ -613,6 +619,8 @@
     "savedMessage": "The card was saved to your device's gallery.",
     "permissionDeniedTitle": "Permission needed",
     "permissionDeniedMessage": "Allow gallery access to save the card.",
+    "permissionSettings": "Open settings",
+    "permissionCancel": "Cancel",
     "saveErrorTitle": "Save error",
     "saveErrorMessage": "Could not save the image. Please try again.",
     "shareMessage": "Check out my new Recorda! <app link coming soon>",
@@ -660,6 +668,7 @@
     "saveErrorMessage": "Could not save the poster. Please try again."
   },
   "notifications": {
+    "openProfile": "Open {{username}}'s profile",
     "title": "Notifications",
     "back": "Back",
     "loading": "Loading notifications...",
@@ -746,16 +755,33 @@
     }
   },
   "camera": {
-    "permissionMessage": "We need the camera and microphone to create your Recorda.",
+    "permissionTitle": "Capture the moment and its soundtrack",
+    "permissionMessage": "Recorda uses the camera to capture the moment and the microphone for the video's audio.",
     "permissionAction": "Allow access",
+    "permissionNotNow": "Not now",
+    "permissionBlockedTitle": "Camera access is blocked",
+    "permissionBlockedMessage": "To create a recorda, allow the camera and microphone in your device Settings. It takes two taps.",
+    "openSettings": "Open Settings",
+    "permissionCancel": "Cancel",
     "capture": "Take photo",
     "galleryPermissionTitle": "Permission needed",
     "galleryPermissionMessage": "Allow gallery access to choose a photo or video.",
     "videoTooLongTitle": "Video too long",
-    "videoTooLongMessage": "Choose a video up to {{seconds}} seconds long."
-  },
-  "preview": {
-    "confirm": "Next"
+    "videoTooLongMessage": "Choose a video up to {{seconds}} seconds long.",
+    "title": "New recorda",
+    "close": "Close",
+    "memories": "Your memories",
+    "flashOn": "Flash on",
+    "flashOff": "Flash off",
+    "gallery": "Gallery",
+    "flip": "Switch camera",
+    "retake": "Retake",
+    "addMusic": "Add music",
+    "continue": "Continue",
+    "lensUltraWideShort": "0.5",
+    "lensWideShort": "1x",
+    "lensUltraWide": "Ultra wide lens, 0.5x",
+    "lensWide": "Main lens, 1x"
   },
   "splash": {
     "logo": "recorda."
@@ -980,5 +1006,30 @@
       "days_one": "{{count}} day",
       "days_other": "{{count}} days"
     }
+  },
+  "newRecorda": {
+    "media": "Media",
+    "photo": "Photo",
+    "video": "Video",
+    "change": "Change",
+    "music": "Song",
+    "memory": "Your memory",
+    "memoryPlaceholder": "What do you want to keep from this moment?",
+    "mentions": "Tag friends",
+    "mentionsNone": "No one tagged",
+    "mentionsMore_one": "{{names}} and {{count}} more",
+    "mentionsMore_other": "{{names}} and {{count}} more",
+    "save": "Save",
+    "saved": "Saved to your gallery",
+    "savePermissionTitle": "Permission needed",
+    "savePermissionMessage": "Allow gallery access in Settings to save the photo or video.",
+    "saveErrorTitle": "Save error",
+    "saveErrorMessage": "Could not save to your gallery. Please try again.",
+    "publish": "Publish recorda"
+  },
+  "profileRecordas": {
+    "title": "Your recordas",
+    "titleOf": "@{{username}}'s recordas",
+    "titleOther": "Recordas"
   }
 }

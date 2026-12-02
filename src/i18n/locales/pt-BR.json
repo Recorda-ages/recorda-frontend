@@ -108,26 +108,20 @@
   },
   "recordaDetails": {
     "mentions": {
-      "label": "Marcar amigos ({{count}})",
-      "search": "Buscar amigos",
-      "loading": "Carregando amigos…",
-      "more": "Ver mais",
-      "clear": "Limpar marcações",
-      "empty": "Nenhum amigo encontrado"
+      "title": "Marcar amigos",
+      "search": "Buscar por nome ou @",
+      "empty": "Nenhum amigo encontrado",
+      "error": "Não foi possível carregar seus amigos.",
+      "remove": "Remover @{{username}}",
+      "limit": "Você pode marcar até {{count}} amigos.",
+      "confirm_one": "Marcar {{count}} amigo",
+      "confirm_other": "Marcar {{count}} amigos",
+      "confirmNone": "Concluir"
     },
     "back": "Voltar",
-    "descriptionLabel": "Descrição",
-    "descriptionPlaceholder": "Adicione uma descrição...",
-    "mediaSelected": "Mídia selecionada",
-    "mediaUnavailable": "Mídia indisponível",
-    "publish": "Publicar",
     "publishCreating": "Publicando...",
     "publishRetry": "Tentar novamente",
-    "publishSuccessMessage": "Sua Recorda foi publicada com sucesso.",
-    "publishSuccessTitle": "Recorda publicada",
     "publishUploading": "Enviando mídia...",
-    "share": "Compartilhar",
-    "songCover": "Capa da música",
     "publishError": {
       "upload": "Não foi possível enviar a mídia. Tente novamente.",
       "create": "Não foi possível publicar a Recorda. Tente novamente."
@@ -493,6 +487,7 @@
   },
   "friends": {
     "title": "Amigos",
+    "back": "Voltar",
     "followers": "Seguidores",
     "following": "Seguindo",
     "search": "Buscar por usuário",
@@ -511,16 +506,13 @@
   "recordaMusic": {
     "back": "Voltar",
     "header": "Música",
-    "search": "Que som te representa?",
-    "next": "Próximo",
-    "loading": "Buscando músicas",
+    "search": "Que música você quer adicionar ao seu Recorda?",
     "hint": "Busque por música, artista ou álbum para associar à sua Recorda.",
     "searchError": "Não foi possível buscar músicas.",
-    "retry": "Tentar novamente",
-    "empty": "Nenhuma música encontrada. Tente outro nome ou artista.",
-    "noMedia": "Nenhuma mídia selecionada."
+    "empty": "Nenhuma música encontrada. Tente outro nome ou artista."
   },
   "publishedRecorda": {
+    "title": "Seu recorda",
     "back": "Voltar",
     "open": "Ver detalhes da Recorda",
     "likes_zero": "{{count}} curtidas",
@@ -588,6 +580,20 @@
       "mute": "Silenciar música",
       "unmute": "Reativar música",
       "unavailable": "Esta Recorda não tem prévia de música"
+    },
+    "commentsSheet": {
+      "emptyTitle": "A conversa começa com você",
+      "emptyMessage": "O que essa memória te fez sentir?",
+      "send": "Enviar"
+    },
+    "commentPreview": {
+      "empty": "Seja o primeiro a comentar",
+      "open_one": "Ver {{count}} comentário",
+      "open_other": "Ver {{count}} comentários"
+    },
+    "caption": {
+      "expand": "Toque para ler a legenda inteira",
+      "collapse": "Toque para recolher a legenda"
     }
   },
   "recordaView": {
@@ -615,7 +621,9 @@
     "savedTitle": "Imagem salva",
     "savedMessage": "O card foi salvo na galeria do dispositivo.",
     "permissionDeniedTitle": "Permissão necessária",
-    "permissionDeniedMessage": "Permita o acesso à galeria para salvar o card.",
+    "permissionDeniedMessage": "Permita o acesso à galeria nas configurações para salvar o card.",
+    "permissionSettings": "Abrir configurações",
+    "permissionCancel": "Cancelar",
     "saveErrorTitle": "Erro ao salvar",
     "saveErrorMessage": "Não foi possível salvar a imagem. Tente novamente.",
     "shareMessage": "Veja só a minha nova Recorda! <link do app ainda não existente>",
@@ -663,6 +671,7 @@
     "saveErrorMessage": "Não foi possível salvar o pôster. Tente novamente."
   },
   "notifications": {
+    "openProfile": "Abrir o perfil de {{username}}",
     "title": "Notificações",
     "back": "Voltar",
     "loading": "Carregando notificações...",
@@ -749,16 +758,33 @@
     }
   },
   "camera": {
-    "permissionMessage": "Precisamos da câmera e do microfone pra criar sua Recorda.",
+    "permissionTitle": "Grave o momento e a trilha",
+    "permissionMessage": "O Recorda usa a câmera para registrar o momento e o microfone para o áudio do vídeo.",
     "permissionAction": "Permitir acesso",
+    "permissionNotNow": "Agora não",
+    "permissionBlockedTitle": "Acesso à câmera bloqueado",
+    "permissionBlockedMessage": "Para criar um recorda, libere a câmera e o microfone nos Ajustes do aparelho. Leva dois toques.",
+    "openSettings": "Abrir Ajustes",
+    "permissionCancel": "Cancelar",
     "capture": "Tirar foto",
     "galleryPermissionTitle": "Permissão necessária",
     "galleryPermissionMessage": "Permita acesso à galeria para escolher uma mídia.",
     "videoTooLongTitle": "Vídeo muito longo",
-    "videoTooLongMessage": "Escolha um vídeo de até {{seconds}} segundos."
-  },
-  "preview": {
-    "confirm": "Avançar"
+    "videoTooLongMessage": "Escolha um vídeo de até {{seconds}} segundos.",
+    "title": "Novo recorda",
+    "close": "Fechar",
+    "memories": "Suas memórias",
+    "flashOn": "Flash ligado",
+    "flashOff": "Flash desligado",
+    "gallery": "Galeria",
+    "flip": "Trocar câmera",
+    "retake": "Refazer",
+    "addMusic": "Adicionar música",
+    "continue": "Continuar",
+    "lensUltraWideShort": "0,5",
+    "lensWideShort": "1x",
+    "lensUltraWide": "Lente ultra-angular, 0,5x",
+    "lensWide": "Lente principal, 1x"
   },
   "splash": {
     "logo": "recorda."
@@ -983,5 +1009,30 @@
       "days_one": "{{count}} dia",
       "days_other": "{{count}} dias"
     }
+  },
+  "newRecorda": {
+    "media": "Mídia",
+    "photo": "Foto",
+    "video": "Vídeo",
+    "change": "Trocar",
+    "music": "Música",
+    "memory": "Sua lembrança",
+    "memoryPlaceholder": "O que você quer guardar desse momento?",
+    "mentions": "Marcar amigos",
+    "mentionsNone": "Ninguém marcado",
+    "mentionsMore_one": "{{names}} e mais {{count}}",
+    "mentionsMore_other": "{{names}} e mais {{count}}",
+    "save": "Salvar",
+    "saved": "Salvo na galeria",
+    "savePermissionTitle": "Permissão necessária",
+    "savePermissionMessage": "Permita o acesso à galeria nos Ajustes para salvar a foto ou o vídeo.",
+    "saveErrorTitle": "Erro ao salvar",
+    "saveErrorMessage": "Não foi possível salvar na galeria. Tente novamente.",
+    "publish": "Publicar recorda"
+  },
+  "profileRecordas": {
+    "title": "Seus recordas",
+    "titleOf": "Recordas de @{{username}}",
+    "titleOther": "Recordas"
   }
 }

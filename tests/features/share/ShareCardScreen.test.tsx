@@ -220,6 +220,28 @@ describe("ShareCardScreen", () => {
     expect(mockDeleteFile).not.toHaveBeenCalledWith("file://camera-capture.jpg");
   });
 
+  it("points to the settings when saving is blocked by the gallery permission", async () => {
+    mockRouteParams.mediaUri = "file://camera-capture.jpg";
+    jest.mocked(CardExport.saveCardToGallery).mockResolvedValueOnce("permission-denied");
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    renderScreen();
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Baixar imagem" }));
+    });
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        "Permissão necessária",
+        "Permita o acesso à galeria nas configurações para salvar o card.",
+        [
+          expect.objectContaining({ style: "cancel", text: "Cancelar" }),
+          expect.objectContaining({ text: "Abrir configurações" })
+        ]
+      )
+    );
+  });
+
   it("never downloads media from another host with the token", async () => {
     mockRouteParams.mediaType = "video";
     mockRouteParams.mediaUri = "https://cdn.example.com/clip.mp4";

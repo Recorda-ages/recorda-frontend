@@ -16,7 +16,11 @@ const mockNavigate = jest.fn();
 const mockReset = jest.fn();
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate, reset: mockReset })
+  useNavigation: () => ({
+    navigate: mockNavigate,
+    reset: mockReset,
+    getState: () => ({ routes: [{ key: "detail-1", name: "AdminReportDetail" }] })
+  })
 }));
 jest.mock("@/features/auth/session", () => ({
   ...jest.requireActual("@/features/auth/session"),
@@ -29,7 +33,7 @@ function renderLayout(back?: { label: string; onPress: () => void }) {
       <I18nextProvider i18n={i18n}>
         <PaperProvider theme={paperTheme}>
           <SessionProviders>
-            <AdminScreenLayout activeTab="reports" back={back} title="Denúncias" />
+            <AdminScreenLayout back={back} title="Denúncias" />
           </SessionProviders>
         </PaperProvider>
       </I18nextProvider>
@@ -63,18 +67,12 @@ describe("AdminScreenLayout", () => {
     expect(screen.getByText("@renamed")).toBeTruthy();
   });
 
-  it("offers the same three admin tabs on every screen, and nothing from the common app", () => {
+  it("leaves the bottom navigation to the admin tabs, with nothing from the common app", () => {
     renderLayout();
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
-    for (const [label, route] of [
-      ["Denúncias", "AdminReports"],
-      ["Usuários", "AdminUsers"],
-      ["Auditoria", "AdminAuditLog"]
-    ]) {
-      fireEvent.press(screen.getByRole("tab", { name: label }));
-      expect(mockNavigate).toHaveBeenCalledWith(route);
-    }
+    // The admin tab navigator renders the bar once, outside the screens (AdminTabs).
+    expect(screen.queryByTestId("admin-bottom-navigation")).toBeNull();
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
     for (const label of ["Feed", "Perfil", "Câmera"]) expect(screen.queryByText(label)).toBeNull();
   });
 

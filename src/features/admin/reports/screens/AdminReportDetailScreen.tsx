@@ -176,7 +176,6 @@ export function AdminReportDetailScreen({
 
   return (
     <AdminScreenLayout
-      activeTab="reports"
       back={{ label: t("admin.reportDetail.back"), onPress: goBack }}
       testID="admin-report-detail-screen"
       title={t("admin.reportDetail.title")}
@@ -190,7 +189,7 @@ export function AdminReportDetailScreen({
       {detail.data ? (
         <DetailContent
           detail={detail.data}
-          onOpenUser={(userId) => navigation.navigate("AdminUserDetail", { userId })}
+          onOpenUser={(userId) => navigation.navigate("AdminUserDetail", { userId }, { pop: true })}
           onRefresh={() => void detail.refetch()}
           onRemoveRecorda={openRemoval}
           onSelectStatus={openDialog}

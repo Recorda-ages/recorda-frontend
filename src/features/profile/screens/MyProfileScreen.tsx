@@ -18,7 +18,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
-import { BottomTabBar, type BottomTab } from "@/features/feed/components/BottomTabBar";
 import { MemoryCalendarTab } from "@/features/memories-calendar/components/MemoryCalendarTab";
 import { DynamicMetricsDashboard } from "@/features/memories-metrics/components/DynamicMetricsDashboard";
 import { RetrospectiveButton } from "@/features/memories-retrospective/components/RetrospectiveButton";
@@ -86,11 +85,6 @@ export function MyProfileScreen() {
       navigation.reset({ index: 0, routes: [{ name: "OnboardingArtists" }] });
     }
   }, [isIncomplete, navigation]);
-
-  const handleTabBarPress = (tab: BottomTab) => {
-    if (tab === "camera") navigation.navigate("Camera");
-    else if (tab === "feed") navigation.navigate("Feed");
-  };
 
   const refresh = async () => {
     setIsPullRefreshing(true);
@@ -210,7 +204,9 @@ export function MyProfileScreen() {
                 activeTab={activeTab}
                 calendarContent={<MemoryCalendarTab />}
                 metricsContent={
-                  <DynamicMetricsDashboard onCreateRecorda={() => navigation.navigate("Camera")} />
+                  <DynamicMetricsDashboard
+                    onCreateRecorda={() => navigation.navigate("Creation")}
+                  />
                 }
                 onChange={setActiveTab}
                 recordasContent={
@@ -221,7 +217,9 @@ export function MyProfileScreen() {
                     items={recordas.data?.pages.flatMap((page) => page.items) ?? []}
                     onLoadMore={loadMore}
                     onPressItem={(recordaId) =>
-                      navigation.navigate("PublishedRecorda", { postId: recordaId })
+                      myUserId
+                        ? navigation.navigate("ProfileRecordas", { recordaId, userId: myUserId })
+                        : undefined
                     }
                     onRetry={() => void recordas.refetch()}
                     status={gridStatus(recordas)}
@@ -243,7 +241,6 @@ export function MyProfileScreen() {
           <Loading label={t("profile.loading")} />
         )}
       </SafeAreaView>
-      <BottomTabBar activeTab="profile" onPress={handleTabBarPress} />
       <RetrospectiveFlow
         onClose={() => setIsRetrospectiveOpen(false)}
         visible={isRetrospectiveOpen}

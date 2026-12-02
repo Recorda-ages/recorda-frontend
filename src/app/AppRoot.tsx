@@ -1,3 +1,4 @@
+import { setAudioModeAsync } from "expo-audio";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -9,6 +10,12 @@ import { RootNavigator } from "@/app/navigation/RootNavigator";
 import { AppProviders } from "@/app/providers/AppProviders";
 
 void SplashScreen.preventAutoHideAsync();
+
+// Recordas are music: their previews play even with the iPhone's silent switch on, as in
+// other music and video apps. Mixing keeps whatever else is playing, as before.
+void setAudioModeAsync({ interruptionMode: "mixWithOthers", playsInSilentMode: true }).catch(
+  () => undefined
+);
 
 export function AppRoot() {
   const [fontsLoaded, fontError] = useFonts(appFonts);

@@ -1,4 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { StatusBar } from "expo-status-bar";
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,17 +17,18 @@ import {
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { Button, ErrorState, Loading } from "@/components/ui";
+import type { MainTabParamList, RootStackParamList } from "@/app/navigation/RootNavigator";
+import { Button, ErrorState, GlassBackground, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
+import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
+import { useMediaFrame } from "@/hooks/useAppLayout";
 import { useReportDialog } from "@/features/moderation";
-import { resolveApiAssetUrl } from "@/services/api";
 import { useNotifications } from "@/features/notifications";
-import { colors, spacing } from "@/theme";
+import { spacing } from "@/theme";
 
-import { BottomTabBar, type BottomTab } from "../components/BottomTabBar";
+import { CommentsSheet } from "../components/CommentsSheet";
 import { FeedEmptyState } from "../components/FeedEmptyState";
-import { FeedGlow } from "../components/FeedGlow";
 import { FeedHeader } from "../components/FeedHeader";
 import { FEED_TABS, FeedTabs } from "../components/FeedTabs";
 import { DeleteRecordaDialog } from "../components/DeleteRecordaDialog";
@@ -60,11 +62,10 @@ type FeedRowProps = Readonly<{
   /** Undefined while the signed-in user isn't in the cache. */
   currentUserId: string | undefined;
   item: FeedItem;
-  onOpen: (item: FeedItem) => void;
+  onComment: (item: FeedItem) => void;
   onDelete: (item: FeedItem) => void;
   onOpenAuthor: (userId: string) => void;
   onReport: (item: FeedItem) => void;
-  onShare: (item: FeedItem) => void;
   onToggleLike: (recordaId: string, liked: boolean) => Promise<void>;
   tab: FeedTab;
 }>;
@@ -79,11 +80,10 @@ function ownershipOf(item: FeedItem, currentUserId: string | undefined): Recorda
 const FeedRow = memo(function FeedRow({
   currentUserId,
   item,
+  onComment,
   onDelete,
-  onOpen,
   onOpenAuthor,
   onReport,
-  onShare,
   onToggleLike,
   tab
 }: FeedRowProps) {
@@ -92,10 +92,9 @@ const FeedRow = memo(function FeedRow({
       focusKey={focusKeyFor(tab, item)}
       item={item}
       onAuthorPress={() => onOpenAuthor(item.author.user_id)}
+      onComment={() => onComment(item)}
       onDelete={() => onDelete(item)}
-      onPress={() => onOpen(item)}
       onReport={() => onReport(item)}
-      onShare={() => onShare(item)}
       onToggleLike={(liked) => onToggleLike(item.recorda_id, liked)}
       ownership={ownershipOf(item, currentUserId)}
     />
@@ -106,7 +105,10 @@ export function FeedScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const { width: pageWidth } = useWindowDimensions();
-  const { deletedIds, openFeedItem } = useFeed();
+  // One post per page, its media in the rectangle the camera frames shots in.
+  const frame = useMediaFrame();
+  const [commentsFor, setCommentsFor] = useState<FeedItem | null>(null);
+  const { deletedIds } = useFeed();
   const { setActivePreview } = useFeedAudioActions();
   const [activeTab, setActiveTab] = useState<FeedTab>("geral");
   // Only the active tab's feed is fetched, except mid-swipe: then the incoming page is
@@ -125,6 +127,10 @@ export function FeedScreen() {
   const { reset: resetDeleteRecorda } = deleteRecorda;
 
   const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const listRefs = useRef<Record<FeedTab, FlatList<FeedItem> | null>>({
+    following: null,
+    geral: null
+  });
   // Horizontal offset of the pager, read by the tab indicator on the native thread.
   const [scrollX] = useState(() => new Animated.Value(0));
   // Memoized: a new node every render would make the tab indicators re-attach their animation.
@@ -133,28 +139,8 @@ export function FeedScreen() {
     [pageWidth, scrollX]
   );
 
-  const handleTabBarPress = (tab: BottomTab) => {
-    if (tab === "camera") {
-      navigation.navigate("Camera");
-    }
-
-    if (tab === "profile") {
-      navigation.navigate("Profile");
-    }
-  };
-
-  const handleCardShare = useCallback(
-    (item: FeedItem) => {
-      navigation.navigate("ShareCard", {
-        artistName: item.song_artist_name,
-        coverUrl: item.song_cover_url || null,
-        mediaUri: resolveApiAssetUrl(item.media_url),
-        mediaType: item.media_type === "VIDEO" ? "video" : "photo",
-        songTitle: item.song_title
-      });
-    },
-    [navigation]
-  );
+  // The Feed stays mounted under every screen opened from it; its video must not keep going.
+  const isScreenFocused = useScreenFocused(navigation);
 
   // As duas listas ficam montadas, então ambas disparam viewability. Cada handler
   // armazena a Recorda em foco da sua aba e só entrega o áudio se for a ativa. Ao
@@ -165,20 +151,6 @@ export function FeedScreen() {
     geral: null,
     following: null
   });
-
-  const handleCardPress = useCallback(
-    (item: FeedItem) => {
-      openFeedItem(item);
-      // Cards can only be pressed on the page in front.
-      setActivePreview(
-        item.recorda_id,
-        item.song_preview_url,
-        previewOptions(activeTabRef.current, item)
-      );
-      navigation.navigate("PublishedRecorda", { postId: item.recorda_id });
-    },
-    [navigation, openFeedItem, setActivePreview]
-  );
 
   const handleToggleLike = useCallback(
     async (recordaId: string, liked: boolean) => {
@@ -200,9 +172,11 @@ export function FeedScreen() {
     [resetDeleteRecorda]
   );
 
+  const handleCardComment = useCallback((item: FeedItem) => setCommentsFor(item), []);
+
   // The profile screen sends the signed-in user on to "Profile", so no check is needed here.
   const handleAuthorPress = useCallback(
-    (userId: string) => navigation.navigate("UserProfile", { userId }),
+    (userId: string) => navigation.navigate("UserProfile", { userId }, { pop: true }),
     [navigation]
   );
 
@@ -213,11 +187,10 @@ export function FeedScreen() {
           <FeedRow
             currentUserId={currentUserId}
             item={item}
+            onComment={handleCardComment}
             onDelete={handleCardDelete}
-            onOpen={handleCardPress}
             onOpenAuthor={handleAuthorPress}
             onReport={handleCardReport}
-            onShare={handleCardShare}
             onToggleLike={handleToggleLike}
             tab={tab}
           />
@@ -227,10 +200,9 @@ export function FeedScreen() {
   }, [
     currentUserId,
     handleAuthorPress,
-    handleCardPress,
+    handleCardComment,
     handleCardDelete,
     handleCardReport,
-    handleCardShare,
     handleToggleLike
   ]);
 
@@ -395,6 +367,39 @@ export function FeedScreen() {
     [takeFocus]
   );
 
+  const refreshTab = useCallback(
+    (tab: FeedTab) => {
+      const query = tab === "geral" ? generalFeedQuery : followingFeedQuery;
+      setPullRefreshingTab(tab);
+      void Promise.resolve(query.refetch()).finally(() =>
+        setPullRefreshingTab((current) => (current === tab ? null : current))
+      );
+    },
+    [followingFeedQuery, generalFeedQuery]
+  );
+
+  // Pressing Home while the Feed is already on screen goes back to the first post, or,
+  // when already there, refreshes it. On another screen of the tab, the press just pops
+  // back to the Feed (the default).
+  useEffect(
+    () =>
+      navigation
+        .getParent<BottomTabNavigationProp<MainTabParamList>>()
+        ?.addListener("tabPress", () => {
+          if (!navigation.isFocused()) return;
+          const tab = activeTabRef.current;
+          const query = tab === "geral" ? generalFeedQuery : followingFeedQuery;
+          const first = query.data?.pages[0]?.items[0];
+          const focused = focusedCardByTab.current[tab];
+          if (first && focused && focused.recorda_id !== first.recorda_id) {
+            listRefs.current[tab]?.scrollToOffset({ animated: true, offset: 0 });
+          } else {
+            refreshTab(tab);
+          }
+        }),
+    [followingFeedQuery, generalFeedQuery, navigation, refreshTab]
+  );
+
   const renderFeed = (tab: FeedTab, query: typeof generalFeedQuery) => {
     const isActive = activeTab === tab;
     const variant = tab === "geral" ? "general" : "following";
@@ -439,6 +444,14 @@ export function FeedScreen() {
           <FlatList
             contentContainerStyle={styles.list}
             data={items}
+            // One post per gesture: every page is exactly the list's height.
+            decelerationRate="fast"
+            getItemLayout={(_data, index) => ({
+              index,
+              length: frame.pageHeight,
+              offset: frame.pageHeight * index
+            })}
+            pagingEnabled
             keyExtractor={(item) => item.recorda_id}
             ListEmptyComponent={<FeedEmptyState variant={variant} />}
             ListFooterComponent={footer ?? undefined}
@@ -454,11 +467,9 @@ export function FeedScreen() {
             }}
             onEndReachedThreshold={0.4}
             {...listScrollHandlers}
-            onRefresh={() => {
-              setPullRefreshingTab(tab);
-              void Promise.resolve(query.refetch()).finally(() =>
-                setPullRefreshingTab((current) => (current === tab ? null : current))
-              );
+            onRefresh={() => refreshTab(tab)}
+            ref={(list) => {
+              listRefs.current[tab] = list;
             }}
             // Only a pull shows the spinner. Background refetches (a stale tab re-enabled
             // on switch) used to pop it in and shove the list down mid-transition.
@@ -481,13 +492,13 @@ export function FeedScreen() {
   return (
     <View style={styles.screen} testID="feed-screen">
       <StatusBar style="light" />
-      <FeedGlow />
+      <GlassBackground />
       <SafeAreaView edges={["top"]} style={styles.content}>
         <FeedHeader
           onNotificationsPress={() => navigation.navigate("Notifications")}
+          tabs={<FeedTabs activeTab={activeTab} onChange={selectTab} position={pagerPosition} />}
           unreadCount={unreadCount}
         />
-        <FeedTabs activeTab={activeTab} onChange={selectTab} position={pagerPosition} />
         <Animated.ScrollView
           bounces={false}
           decelerationRate="fast"
@@ -502,15 +513,29 @@ export function FeedScreen() {
           ref={pagerRef}
           scrollEventThrottle={16}
           showsHorizontalScrollIndicator={false}
-          style={styles.pager}
+          // Ends where the floating tab bar's band starts; the background runs under it.
+          style={{ flexGrow: 0, height: frame.pageHeight }}
           testID="feed-pager"
         >
-          {generalFeed}
-          {followingFeed}
+          <ScreenVisibilityProvider visible={isScreenFocused}>
+            {generalFeed}
+            {followingFeed}
+          </ScreenVisibilityProvider>
         </Animated.ScrollView>
       </SafeAreaView>
-      <BottomTabBar activeTab="feed" onPress={handleTabBarPress} />
       {reportDialog}
+      {commentsFor ? (
+        <CommentsSheet
+          authorId={commentsFor.author.user_id}
+          onClose={() => setCommentsFor(null)}
+          onOpenProfile={(userId) => {
+            setCommentsFor(null);
+            handleAuthorPress(userId);
+          }}
+          recordaId={commentsFor.recorda_id}
+          visible
+        />
+      ) : null}
       <DeleteRecordaDialog
         error={deleteRecorda.isError}
         onCancel={() => {
@@ -540,13 +565,7 @@ const styles = StyleSheet.create({
     padding: spacing[4]
   },
   list: {
-    flexGrow: 1,
-    gap: spacing[4],
-    paddingBottom: spacing[4],
-    paddingTop: spacing[2]
-  },
-  pager: {
-    flex: 1
+    flexGrow: 1
   },
   paginationError: {
     gap: spacing[3],
@@ -556,7 +575,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
   screen: {
-    backgroundColor: colors.neutrals[900],
+    backgroundColor: "#101A17",
     flex: 1,
     overflow: "hidden"
   }

@@ -115,7 +115,7 @@ describe("RecordaDraftContext", () => {
     expect(screen.getByTestId("song-value")).toHaveTextContent("Tempo Perdido");
   });
 
-  it("drops the song when the media changes", () => {
+  it("preserves a song chosen before the media changes", () => {
     render(
       <RecordaDraftProvider>
         <DraftConsumer />
@@ -126,7 +126,7 @@ describe("RecordaDraftContext", () => {
     fireEvent.press(screen.getByTestId("set-song-button"));
     fireEvent.press(screen.getByTestId("replace-button"));
 
-    expect(screen.getByTestId("song-value")).toHaveTextContent("no-song");
+    expect(screen.getByTestId("song-value")).toHaveTextContent("Tempo Perdido");
   });
 
   it("resets media, song and description", () => {

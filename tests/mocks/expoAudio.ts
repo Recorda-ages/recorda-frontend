@@ -81,6 +81,4 @@ export function useAudioPlayer(source?: MockAudioSource) {
   return player;
 }
 
-export function setAudioModeAsync() {
-  return Promise.resolve();
-}
+export const setAudioModeAsync = jest.fn(() => Promise.resolve());

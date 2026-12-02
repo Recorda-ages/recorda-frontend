@@ -18,7 +18,7 @@ export function OnboardingMusicRoute() {
   const completeOnboarding = () => {
     markOnboardingCompleted();
     reset();
-    navigation.reset({ index: 0, routes: [{ name: "Feed" }] });
+    navigation.reset({ index: 0, routes: [{ name: "Main" }] });
   };
 
   return (

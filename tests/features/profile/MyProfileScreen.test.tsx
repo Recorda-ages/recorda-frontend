@@ -90,10 +90,21 @@ jest.mock("@/features/onboarding/api/music", () => ({
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
+const mockStackState = {
+  index: 1,
+  routes: [
+    { key: "feed-1", name: "Feed" },
+    { key: "profile-1", name: "Profile" }
+  ]
+};
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate, reset: mockReset })
+  useNavigation: () => ({
+    getState: () => mockStackState,
+    navigate: mockNavigate,
+    reset: mockReset
+  })
 }));
 
 const mockGetMyProfile = profileService.getMyProfile as jest.Mock;
@@ -361,12 +372,15 @@ describe("MyProfileScreen", () => {
       expect(await screen.findByText("Nenhuma Recorda publicada ainda.")).toBeTruthy();
     });
 
-    it("opens a Recorda's details", async () => {
+    it("opens the Recordas as a Feed at the one tapped", async () => {
       await renderLoaded();
 
       fireEvent.press(await screen.findByTestId("recorda-grid-item-r2"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "r2" });
+      expect(mockNavigate).toHaveBeenCalledWith("ProfileRecordas", {
+        recordaId: "r2",
+        userId: "user-1"
+      });
     });
 
     it("requests the next page near the end of the scroll, once at a time", async () => {
@@ -485,17 +499,13 @@ describe("MyProfileScreen", () => {
       });
     });
 
-    it("keeps the bottom tab bar on Perfil and navigates from it", async () => {
+    it("leaves the bottom tab bar to the tab navigator", async () => {
       await renderLoaded();
 
-      expect(screen.getByRole("tab", { name: "Perfil" })).toBeSelected();
-      fireEvent.press(screen.getByRole("tab", { name: "Criar Recorda" }));
-      fireEvent.press(screen.getByRole("tab", { name: "Feed" }));
-      fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
-
-      expect(mockNavigate).toHaveBeenNthCalledWith(1, "Camera");
-      expect(mockNavigate).toHaveBeenNthCalledWith(2, "Feed");
-      expect(mockNavigate).toHaveBeenCalledTimes(2);
+      // MainTabs renders the bar once, outside the tab screens.
+      for (const tab of ["camera", "feed", "profile"]) {
+        expect(screen.queryByTestId(`tab-bar-${tab}`)).toBeNull();
+      }
     });
   });
 

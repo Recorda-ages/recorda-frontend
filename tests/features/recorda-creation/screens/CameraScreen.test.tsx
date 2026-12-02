@@ -1,21 +1,53 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as ExpoCamera from "expo-camera";
 import * as ExpoImagePicker from "expo-image-picker";
-import * as ExpoMediaLibrary from "expo-media-library/legacy";
-import { Alert } from "react-native";
+import * as ExpoImageManipulator from "expo-image-manipulator";
+import * as ExpoVideo from "expo-video";
+import { Alert, AppState, type AppStateStatus, Linking } from "react-native";
 
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
 import "@/i18n";
 
 import type * as ExpoCameraMock from "../../../mocks/expoCamera";
+import type * as ExpoImageManipulatorMock from "../../../mocks/expoImageManipulator";
 import type * as ExpoImagePickerMock from "../../../mocks/expoImagePicker";
+import type * as ExpoVideoMock from "../../../mocks/expoVideo";
 
 const expoCameraMock = ExpoCamera as unknown as typeof ExpoCameraMock;
 const expoImagePickerMock = ExpoImagePicker as unknown as typeof ExpoImagePickerMock;
+const imageManipulatorMock = ExpoImageManipulator as unknown as typeof ExpoImageManipulatorMock;
+const videoMock = ExpoVideo as unknown as typeof ExpoVideoMock;
 
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
+const mockSetMedia = jest.fn();
 let mockIsFocused = true;
+let mockDraftMedia: { type: "photo"; uri: string } | null = null;
+let mockDraftSong: { title: string } | null = null;
+
+jest.mock("@/features/recorda-creation/context/RecordaDraftContext", () => ({
+  useRecordaDraft: () => ({
+    clearMedia: jest.fn(),
+    description: "",
+    media: mockDraftMedia,
+    reset: jest.fn(),
+    setDescription: jest.fn(),
+    setMedia: mockSetMedia,
+    setSong: jest.fn(),
+    song: mockDraftSong
+  })
+}));
+
+jest.mock("@/features/recorda-creation/components/MusicPickerSheet", () => ({
+  MusicPickerSheet: ({ onSelect }: { onSelect: (song: unknown) => void }) => {
+    const { Pressable, Text } = jest.requireActual("react-native");
+    return (
+      <Pressable onPress={() => onSelect({ title: "Dreams" })} testID="mock-music-sheet">
+        <Text>Pick a song</Text>
+      </Pressable>
+    );
+  }
+}));
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -42,6 +74,17 @@ async function renderCamera() {
   return result;
 }
 
+/** A capture or pick shows up in the frame, ready to be kept, instead of leaving the screen. */
+function expectShot(type: "photo" | "video", uri: string) {
+  if (type === "photo") {
+    expect(screen.getByTestId("camera-shot-photo")).toHaveProp("source", { uri });
+  } else {
+    expect(videoMock.mockUseVideoPlayer).toHaveBeenLastCalledWith(uri, expect.any(Function));
+  }
+  expect(screen.getByTestId("camera-music-picker")).toBeTruthy();
+  expect(mockNavigate).not.toHaveBeenCalled();
+}
+
 async function startLongPressRecording() {
   const captureButton = screen.getByTestId("camera-capture-button");
 
@@ -66,7 +109,12 @@ describe("CameraScreen", () => {
     jest.useRealTimers();
     mockGoBack.mockClear();
     mockNavigate.mockClear();
+    mockSetMedia.mockClear();
     mockIsFocused = true;
+    mockDraftMedia = null;
+    mockDraftSong = null;
+    imageManipulatorMock.resetImageManipulatorMock();
+    videoMock.resetVideoMock();
     expoCameraMock.resetCameraMock();
     expoImagePickerMock.resetImagePickerMock();
   });
@@ -108,9 +156,106 @@ describe("CameraScreen", () => {
 
     render(<CameraScreen />);
 
+    expect(screen.getByTestId("camera-permission")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Grave o momento e a trilha" })).toBeTruthy();
     expect(
-      screen.getByText("Precisamos da câmera e do microfone pra criar sua Recorda.")
+      screen.getByText(
+        "O Recorda usa a câmera para registrar o momento e o microfone para o áudio do vídeo."
+      )
     ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Permitir acesso" })).toBeTruthy();
+  });
+
+  it("goes back from the permission request with Agora não", () => {
+    const deniedPermission = {
+      canAskAgain: true,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([deniedPermission, jest.fn(), jest.fn()]);
+
+    render(<CameraScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Agora não" }));
+
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("only asks for the permission that is still missing", async () => {
+    const deniedPermission = {
+      canAskAgain: true,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    const requestCameraPermission = jest.fn().mockResolvedValue(deniedPermission);
+    const requestMicrophonePermission = jest.fn();
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([deniedPermission, requestCameraPermission, jest.fn()]);
+    jest
+      .spyOn(ExpoCamera, "useMicrophonePermissions")
+      .mockReturnValue([
+        { ...deniedPermission, granted: true, status: "granted" as ExpoCamera.PermissionStatus },
+        requestMicrophonePermission,
+        jest.fn()
+      ]);
+
+    render(<CameraScreen />);
+    fireEvent.press(screen.getByRole("button", { name: "Permitir acesso" }));
+
+    await waitFor(() => expect(requestCameraPermission).toHaveBeenCalledTimes(1));
+    expect(requestMicrophonePermission).not.toHaveBeenCalled();
+  });
+
+  it("sends a permission denied for good to the system settings", async () => {
+    const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
+    const blockedPermission = {
+      canAskAgain: false,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    const requestCameraPermission = jest.fn();
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([blockedPermission, requestCameraPermission, jest.fn()]);
+
+    render(<CameraScreen />);
+
+    expect(screen.getByRole("header", { name: "Acesso à câmera bloqueado" })).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Abrir Ajustes" }));
+
+    await waitFor(() => expect(openSettings).toHaveBeenCalledTimes(1));
+    expect(requestCameraPermission).not.toHaveBeenCalled();
+  });
+
+  it("reads the permissions again when the app comes back from the settings", async () => {
+    let appStateListener: ((state: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      appStateListener = listener;
+      return { remove: () => undefined };
+    });
+    const blockedPermission = {
+      canAskAgain: false,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    const getCameraPermission = jest.fn().mockResolvedValue(blockedPermission);
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([blockedPermission, jest.fn(), getCameraPermission]);
+
+    render(<CameraScreen />);
+    getCameraPermission.mockClear();
+
+    act(() => appStateListener?.("background"));
+    act(() => appStateListener?.("active"));
+
+    await waitFor(() => expect(getCameraPermission).toHaveBeenCalledTimes(1));
   });
 
   it("requests camera and microphone access when the permission button is pressed", async () => {
@@ -156,7 +301,7 @@ describe("CameraScreen", () => {
     expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 
-  it("takes one photo and navigates to Preview on a quick tap", async () => {
+  it("takes one photo on a quick tap and shows it in the frame", async () => {
     await renderCamera();
 
     const captureButton = screen.getByTestId("camera-capture-button");
@@ -166,10 +311,7 @@ describe("CameraScreen", () => {
 
     await waitFor(() => {
       expect(expoCameraMock.mockTakePictureAsync).toHaveBeenCalledTimes(1);
-      expect(mockNavigate).toHaveBeenCalledWith("Preview", {
-        type: "photo",
-        uri: "file://mock-photo.jpg"
-      });
+      expectShot("photo", "file://mock-photo.jpg");
     });
     expect(expoCameraMock.mockRecordAsync).not.toHaveBeenCalled();
     expect(expoCameraMock.mockCameraViewState.latestProps?.mode).toBe("picture");
@@ -187,13 +329,12 @@ describe("CameraScreen", () => {
 
     await waitFor(() => {
       expect(expoCameraMock.mockStopRecording).toHaveBeenCalledTimes(1);
-      expect(mockNavigate).toHaveBeenCalledWith("Preview", {
-        type: "video",
-        uri: "file://mock-video.mp4"
-      });
+      expectShot("video", "file://mock-video.mp4");
     });
     expect(expoCameraMock.mockTakePictureAsync).not.toHaveBeenCalled();
 
+    // Back to the live camera, it is ready for photos again.
+    fireEvent.press(screen.getByRole("button", { name: "Refazer" }));
     await waitFor(() => {
       expect(expoCameraMock.mockCameraViewState.latestProps?.mode).toBe("picture");
     });
@@ -238,10 +379,7 @@ describe("CameraScreen", () => {
     fireEvent(captureButton, "pressOut");
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("Preview", {
-        type: "photo",
-        uri: "file://mock-photo.jpg"
-      });
+      expectShot("photo", "file://mock-photo.jpg");
     });
   });
 
@@ -262,10 +400,7 @@ describe("CameraScreen", () => {
     fireEvent(captureButton, "pressOut");
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("Preview", {
-        type: "video",
-        uri: "file://mock-video.mp4"
-      });
+      expectShot("video", "file://mock-video.mp4");
     });
   });
 
@@ -322,7 +457,11 @@ describe("CameraScreen", () => {
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
         "Permissão necessária",
-        "Permita acesso à galeria para escolher uma mídia."
+        "Permita acesso à galeria para escolher uma mídia.",
+        [
+          expect.objectContaining({ style: "cancel", text: "Cancelar" }),
+          expect.objectContaining({ text: "Abrir Ajustes" })
+        ]
       );
     });
     expect(expoImagePickerMock.mockLaunchImageLibraryAsync).not.toHaveBeenCalled();
@@ -345,7 +484,7 @@ describe("CameraScreen", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("navigates to Preview when a photo is picked from the gallery", async () => {
+  it("shows a photo picked from the gallery in the frame", async () => {
     expoImagePickerMock.mockLaunchImageLibraryAsync.mockResolvedValue({
       assets: [
         {
@@ -363,10 +502,7 @@ describe("CameraScreen", () => {
     fireEvent.press(screen.getByTestId("camera-gallery-button"));
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("Preview", {
-        type: "photo",
-        uri: "file://gallery-photo.jpg"
-      });
+      expectShot("photo", "file://gallery-photo.jpg");
     });
   });
 
@@ -413,31 +549,165 @@ describe("CameraScreen", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("loads and displays the last gallery asset when access is granted", async () => {
-    const grantedPermission = {
-      canAskAgain: true,
-      expires: "never" as const,
-      granted: true,
-      status: "granted" as ExpoMediaLibrary.PermissionStatus
-    };
+  async function takePhoto() {
+    await renderCamera();
+    const captureButton = screen.getByTestId("camera-capture-button");
+    fireEvent(captureButton, "pressIn");
+    fireEvent(captureButton, "pressOut");
+    await screen.findByTestId("camera-shot-photo");
+  }
 
-    jest
-      .spyOn(ExpoMediaLibrary, "usePermissions")
-      .mockReturnValue([
-        grantedPermission,
-        jest.fn().mockResolvedValue(grantedPermission)
-      ] as never);
-    jest
-      .spyOn(ExpoMediaLibrary, "getAssetsAsync")
-      .mockResolvedValue({ assets: [{ id: "asset-1" }] } as never);
-    jest
-      .spyOn(ExpoMediaLibrary, "getAssetInfoAsync")
-      .mockResolvedValue({ localUri: "file://gallery-thumbnail.jpg" } as never);
+  it("crops and stores a photo immediately without navigating", async () => {
+    await takePhoto();
 
+    await waitFor(() => expect(mockSetMedia).toHaveBeenCalled());
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(imageManipulatorMock.mockManipulate).toHaveBeenCalledWith("file://mock-photo.jpg");
+    // What the frame showed of the 3000x4000 mock photo: centered, one side kept whole.
+    const crop = imageManipulatorMock.mockCrop.mock.calls[0][0];
+    expect(crop.width === 3000 || crop.height === 4000).toBe(true);
+    expect(crop.originX).toBe(Math.round((3000 - crop.width) / 2));
+    expect(crop.originY).toBe(Math.round((4000 - crop.height) / 2));
+    expect(imageManipulatorMock.mockSaveAsync).toHaveBeenCalledWith({
+      compress: 0.6,
+      format: "jpeg"
+    });
+    expect(mockSetMedia).toHaveBeenCalledWith({ type: "photo", uri: "file://compressed.jpg" });
+  });
+
+  it("keeps a video as recorded, without processing it", async () => {
+    jest.useFakeTimers();
+    await renderCamera();
+    const captureButton = await startLongPressRecording();
+    fireEvent(captureButton, "pressOut");
+    await waitFor(() => expectShot("video", "file://mock-video.mp4"));
+    jest.useRealTimers();
+
+    await waitFor(() => expect(mockSetMedia).toHaveBeenCalled());
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(imageManipulatorMock.mockManipulate).not.toHaveBeenCalled();
+    expect(mockSetMedia).toHaveBeenCalledWith({ type: "video", uri: "file://mock-video.mp4" });
+  });
+
+  it("does not store the photo twice while it is being processed", async () => {
+    let finishSave: (value: { uri: string }) => void = () => undefined;
+    imageManipulatorMock.mockSaveAsync.mockImplementationOnce(
+      () => new Promise((resolve) => (finishSave = resolve))
+    );
+    await takePhoto();
+
+    await waitFor(() => expect(imageManipulatorMock.mockSaveAsync).toHaveBeenCalled());
+    await act(async () => finishSave({ uri: "file://compressed.jpg" }));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockSetMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes back to the live camera with Refazer", async () => {
+    await takePhoto();
+
+    fireEvent.press(screen.getByRole("button", { name: "Refazer" }));
+
+    expect(screen.queryByTestId("camera-shot-photo")).toBeNull();
+    expect(screen.getByTestId("mock-camera-view")).toBeTruthy();
+    expect(screen.getByTestId("camera-capture-button")).toBeTruthy();
+  });
+
+  it("continues to the New Recorda review once the shot has a song", async () => {
+    mockDraftSong = { title: "Dreams" };
+    await takePhoto();
+    mockDraftMedia = { type: "photo", uri: "file://compressed.jpg" };
+    screen.rerender(<CameraScreen />);
+
+    fireEvent.press(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(mockNavigate).toHaveBeenCalledWith("NewRecorda");
+  });
+
+  it("asks for the song first when continuing without one, then goes on", async () => {
+    await takePhoto();
+    mockDraftMedia = { type: "photo", uri: "file://compressed.jpg" };
+    screen.rerender(<CameraScreen />);
+
+    fireEvent.press(screen.getByRole("button", { name: "Continuar" }));
+    expect(mockNavigate).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId("mock-music-sheet"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("NewRecorda");
+  });
+
+  it("opens the profile from the memories shortcut", async () => {
     await renderCamera();
 
-    await waitFor(() => {
-      expect(ExpoMediaLibrary.getAssetInfoAsync).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByRole("button", { name: "Suas memórias" }));
+
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "Main",
+      { screen: "ProfileTab", params: { screen: "Profile", pop: true } },
+      { pop: true }
+    );
+  });
+
+  it("opens on the 1x lens and switches to 0,5x and back on iPhones with an ultra-wide", async () => {
+    expoCameraMock.mockGetAvailableLensesAsync.mockResolvedValue([
+      { deviceType: "AVCaptureDeviceTypeBuiltInWideAngleCamera" },
+      { deviceType: "AVCaptureDeviceTypeBuiltInUltraWideCamera" }
+    ]);
+    await renderCamera();
+
+    await waitFor(() =>
+      expect(expoCameraMock.mockCameraViewState.latestProps?.selectedLens).toBe(
+        "AVCaptureDeviceTypeBuiltInWideAngleCamera"
+      )
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Lente ultra-angular, 0,5x" }));
+    expect(expoCameraMock.mockCameraViewState.latestProps?.selectedLens).toBe(
+      "AVCaptureDeviceTypeBuiltInUltraWideCamera"
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Lente principal, 1x" }));
+    expect(expoCameraMock.mockCameraViewState.latestProps?.selectedLens).toBe(
+      "AVCaptureDeviceTypeBuiltInWideAngleCamera"
+    );
+  });
+
+  it("shows no lens picker when the device has no ultra-wide", async () => {
+    await renderCamera();
+
+    expect(screen.queryByTestId("camera-lens-picker")).toBeNull();
+  });
+
+  it("toggles the flash for photos", async () => {
+    await renderCamera();
+    expect(expoCameraMock.mockCameraViewState.latestProps).toMatchObject({ flash: "off" });
+
+    fireEvent.press(screen.getByRole("button", { name: "Flash desligado" }));
+
+    expect(expoCameraMock.mockCameraViewState.latestProps).toMatchObject({ flash: "on" });
+    expect(screen.getByRole("button", { name: "Flash ligado" })).toBeTruthy();
+  });
+
+  it("still lets a photo be picked from the gallery while the camera is not allowed", async () => {
+    const deniedPermission = {
+      canAskAgain: true,
+      expires: "never" as const,
+      granted: false,
+      status: "denied" as ExpoCamera.PermissionStatus
+    };
+    jest
+      .spyOn(ExpoCamera, "useCameraPermissions")
+      .mockReturnValue([deniedPermission, jest.fn(), jest.fn()]);
+    expoImagePickerMock.mockLaunchImageLibraryAsync.mockResolvedValue({
+      assets: [
+        { duration: null, height: 100, type: "image", uri: "file://gallery-photo.jpg", width: 100 }
+      ],
+      canceled: false
     });
+    render(<CameraScreen />);
+
+    expect(screen.getByTestId("camera-capture-button")).toBeDisabled();
+    fireEvent.press(screen.getByTestId("camera-gallery-button"));
+
+    await waitFor(() => expectShot("photo", "file://gallery-photo.jpg"));
+    expect(screen.queryByTestId("camera-permission")).toBeNull();
   });
 });

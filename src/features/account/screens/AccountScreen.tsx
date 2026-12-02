@@ -18,7 +18,15 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, ErrorState, Input, Loading, useToast } from "@/components/ui";
+import {
+  AppText,
+  Button,
+  ErrorState,
+  Input,
+  Loading,
+  ScreenHeader,
+  useToast
+} from "@/components/ui";
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/validation/signUpSchema";
 import { ApiError } from "@/services/api";
 import { colors, fontFamily, spacing, withOpacity } from "@/theme";
@@ -119,19 +127,12 @@ export function AccountScreen() {
     <View style={styles.screen} testID="account-screen">
       <StatusBar style="light" />
       <SafeAreaView edges={["top", "bottom"]} style={styles.content}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel={t("account.back")}
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => navigation.goBack()}
-            testID="account-back"
-          >
-            <Icon color={colors.neutrals[100]} size={28} source="chevron-left" />
-          </Pressable>
-          <AppText style={styles.title}>{t("account.title")}</AppText>
-          <View style={styles.headerSpacer} />
-        </View>
+        <ScreenHeader
+          backLabel={t("account.back")}
+          backTestID="account-back"
+          onBack={() => navigation.goBack()}
+          title={t("account.title")}
+        />
         {renderContent()}
       </SafeAreaView>
     </View>
@@ -469,16 +470,6 @@ const styles = StyleSheet.create({
     color: colors.error[200],
     textAlign: "center"
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[4]
-  },
-  headerSpacer: {
-    width: 28
-  },
   inputText: {
     color: colors.primary[200]
   },
@@ -508,11 +499,5 @@ const styles = StyleSheet.create({
     color: colors.neutrals[100],
     fontFamily: fontFamily.primary.semiBold,
     fontSize: 14
-  },
-  title: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.bold,
-    fontSize: 20,
-    textAlign: "center"
   }
 });

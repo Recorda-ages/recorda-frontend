@@ -8,7 +8,7 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText } from "@/components/ui";
+import { AppText, ScreenHeader } from "@/components/ui";
 import { colors, fontFamily, radius, spacing } from "@/theme";
 
 import { SuggestedProfiles } from "../components/SuggestedProfiles";
@@ -37,22 +37,12 @@ export function UserSearchScreen() {
     <SafeAreaView style={styles.screen} testID="user-search-screen">
       <StatusBar style="light" />
 
-      <View style={styles.topBar}>
-        <Pressable
-          accessibilityLabel={t("userSearch.back")}
-          accessibilityRole="button"
-          hitSlop={12}
-          onPress={() => navigation.goBack()}
-          style={styles.topBarAction}
-          testID="user-search-back-button"
-        >
-          <Icon color={colors.neutrals[100]} size={32} source="chevron-left" />
-        </Pressable>
-        <AppText style={styles.topBarTitle} variant="headline4">
-          {t("userSearch.header")}
-        </AppText>
-        <View style={styles.topBarAction} />
-      </View>
+      <ScreenHeader
+        backLabel={t("userSearch.back")}
+        backTestID="user-search-back-button"
+        onBack={() => navigation.goBack()}
+        title={t("userSearch.header")}
+      />
 
       <View style={styles.search}>
         <TextInput
@@ -80,7 +70,7 @@ export function UserSearchScreen() {
 
       {query.trim() ? null : (
         <SuggestedProfiles
-          onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId })}
+          onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
         />
       )}
 
@@ -100,7 +90,7 @@ export function UserSearchScreen() {
         renderItem={({ item }) => (
           <UserSearchResultRow
             item={item}
-            onPress={(userId) => navigation.navigate("UserProfile", { userId })}
+            onPress={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
           />
         )}
       />
@@ -189,20 +179,5 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing[4],
     minHeight: 56,
     paddingHorizontal: spacing[4]
-  },
-  topBar: {
-    alignItems: "center",
-    flexDirection: "row",
-    height: 64,
-    justifyContent: "space-between",
-    paddingHorizontal: spacing[4]
-  },
-  topBarAction: {
-    justifyContent: "center",
-    width: 48
-  },
-  topBarTitle: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.semiBold
   }
 });

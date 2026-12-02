@@ -33,12 +33,17 @@ import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const mockSetOptions = jest.fn();
 let mockRoute = { name: "PublishedRecorda", params: { postId: "post-1" } };
 let queryClient: QueryClient;
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
+  useNavigation: () => ({
+    goBack: mockGoBack,
+    navigate: mockNavigate,
+    setOptions: mockSetOptions
+  }),
   useRoute: () => mockRoute
 }));
 
@@ -462,7 +467,7 @@ describe("PublishedRecordaScreen", () => {
     );
   });
 
-  it("shares a Recorda opened from the feed with its album cover", () => {
+  it("does not offer sharing someone else's Recorda", () => {
     const item: FeedItem = {
       author: { user_id: "user-2", username: "jane", profile_picture_url: null },
       created_at: "2026-01-01T12:00:00Z",
@@ -481,12 +486,44 @@ describe("PublishedRecordaScreen", () => {
     renderScreen(item);
     fireEvent.press(screen.getByText("Open API item"));
 
-    fireEvent.press(screen.getByRole("button", { name: "Compartilhar" }));
+    expect(screen.queryByRole("button", { name: "Compartilhar" })).toBeNull();
+    // Keeps the tab bar band, which leaves the comment field clear of the bar.
+    expect(mockSetOptions).not.toHaveBeenCalled();
+  });
 
-    expect(mockNavigate).toHaveBeenCalledWith(
-      "ShareCard",
-      expect.objectContaining({ coverUrl: "https://cdn.example.com/cover.jpg" })
-    );
+  it("opens the signed-in author's own Recorda as a Feed page, where it can be shared", async () => {
+    const detail: RecordaDetailResponse = {
+      author: { avatar_url: null, user_id: "demo-lucas", username: "lucas_almeida" },
+      created_at: "2026-05-10T12:00:00Z",
+      deezer_track_id: "track-1",
+      description: "Minha lembrança",
+      is_liked: false,
+      likes_count: 3,
+      media_type: "PHOTO",
+      media_url: "https://cdn.example.com/own.jpg",
+      recorda_id: "own-recorda",
+      song_artist_name: "Artist",
+      song_cover_url: "https://cdn.example.com/own-cover.jpg",
+      song_preview_url: null,
+      song_title: "Song"
+    };
+    getRecordaById.mockResolvedValue(detail);
+    mockRoute.params.postId = detail.recorda_id;
+    renderScreen();
+
+    expect(await screen.findByTestId("own-recorda-view")).toBeTruthy();
+    // Full-bleed like the Feed, without the tab bar's solid band.
+    expect(mockSetOptions).toHaveBeenCalledWith({ contentStyle: { backgroundColor: "#101A17" } });
+    expect(screen.getByTestId("feed-post-own-recorda")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("feed-share-button-own-recorda"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("ShareCard", {
+      artistName: "Artist",
+      coverUrl: "https://cdn.example.com/own-cover.jpg",
+      mediaUri: "https://cdn.example.com/own.jpg",
+      mediaType: "photo",
+      songTitle: "Song"
+    });
   });
 
   it("opens the sharing destination with the selected Recorda", () => {
@@ -684,8 +721,18 @@ describe("PublishedRecordaScreen", () => {
       fireEvent.press(screen.getByTestId("recorda-author-avatar-button"));
 
       expect(mockNavigate).toHaveBeenCalledTimes(2);
-      expect(mockNavigate).toHaveBeenNthCalledWith(1, "UserProfile", { userId: "user-2" });
-      expect(mockNavigate).toHaveBeenNthCalledWith(2, "UserProfile", { userId: "user-2" });
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        1,
+        "UserProfile",
+        { userId: "user-2" },
+        { pop: true }
+      );
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        2,
+        "UserProfile",
+        { userId: "user-2" },
+        { pop: true }
+      );
     });
 
     it("opens a commenter's profile from the username and the avatar", async () => {
@@ -696,8 +743,18 @@ describe("PublishedRecordaScreen", () => {
       fireEvent.press(screen.getByLabelText("Abrir perfil de ana"));
 
       expect(mockNavigate).toHaveBeenCalledTimes(2);
-      expect(mockNavigate).toHaveBeenNthCalledWith(1, "UserProfile", { userId: "user-3" });
-      expect(mockNavigate).toHaveBeenNthCalledWith(2, "UserProfile", { userId: "user-3" });
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        1,
+        "UserProfile",
+        { userId: "user-3" },
+        { pop: true }
+      );
+      expect(mockNavigate).toHaveBeenNthCalledWith(
+        2,
+        "UserProfile",
+        { userId: "user-3" },
+        { pop: true }
+      );
     });
   });
 

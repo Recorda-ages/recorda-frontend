@@ -45,7 +45,7 @@
         {
           "photosPermission": "Allow Recorda to access your photos.",
           "savePhotosPermission": "Allow Recorda to save images to your photo library.",
-          "granularPermissions": ["photo"]
+          "granularPermissions": ["photo", "video"]
         }
       ],
       [

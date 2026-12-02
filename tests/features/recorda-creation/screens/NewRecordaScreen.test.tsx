@@ -1,0 +1,190 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { useEffect } from "react";
+import { Alert } from "react-native";
+
+import { AppProviders } from "@/app/providers/AppProviders";
+import { useFollowing } from "@/features/friends/hooks/useFollowing";
+import { useRecordaDraft } from "@/features/recorda-creation/context/RecordaDraftContext";
+import { NewRecordaScreen } from "@/features/recorda-creation/screens/NewRecordaScreen";
+import type { RecordaDraft } from "@/features/recorda-creation/types";
+import { usePublishRecorda } from "@/features/recorda-publish";
+import { saveCardToGallery } from "@/features/share/services/cardExport";
+
+import { mockRecordaDraft } from "../../../mocks/recordaDraft";
+
+const mockGoBack = jest.fn();
+const mockNavigate = jest.fn();
+const mockPublish = jest.fn();
+const mockRetry = jest.fn();
+
+jest.mock("@react-navigation/native", () => {
+  const actual = jest.requireActual("@react-navigation/native");
+  return { ...actual, useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }) };
+});
+jest.mock("@/features/recorda-publish", () => ({ usePublishRecorda: jest.fn() }));
+jest.mock("@/features/share/services/cardExport", () => ({ saveCardToGallery: jest.fn() }));
+jest.mock("@/features/auth/hooks/useCurrentUser", () => ({
+  useCurrentUser: () => ({ user_id: "self" })
+}));
+jest.mock("@/features/friends/hooks/useFollowing", () => ({ useFollowing: jest.fn() }));
+
+const ANA = { avatarUrl: null, displayName: "Ana Souza", id: "friend-ana", username: "ana" };
+const BRUNO = { avatarUrl: null, displayName: "Bruno Kato", id: "friend-bruno", username: "bruno" };
+
+function DraftSeeder({ draft }: Readonly<{ draft: RecordaDraft }>) {
+  const { setMedia, setSong } = useRecordaDraft();
+  useEffect(() => {
+    if (draft.media) setMedia(draft.media);
+    setSong(draft.song);
+  }, [draft, setMedia, setSong]);
+  return null;
+}
+
+async function renderScreen(draft: RecordaDraft = mockRecordaDraft) {
+  render(
+    <AppProviders>
+      <DraftSeeder draft={draft} />
+      <NewRecordaScreen />
+    </AppProviders>
+  );
+  await act(async () => undefined);
+}
+
+function publishWith(status: string, error: unknown = null) {
+  jest
+    .mocked(usePublishRecorda)
+    .mockReturnValue({ error, publish: mockPublish, retry: mockRetry, status } as never);
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPublish.mockResolvedValue(undefined);
+  publishWith("idle");
+  jest.mocked(useFollowing).mockReturnValue({
+    data: { pages: [[ANA, BRUNO]] },
+    hasNextPage: false,
+    isError: false,
+    isFetching: false,
+    isPending: false,
+    isPlaceholderData: false
+  } as unknown as ReturnType<typeof useFollowing>);
+  jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+});
+
+it("lists what the Recorda carries, as a numbered tracklist", async () => {
+  await renderScreen();
+
+  expect(screen.getByRole("button", { name: "Mídia: Foto. Trocar" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Música: Take me to the beach · Imagine Dragons" })
+  ).toBeTruthy();
+  expect(screen.getByLabelText("Sua lembrança")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Marcar amigos: Ninguém marcado" })).toBeTruthy();
+});
+
+it("goes back to the camera to change the media", async () => {
+  await renderScreen();
+
+  fireEvent.press(screen.getByTestId("new-recorda-media-row"));
+
+  expect(mockGoBack).toHaveBeenCalled();
+});
+
+it("tags friends in a sheet that shows them readably, and publishes their ids", async () => {
+  await renderScreen();
+
+  fireEvent.press(screen.getByTestId("new-recorda-mentions-row"));
+  const sheet = within(screen.getByTestId("friend-mention-sheet"));
+  fireEvent.press(sheet.getByRole("checkbox", { name: "Ana Souza, @ana" }));
+  fireEvent.press(sheet.getByRole("checkbox", { name: "Bruno Kato, @bruno" }));
+  expect(sheet.getByRole("button", { name: "Remover @ana" })).toBeTruthy();
+  fireEvent.press(sheet.getByRole("button", { name: "Marcar 2 amigos" }));
+
+  expect(screen.queryByTestId("friend-mention-sheet")).toBeNull();
+  expect(screen.getByText("@ana, @bruno")).toBeTruthy();
+
+  fireEvent.press(screen.getByTestId("new-recorda-publish"));
+  await waitFor(() =>
+    expect(mockPublish).toHaveBeenCalledWith(
+      expect.objectContaining({ mentionedUserIds: ["friend-ana", "friend-bruno"] })
+    )
+  );
+});
+
+it("discards changes made in the sheet when it is closed without confirming", async () => {
+  await renderScreen();
+
+  fireEvent.press(screen.getByTestId("new-recorda-mentions-row"));
+  fireEvent.press(screen.getByRole("checkbox", { name: "Ana Souza, @ana" }));
+  fireEvent.press(
+    within(screen.getByTestId("friend-mention-sheet")).getByRole("button", { name: "Voltar" })
+  );
+
+  expect(screen.getByText("Ninguém marcado")).toBeTruthy();
+});
+
+it("publishes without tags when no one is tagged", async () => {
+  await renderScreen();
+
+  fireEvent.press(screen.getByTestId("new-recorda-publish"));
+
+  await waitFor(() => expect(mockPublish).toHaveBeenCalled());
+  expect(mockPublish.mock.calls[0][0].mentionedUserIds).toBeUndefined();
+});
+
+it("saves the photo to the gallery", async () => {
+  jest.mocked(saveCardToGallery).mockResolvedValue("saved");
+  await renderScreen();
+
+  fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+
+  await waitFor(() =>
+    expect(saveCardToGallery).toHaveBeenCalledWith(mockRecordaDraft.media?.uri, "photo")
+  );
+  expect(await screen.findByText("Salvo na galeria")).toBeTruthy();
+});
+
+it("saves a video as a video", async () => {
+  jest.mocked(saveCardToGallery).mockResolvedValue("saved");
+  await renderScreen({ ...mockRecordaDraft, media: { type: "video", uri: "file://clip.mp4" } });
+
+  fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+
+  await waitFor(() => expect(saveCardToGallery).toHaveBeenCalledWith("file://clip.mp4", "video"));
+});
+
+it("points to the settings when gallery access is denied", async () => {
+  jest.mocked(saveCardToGallery).mockResolvedValue("permission-denied");
+  await renderScreen();
+
+  fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+
+  await waitFor(() =>
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Permissão necessária",
+      expect.any(String),
+      expect.arrayContaining([expect.objectContaining({ text: "Abrir Ajustes" })])
+    )
+  );
+});
+
+it("closes the flow on the Feed tab root after publishing", async () => {
+  publishWith("success");
+  await renderScreen();
+
+  expect(mockNavigate).toHaveBeenCalledWith(
+    "Main",
+    { screen: "FeedTab", params: { screen: "Feed", pop: true } },
+    { pop: true }
+  );
+});
+
+it("keeps everything on screen and retries when publishing fails", async () => {
+  publishWith("error", { step: "upload" });
+  await renderScreen();
+
+  expect(screen.getByText("Não foi possível enviar a mídia. Tente novamente.")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "Tentar novamente" }));
+
+  await waitFor(() => expect(mockRetry).toHaveBeenCalled());
+});
