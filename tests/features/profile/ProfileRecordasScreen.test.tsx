@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { I18nextProvider } from "react-i18next";
 
 import { FeedProvider } from "@/features/feed";
@@ -127,4 +127,41 @@ it("shows someone else's Recordas without sharing, offering a report instead", a
   fireEvent.press(screen.getAllByRole("button", { name: "Mais opções" })[0]);
   expect(screen.getByRole("button", { name: "Denunciar" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
+});
+
+it("opens the comments of the Recorda on screen in a sheet", async () => {
+  jest.spyOn(feedService, "getComments").mockResolvedValue([]);
+  renderScreen();
+
+  fireEvent.press(await screen.findByTestId("feed-comment-button-r2"));
+
+  expect(await screen.findByTestId("comments-sheet-backdrop")).toBeTruthy();
+});
+
+it("deletes the user's own Recorda after confirming", async () => {
+  const deleteRecorda = jest.spyOn(feedService, "deleteRecorda").mockResolvedValue(undefined);
+  renderScreen();
+
+  await screen.findByTestId("feed-post-r2");
+  fireEvent.press(
+    within(screen.getByTestId("feed-post-r2")).getByRole("button", { name: "Mais opções" })
+  );
+  fireEvent.press(screen.getByRole("button", { name: "Excluir" }));
+  expect(screen.getByText("Excluir Recorda?")).toBeTruthy();
+  fireEvent.press(screen.getAllByRole("button", { name: "Excluir" }).at(-1)!);
+
+  await waitFor(() => expect(deleteRecorda).toHaveBeenCalledWith("r2"));
+});
+
+it("offers to try again when a Recorda fails to load", async () => {
+  getRecordaById.mockImplementation(async (id) => {
+    if (id === "r2") throw new Error("offline");
+    return detail(id);
+  });
+  renderScreen();
+
+  // The details query retries once before it gives up.
+  expect(
+    await screen.findByRole("button", { name: "Tentar novamente" }, { timeout: 4000 })
+  ).toBeTruthy();
 });
