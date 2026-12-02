@@ -279,8 +279,8 @@ const styles = StyleSheet.create({
     paddingRight: 8
   },
   chipText: { color: colors.primary[100], fontFamily: fontFamily.primary.semiBold, fontSize: 13 },
-  chips: { gap: spacing[2], paddingVertical: spacing[2] },
-  chipsRow: { flexGrow: 0, marginTop: spacing[2] },
+  chips: { alignItems: "center", gap: spacing[2], paddingVertical: spacing[1] },
+  chipsRow: { flexGrow: 0, flexShrink: 0, marginBottom: spacing[1], marginTop: spacing[1] },
   close: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
   feedback: {
     color: colors.neutrals[300],

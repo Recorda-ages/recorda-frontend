@@ -29,6 +29,10 @@ const HOLD_THRESHOLD_MS = 300;
 const MAX_VIDEO_DURATION_SECONDS = 60;
 const MAX_VIDEO_DURATION_MS = MAX_VIDEO_DURATION_SECONDS * 1000;
 const MAX_ZOOM = 0.5;
+// iOS lenses. The default back camera is the virtual multi-lens one, whose widest zoom is
+// the ultra-wide (0.5x), so the camera opened at 0.5x. 1x is the wide-angle lens.
+const WIDE_LENS = "AVCaptureDeviceTypeBuiltInWideAngleCamera";
+const ULTRA_WIDE_LENS = "AVCaptureDeviceTypeBuiltInUltraWideCamera";
 
 export function CameraScreen() {
   const { t } = useTranslation();
@@ -54,6 +58,8 @@ export function CameraScreen() {
   const isFocused = useIsFocused();
   const cameraRef = useRef<CameraView>(null);
   const [zoom, setZoom] = useState(0);
+  const [lenses, setLenses] = useState<readonly string[]>([]);
+  const [isUltraWide, setIsUltraWide] = useState(false);
   const [pinch] = useState(() => new PinchZoomTracker(MAX_ZOOM));
   const pinchHandlers = useMemo(
     () =>
@@ -235,6 +241,13 @@ export function CameraScreen() {
 
     setCameraReady(true);
     resolveCameraReadyWaiter();
+    // The lens list is only needed for the 0.5x / 1x picker; an older device just has none.
+    cameraRef.current
+      ?.getAvailableLensesAsync?.()
+      .then((available) => {
+        if (isMountedRef.current) updateLenses(available);
+      })
+      .catch(() => undefined);
   }
 
   function resetCameraModeToPicture() {
@@ -425,6 +438,19 @@ export function CameraScreen() {
     void handleTakePhoto();
   }
 
+  function updateLenses(available: readonly { deviceType: string }[]) {
+    const next = available.map(({ deviceType }) => deviceType);
+    // Same list again (the camera reports it on every start): keep the state, skip a render.
+    setLenses((current) => (current.join() === next.join() ? current : next));
+  }
+
+  function selectLens(ultraWide: boolean) {
+    if (ultraWide === isUltraWide) return;
+    pinch.reset();
+    setZoom(0);
+    setIsUltraWide(ultraWide);
+  }
+
   function handleFlipCamera() {
     if (isCapturingPhotoRef.current || isRecordingRef.current || isStartingRecordingRef.current) {
       return;
@@ -548,6 +574,15 @@ export function CameraScreen() {
 
   const canCapture = !needsPermission && isCameraReady;
   const showsLiveCamera = !needsPermission && !shot && isFocused;
+  const canPickLens = facing === "back" && lenses.includes(ULTRA_WIDE_LENS);
+  const selectedLens =
+    facing !== "back"
+      ? undefined
+      : isUltraWide && canPickLens
+        ? ULTRA_WIDE_LENS
+        : lenses.includes(WIDE_LENS)
+          ? WIDE_LENS
+          : undefined;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="camera-screen">
@@ -627,6 +662,8 @@ export function CameraScreen() {
               key={`${facing}-${cameraMode}`}
               mirror={facing === "front"}
               mode={cameraMode}
+              onAvailableLensesChanged={({ lenses: available }) => updateLenses(available)}
+              selectedLens={selectedLens}
               onCameraReady={handleCameraReady}
               onMountError={markCameraNotReady}
               style={StyleSheet.absoluteFill}
@@ -635,6 +672,29 @@ export function CameraScreen() {
           ) : null}
 
           {shot ? <CapturedMedia active={isFocused && isForeground} shot={shot} /> : null}
+
+          {showsLiveCamera && canPickLens && !isRecording ? (
+            <View style={styles.lenses} testID="camera-lens-picker">
+              {[true, false].map((ultraWide) => {
+                const label = t(ultraWide ? "camera.lensUltraWideShort" : "camera.lensWideShort");
+                const selected = isUltraWide === ultraWide;
+                return (
+                  <Pressable
+                    accessibilityLabel={t(ultraWide ? "camera.lensUltraWide" : "camera.lensWide")}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    key={label}
+                    onPress={() => selectLens(ultraWide)}
+                    style={[styles.lens, selected && styles.lensSelected]}
+                  >
+                    <AppText style={[styles.lensLabel, selected && styles.lensLabelSelected]}>
+                      {label}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
 
           {showsLiveCamera && cameraMode === "picture" ? (
             <Pressable
@@ -796,6 +856,38 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginHorizontal: 16,
     overflow: "hidden"
+  },
+  lens: {
+    alignItems: "center",
+    borderRadius: 22,
+    height: 44,
+    justifyContent: "center",
+    width: 44
+  },
+  lensLabel: {
+    color: colors.neutrals[100],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 13,
+    // Stays readable over a bright scene.
+    textShadowColor: withOpacity(baseColors.black, 0.8),
+    textShadowOffset: { height: 0, width: 0 },
+    textShadowRadius: 3
+  },
+  lensLabelSelected: {
+    color: colors.warning[300]
+  },
+  lensSelected: {
+    backgroundColor: withOpacity(baseColors.black, 0.6)
+  },
+  lenses: {
+    alignSelf: "center",
+    backgroundColor: withOpacity(baseColors.black, 0.4),
+    borderRadius: 26,
+    bottom: 14,
+    flexDirection: "row",
+    gap: 6,
+    padding: 4,
+    position: "absolute"
   },
   musicStrip: {
     alignItems: "center",

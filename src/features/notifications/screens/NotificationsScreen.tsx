@@ -85,6 +85,11 @@ export function NotificationsScreen() {
     return undefined;
   };
 
+  const senderPressHandlerFor = (item: NotificationItem) => {
+    const userId = item.sender?.user_id;
+    return userId ? () => navigation.navigate("UserProfile", { userId }, { pop: true }) : undefined;
+  };
+
   const items = notifications.data?.pages.flatMap((page) => page.items) ?? [];
 
   const handleEndReached = () => {
@@ -176,6 +181,7 @@ export function NotificationsScreen() {
               <NotificationRow
                 item={item}
                 onPress={pressHandlerFor(item)}
+                onSenderPress={senderPressHandlerFor(item)}
                 onRespond={(decision) => respond.mutate({ decision, notification: item })}
                 responding={respond.isPending || markAllAsRead.isPending}
               />

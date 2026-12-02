@@ -12,6 +12,7 @@ type MockCameraProps = {
   mode?: CameraMode;
   onCameraReady?: () => void;
   onMountError?: () => void;
+  selectedLens?: string;
   style?: StyleProp<ViewStyle>;
   zoom?: number;
 };
@@ -30,11 +31,16 @@ export const mockCameraViewState: { latestProps: MockCameraProps | null } = {
 export const mockTakePictureAsync = jest.fn<Promise<MockCapture>, []>();
 export const mockRecordAsync = jest.fn<Promise<MockCapture>, [{ maxDuration?: number }?]>();
 export const mockStopRecording = jest.fn<void, []>();
+/** Lenses the device reports; none by default, like an older or Android device. */
+export const mockGetAvailableLensesAsync = jest.fn<Promise<{ deviceType: string }[]>, []>();
 
 export function resetCameraMock() {
   mockCameraViewState.latestProps = null;
   resolveRecording = null;
   rejectRecording = null;
+
+  mockGetAvailableLensesAsync.mockReset();
+  mockGetAvailableLensesAsync.mockResolvedValue([]);
 
   mockTakePictureAsync.mockReset();
   mockTakePictureAsync.mockResolvedValue({ uri: "file://mock-photo.jpg" });
@@ -74,6 +80,7 @@ export const CameraView = forwardRef<unknown, MockCameraProps>(function CameraVi
   const { onCameraReady, style } = props;
 
   useImperativeHandle(ref, () => ({
+    getAvailableLensesAsync: mockGetAvailableLensesAsync,
     recordAsync: mockRecordAsync,
     stopRecording: mockStopRecording,
     takePictureAsync: mockTakePictureAsync

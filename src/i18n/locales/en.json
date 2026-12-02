@@ -667,6 +667,7 @@
     "saveErrorMessage": "Could not save the poster. Please try again."
   },
   "notifications": {
+    "openProfile": "Open {{username}}'s profile",
     "title": "Notifications",
     "back": "Back",
     "loading": "Loading notifications...",
@@ -775,7 +776,11 @@
     "flip": "Switch camera",
     "retake": "Retake",
     "addMusic": "Add music",
-    "continue": "Continue"
+    "continue": "Continue",
+    "lensUltraWideShort": "0.5",
+    "lensWideShort": "1x",
+    "lensUltraWide": "Ultra wide lens, 0.5x",
+    "lensWide": "Main lens, 1x"
   },
   "splash": {
     "logo": "recorda."

@@ -670,6 +670,7 @@
     "saveErrorMessage": "Não foi possível salvar o pôster. Tente novamente."
   },
   "notifications": {
+    "openProfile": "Abrir o perfil de {{username}}",
     "title": "Notificações",
     "back": "Voltar",
     "loading": "Carregando notificações...",
@@ -778,7 +779,11 @@
     "flip": "Trocar câmera",
     "retake": "Refazer",
     "addMusic": "Adicionar música",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "lensUltraWideShort": "0,5",
+    "lensWideShort": "1x",
+    "lensUltraWide": "Lente ultra-angular, 0,5x",
+    "lensWide": "Lente principal, 1x"
   },
   "splash": {
     "logo": "recorda."

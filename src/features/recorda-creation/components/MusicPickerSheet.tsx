@@ -18,6 +18,8 @@ import { AppText } from "@/components/ui";
 import { useTrackSearch } from "@/features/music/hooks/useTrackSearch";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
+import { useRecordaDraft } from "../context/RecordaDraftContext";
+import { useSongPreviewPlayback } from "../hooks/useSongPreviewPlayback";
 import type { RecordaDraftSong } from "../types";
 import { toDraftSong } from "../utils/toDraftSong";
 import { GlossButton } from "./GlossButton";
@@ -33,9 +35,12 @@ type MusicPickerSheetProps = Readonly<{
 
 export function MusicPickerSheet({ onClose, onSelect, open, selectedSong }: MusicPickerSheetProps) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const { setSongQuery, songQuery } = useRecordaDraft();
+  const [query, setQuery] = useState(songQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(songQuery.trim());
   const [selection, setSelection] = useState<RecordaDraftSong | null>(selectedSong);
+  // The picked song plays right away, so it can be heard before it is added.
+  useSongPreviewPlayback(selection?.previewUrl ?? null, open, false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), SEARCH_DEBOUNCE_MS);
@@ -82,7 +87,10 @@ export function MusicPickerSheet({ onClose, onSelect, open, selectedSong }: Musi
             <TextInput
               accessibilityLabel={t("recordaMusic.search")}
               autoCorrect={false}
-              onChangeText={setQuery}
+              onChangeText={(text) => {
+                setQuery(text);
+                setSongQuery(text);
+              }}
               placeholder={t("recordaMusic.search")}
               placeholderTextColor={colors.neutrals[300]}
               returnKeyType="search"

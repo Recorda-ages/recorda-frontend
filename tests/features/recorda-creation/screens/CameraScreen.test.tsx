@@ -648,6 +648,34 @@ describe("CameraScreen", () => {
     );
   });
 
+  it("opens on the 1x lens and switches to 0,5x and back on iPhones with an ultra-wide", async () => {
+    expoCameraMock.mockGetAvailableLensesAsync.mockResolvedValue([
+      { deviceType: "AVCaptureDeviceTypeBuiltInWideAngleCamera" },
+      { deviceType: "AVCaptureDeviceTypeBuiltInUltraWideCamera" }
+    ]);
+    await renderCamera();
+
+    await waitFor(() =>
+      expect(expoCameraMock.mockCameraViewState.latestProps?.selectedLens).toBe(
+        "AVCaptureDeviceTypeBuiltInWideAngleCamera"
+      )
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Lente ultra-angular, 0,5x" }));
+    expect(expoCameraMock.mockCameraViewState.latestProps?.selectedLens).toBe(
+      "AVCaptureDeviceTypeBuiltInUltraWideCamera"
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Lente principal, 1x" }));
+    expect(expoCameraMock.mockCameraViewState.latestProps?.selectedLens).toBe(
+      "AVCaptureDeviceTypeBuiltInWideAngleCamera"
+    );
+  });
+
+  it("shows no lens picker when the device has no ultra-wide", async () => {
+    await renderCamera();
+
+    expect(screen.queryByTestId("camera-lens-picker")).toBeNull();
+  });
+
   it("toggles the flash for photos", async () => {
     await renderCamera();
     expect(expoCameraMock.mockCameraViewState.latestProps).toMatchObject({ flash: "off" });

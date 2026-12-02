@@ -667,6 +667,7 @@
     "saveErrorMessage": "No fue posible guardar el póster. Inténtalo de nuevo."
   },
   "notifications": {
+    "openProfile": "Abrir el perfil de {{username}}",
     "title": "Notificaciones",
     "back": "Volver",
     "loading": "Cargando notificaciones...",
@@ -775,7 +776,11 @@
     "flip": "Cambiar cámara",
     "retake": "Repetir",
     "addMusic": "Añadir música",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "lensUltraWideShort": "0,5",
+    "lensWideShort": "1x",
+    "lensUltraWide": "Lente ultra gran angular, 0,5x",
+    "lensWide": "Lente principal, 1x"
   },
   "splash": {
     "logo": "recorda."

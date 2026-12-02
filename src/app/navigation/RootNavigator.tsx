@@ -42,7 +42,8 @@ const CreationStack = createNativeStackNavigator<CreationStackParamList>();
  */
 function CreationNavigator() {
   return (
-    <CreationStack.Navigator screenOptions={{ headerShown: false }}>
+    // No swipe back inside the flow either: a stray swipe would drop the shot being edited.
+    <CreationStack.Navigator screenOptions={{ gestureEnabled: false, headerShown: false }}>
       <CreationStack.Screen name="Camera" component={CameraScreen} />
       <CreationStack.Screen name="NewRecorda" component={NewRecordaScreen} />
       <CreationStack.Screen name="ShareCard" component={ShareCardScreen} />
@@ -98,11 +99,10 @@ export function RootNavigator() {
           component={CreationNavigator}
           options={({ navigation }) => ({
             // Comes in from the side the camera sits on in the tab bar, relative to the tab
-            // it is opened from, and a swipe anywhere on it (or the close button) sends it
-            // back the same way.
+            // it is opened from. Only its close button closes it: no swipe, so a draft is
+            // never lost by accident.
             animation: creationFlowAnimation(navigation.getState()),
-            animationMatchesGesture: true,
-            fullScreenGestureEnabled: true
+            gestureEnabled: false
           })}
         />
         <Stack.Screen name="ShareCard" component={ShareCardScreen} />

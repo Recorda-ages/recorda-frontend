@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { I18nextProvider } from "react-i18next";
-import { Dimensions } from "react-native";
+import { Dimensions, FlatList } from "react-native";
 
 import { AUTH_ME_QUERY_KEY, type CurrentUser } from "@/features/auth/api/getCurrentUser";
 import { FeedProvider, FeedScreen } from "@/features/feed";
@@ -19,11 +19,21 @@ const mockNavigate = jest.fn();
 const mockReset = jest.fn();
 const mockStackState = { index: 0, routes: [{ key: "feed-1", name: "Feed" }] };
 const queryClients: QueryClient[] = [];
+// Listeners the Feed puts on the tab navigator, and whether the Feed is the screen on top.
+const mockTabPressListeners = new Set<() => void>();
+let mockFeedFocused = true;
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({
+    getParent: () => ({
+      addListener: (_type: string, listener: () => void) => {
+        mockTabPressListeners.add(listener);
+        return () => mockTabPressListeners.delete(listener);
+      }
+    }),
     getState: () => mockStackState,
+    isFocused: () => mockFeedFocused,
     navigate: mockNavigate,
     reset: mockReset
   })
@@ -1084,6 +1094,50 @@ describe("FeedScreen", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe("pressing Home while on the Feed", () => {
+    const pressHome = () => act(() => mockTabPressListeners.forEach((listener) => listener()));
+
+    beforeEach(() => {
+      mockFeedFocused = true;
+      mockFollowing(successResult(FEED_PAGE));
+      mockGeneral(successResult(GENERAL_PAGE, false, generalHandlers));
+    });
+
+    it("refreshes the feed when it already shows the first post", () => {
+      renderScreen();
+
+      pressHome();
+
+      expect(mockGeneralRefetch).toHaveBeenCalled();
+    });
+
+    it("goes back to the first post when scrolled down, without refreshing", () => {
+      const scrollToOffset = jest.spyOn(FlatList.prototype, "scrollToOffset");
+      renderScreen();
+      fireEvent(screen.getByTestId("general-feed-list"), "viewableItemsChanged", {
+        changed: [],
+        viewableItems: [
+          { index: 1, isViewable: true, item: GENERAL_PAGE.items[1], key: "general-2" }
+        ]
+      });
+
+      pressHome();
+
+      expect(scrollToOffset).toHaveBeenCalledWith({ animated: true, offset: 0 });
+      expect(mockGeneralRefetch).not.toHaveBeenCalled();
+      scrollToOffset.mockRestore();
+    });
+
+    it("does nothing itself when another screen of the tab is on top", () => {
+      mockFeedFocused = false;
+      renderScreen();
+
+      pressHome();
+
+      expect(mockGeneralRefetch).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,11 +1,12 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Image } from "expo-image";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -55,6 +56,8 @@ export function NewRecordaScreen() {
   const [sheet, setSheet] = useState<"music" | "mentions" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const handledSuccessRef = useRef(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const memoryYRef = useRef(0);
   const { hasPreview } = useSongPreviewPlayback(
     draft.song?.previewUrl ?? null,
     isFocused && sheet === null,
@@ -109,6 +112,20 @@ export function NewRecordaScreen() {
     }
   }
 
+  /** The keyboard would cover the memory field: once it is up, scroll the field into view. */
+  function revealMemory() {
+    const scroll = () =>
+      scrollRef.current?.scrollTo({ animated: true, y: Math.max(0, memoryYRef.current - 12) });
+    if (Keyboard.isVisible()) {
+      scroll();
+      return;
+    }
+    const subscription = Keyboard.addListener("keyboardDidShow", () => {
+      subscription.remove();
+      scroll();
+    });
+  }
+
   const mediaLabel = draft.media?.type === "video" ? t("newRecorda.video") : t("newRecorda.photo");
 
   return (
@@ -141,6 +158,7 @@ export function NewRecordaScreen() {
       >
         <ScrollView
           contentContainerStyle={styles.scroll}
+          ref={scrollRef}
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           keyboardShouldPersistTaps="handled"
         >
@@ -188,7 +206,12 @@ export function NewRecordaScreen() {
             testID="new-recorda-music-row"
           />
 
-          <View style={styles.memory}>
+          <View
+            onLayout={(event) => {
+              memoryYRef.current = event.nativeEvent.layout.y;
+            }}
+            style={styles.memory}
+          >
             <View style={styles.memoryHead}>
               <AppText style={[styles.index, styles.indexActive]}>03</AppText>
               <AppText style={styles.rowLabel}>{t("newRecorda.memory")}</AppText>
@@ -200,6 +223,7 @@ export function NewRecordaScreen() {
               maxLength={DESCRIPTION_MAX_LENGTH}
               multiline
               onChangeText={draft.setDescription}
+              onFocus={revealMemory}
               placeholder={t("newRecorda.memoryPlaceholder")}
               placeholderTextColor={colors.neutrals[400]}
               selectionColor={colors.primary[500]}

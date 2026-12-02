@@ -1,4 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { StatusBar } from "expo-status-bar";
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +17,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import type { RootStackParamList } from "@/app/navigation/RootNavigator";
+import type { MainTabParamList, RootStackParamList } from "@/app/navigation/RootNavigator";
 import { Button, ErrorState, GlassBackground, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
@@ -130,6 +131,10 @@ export function FeedScreen() {
   const { reset: resetDeleteRecorda } = deleteRecorda;
 
   const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const listRefs = useRef<Record<FeedTab, FlatList<FeedItem> | null>>({
+    following: null,
+    geral: null
+  });
   // Horizontal offset of the pager, read by the tab indicator on the native thread.
   const [scrollX] = useState(() => new Animated.Value(0));
   // Memoized: a new node every render would make the tab indicators re-attach their animation.
@@ -381,6 +386,39 @@ export function FeedScreen() {
     [takeFocus]
   );
 
+  const refreshTab = useCallback(
+    (tab: FeedTab) => {
+      const query = tab === "geral" ? generalFeedQuery : followingFeedQuery;
+      setPullRefreshingTab(tab);
+      void Promise.resolve(query.refetch()).finally(() =>
+        setPullRefreshingTab((current) => (current === tab ? null : current))
+      );
+    },
+    [followingFeedQuery, generalFeedQuery]
+  );
+
+  // Pressing Home while the Feed is already on screen goes back to the first post, or,
+  // when already there, refreshes it. On another screen of the tab, the press just pops
+  // back to the Feed (the default).
+  useEffect(
+    () =>
+      navigation
+        .getParent<BottomTabNavigationProp<MainTabParamList>>()
+        ?.addListener("tabPress", () => {
+          if (!navigation.isFocused()) return;
+          const tab = activeTabRef.current;
+          const query = tab === "geral" ? generalFeedQuery : followingFeedQuery;
+          const first = query.data?.pages[0]?.items[0];
+          const focused = focusedCardByTab.current[tab];
+          if (first && focused && focused.recorda_id !== first.recorda_id) {
+            listRefs.current[tab]?.scrollToOffset({ animated: true, offset: 0 });
+          } else {
+            refreshTab(tab);
+          }
+        }),
+    [followingFeedQuery, generalFeedQuery, navigation, refreshTab]
+  );
+
   const renderFeed = (tab: FeedTab, query: typeof generalFeedQuery) => {
     const isActive = activeTab === tab;
     const variant = tab === "geral" ? "general" : "following";
@@ -448,11 +486,9 @@ export function FeedScreen() {
             }}
             onEndReachedThreshold={0.4}
             {...listScrollHandlers}
-            onRefresh={() => {
-              setPullRefreshingTab(tab);
-              void Promise.resolve(query.refetch()).finally(() =>
-                setPullRefreshingTab((current) => (current === tab ? null : current))
-              );
+            onRefresh={() => refreshTab(tab)}
+            ref={(list) => {
+              listRefs.current[tab] = list;
             }}
             // Only a pull shows the spinner. Background refetches (a stale tab re-enabled
             // on switch) used to pop it in and shove the list down mid-transition.
