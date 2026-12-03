@@ -13,8 +13,19 @@ import type { FriendsTab } from "@/features/friends/types";
  *   │  └─ ProfileTab → ProfileStack: Profile › settings and details opened from the profile
  *   ├─ Admin (bottom tabs): Reports, Users and Audit log, each with its own stack
  *   ├─ Creation (slides in from the left, over the tabs): Camera › New Recorda review
- *   └─ ShareCard: covers the tabs when opened from the feed or a Recorda
+ *   ├─ ShareCard: covers the tabs when opened from the feed or a Recorda
+ *   └─ Trend screens (page, response, zoom, editor, weekly reveal): over the tabs, so the
+ *      trend flow is the same from the Feed, the profile and notifications
  */
+
+export type TrendBuildParams = {
+  trendId: string;
+  /** Joining from someone's post: the editor starts with their theme and layout. */
+  layout?: "HERO" | "LIST" | "GRID";
+  theme?: "COVER" | "PAPER" | "DARK";
+  viaResponseId?: string;
+  viaUsername?: string;
+};
 
 type ShareCardParams = {
   mediaUri: string;
@@ -95,6 +106,11 @@ export type RootRoutesParamList = {
   ShareCard: ShareCardParams;
   SignUp: undefined;
   Splash: undefined;
+  TrendBuild: TrendBuildParams;
+  TrendPage: { trendId: string };
+  TrendResponse: { responseId: string };
+  TrendZoom: { responseId: string };
+  WeeklyTrend: undefined;
 };
 
 /**

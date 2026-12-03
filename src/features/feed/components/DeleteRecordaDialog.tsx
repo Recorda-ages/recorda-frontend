@@ -6,6 +6,8 @@ import { AppText, destructiveDialogStyles } from "@/components/ui";
 import { baseColors } from "@/theme";
 
 type DeleteRecordaDialogProps = Readonly<{
+  /** Copy for deleting something other than a Recorda (a trend post); defaults to the Recorda copy. */
+  copy?: { error: string; message: string; title: string };
   error?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -14,6 +16,7 @@ type DeleteRecordaDialogProps = Readonly<{
 }>;
 
 export function DeleteRecordaDialog({
+  copy,
   error = false,
   onCancel,
   onConfirm,
@@ -39,12 +42,16 @@ export function DeleteRecordaDialog({
           </View>
           <View style={styles.copy}>
             <AppText style={styles.title} variant="headline3">
-              {t("publishedRecorda.deleteTitle")}
+              {copy?.title ?? t("publishedRecorda.deleteTitle")}
             </AppText>
-            <AppText style={styles.message}>{t("publishedRecorda.deleteMessage")}</AppText>
+            <AppText style={styles.message}>
+              {copy?.message ?? t("publishedRecorda.deleteMessage")}
+            </AppText>
           </View>
           {error ? (
-            <AppText style={styles.message}>{t("publishedRecorda.deleteError")}</AppText>
+            <AppText style={styles.message}>
+              {copy?.error ?? t("publishedRecorda.deleteError")}
+            </AppText>
           ) : null}
           <View style={styles.actions}>
             <Pressable

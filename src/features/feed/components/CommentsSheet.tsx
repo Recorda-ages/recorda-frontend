@@ -22,7 +22,7 @@ import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { DeleteCommentDialog } from "@/features/recorda-view/components/DeleteCommentDialog";
 import { baseColors, colors, fontFamily, withOpacity } from "@/theme";
 
-import { useRecordaComments } from "../hooks/useRecordaComments";
+import { type CommentsSource, useRecordaComments } from "../hooks/useRecordaComments";
 import type { FeedComment } from "../types";
 import { toFeedComment } from "../utils/toFeedComment";
 
@@ -39,6 +39,8 @@ type CommentsSheetProps = Readonly<{
   onClose: () => void;
   onOpenProfile: (userId: string) => void;
   recordaId: string;
+  /** Defaults to a Recorda; "trend" reads the comments of a trend response (`recordaId`). */
+  source?: CommentsSource;
   visible: boolean;
 }>;
 
@@ -51,13 +53,14 @@ export function CommentsSheet({
   onClose,
   onOpenProfile,
   recordaId,
+  source = "recorda",
   visible
 }: CommentsSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const currentUser = useCurrentUser();
-  const { comments, createComment, removeComment } = useRecordaComments(recordaId, visible);
+  const { comments, createComment, removeComment } = useRecordaComments(recordaId, visible, source);
   const [draft, setDraft] = useState("");
   const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
   const [dragY] = useState(() => new Animated.Value(0));
