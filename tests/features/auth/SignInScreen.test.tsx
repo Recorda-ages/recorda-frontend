@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { I18nextProvider } from "react-i18next";
 import { PaperProvider } from "react-native-paper";
+
+import { ToastProvider } from "@/components/ui";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import * as signInApi from "@/features/auth/api/signIn";
@@ -48,7 +50,9 @@ function renderSignInScreen() {
       <QueryClientProvider client={testQueryClient}>
         <SafeAreaProvider>
           <PaperProvider theme={paperTheme}>
-            <SignInScreen />
+            <ToastProvider>
+              <SignInScreen />
+            </ToastProvider>
           </PaperProvider>
         </SafeAreaProvider>
       </QueryClientProvider>
@@ -142,7 +146,7 @@ describe("SignInScreen", () => {
     });
   });
 
-  it("logs in a common account without completed onboarding and redirects to Onboarding", async () => {
+  it("logs in a common account without the old onboarding straight into the app", async () => {
     jest.spyOn(signInApi, "signInUser").mockResolvedValueOnce({
       access_token: "jwt_common",
       token_type: "bearer",
@@ -169,7 +173,7 @@ describe("SignInScreen", () => {
     await waitFor(() => {
       expect(navigation.reset).toHaveBeenCalledWith({
         index: 0,
-        routes: [{ name: "OnboardingArtists" }]
+        routes: [{ name: "Main" }]
       });
     });
   });
@@ -277,6 +281,6 @@ describe("SignInScreen", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("PasswordRecovery");
 
     fireEvent.press(screen.getByTestId("sign-up-link"));
-    expect(navigation.replace).toHaveBeenCalledWith("SignUp");
+    expect(navigation.navigate).toHaveBeenCalledWith("Welcome");
   });
 });

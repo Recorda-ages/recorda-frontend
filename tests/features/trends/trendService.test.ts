@@ -1,7 +1,7 @@
 import { dailyThemeService } from "@/features/daily-theme";
 import { trendService } from "@/features/trends/api/trendService";
 import { trendQueryKeys } from "@/features/trends/queryKeys";
-import { authApiClient } from "@/services/api";
+import { apiClient, authApiClient } from "@/services/api";
 
 describe("trendService", () => {
   let get: jest.SpyInstance;
@@ -33,16 +33,20 @@ describe("trendService", () => {
     await trendService.getResponse("r1");
     await trendService.getUserResponses("u1", null);
     await trendService.getComments("r1");
+    const publicGet = jest.spyOn(apiClient, "get").mockResolvedValue([]);
     await trendService.searchAlbums("  daft punk ");
 
+    // Album search is public: visitors build their first card with it.
+    expect(publicGet).toHaveBeenCalledWith("/music/albums/search?q=daft%20punk", {
+      signal: undefined
+    });
     expect(get.mock.calls.map(([path]) => path)).toEqual([
       "/trends/current",
       "/trends/t%2F1",
       "/trends/t1/responses?cursor=c1&scope=all",
       "/trend-responses/r1",
       "/users/u1/trend-responses",
-      "/trend-responses/r1/comments",
-      "/music/albums/search?q=daft%20punk"
+      "/trend-responses/r1/comments"
     ]);
   });
 

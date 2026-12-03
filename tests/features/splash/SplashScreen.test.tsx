@@ -67,14 +67,14 @@ describe("SplashScreen", () => {
     expect(getByText("recorda.")).toBeTruthy();
   });
 
-  it("navigates to Login when there is no saved session", async () => {
+  it("navigates to the welcome screen when there is no saved session", async () => {
     mockGetItem.mockResolvedValueOnce(null);
 
     render(<SplashScreen />);
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Login");
+        expect(mockReplace).toHaveBeenCalledWith("Welcome");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
@@ -105,7 +105,7 @@ describe("SplashScreen", () => {
     expect(queryClient.getQueryData(AUTH_TOKEN_QUERY_KEY)).toBe("valid-token");
   });
 
-  it("navigates to the first onboarding step when user has not completed onboarding", async () => {
+  it("no longer sends accounts without the old onboarding to it: they open the app", async () => {
     mockGetItem.mockResolvedValueOnce("valid-token");
     const user = {
       role: "USER",
@@ -119,7 +119,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("OnboardingArtists");
+        expect(mockReplace).toHaveBeenCalledWith("Main");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
@@ -208,7 +208,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Login");
+        expect(mockReplace).toHaveBeenCalledWith("Welcome");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );

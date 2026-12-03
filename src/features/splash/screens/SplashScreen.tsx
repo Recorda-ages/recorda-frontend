@@ -27,7 +27,7 @@ import { fontFamily } from "@/theme/typography";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Splash">;
 
-type SplashDestination = PostAuthDestination | "Login";
+type SplashDestination = PostAuthDestination | "Login" | "Welcome";
 
 export const SPLASH_TIMEOUT_MS = 5000;
 // Keeps the splash on screen for at least this long, even when the session
@@ -85,7 +85,8 @@ export function SplashScreen() {
         await restoreSavedLanguage();
 
         if (!token) {
-          finish("Login");
+          // No session: the welcome screen, where a first trend can be made without one.
+          finish("Welcome");
           return;
         }
 

@@ -1,4 +1,4 @@
-import { authApiClient } from "@/services/api";
+import { apiClient, authApiClient } from "@/services/api";
 import type { RecordaCommentResponse, RecordaLikeState } from "@/features/feed/types";
 
 import type {
@@ -77,6 +77,7 @@ export const trendService = {
       { signal }
     ),
 
+  // Public, like the other music searches: visitors build their first card with it.
   searchAlbums: (q: string, signal?: AbortSignal) =>
-    authApiClient.get<Album[]>(withQuery("/music/albums/search", { q: q.trim() }), { signal })
+    apiClient.get<Album[]>(withQuery("/music/albums/search", { q: q.trim() }), { signal })
 };

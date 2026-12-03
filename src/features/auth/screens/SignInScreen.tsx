@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Input } from "@/components/ui";
+import { AppText, Input, useToast } from "@/components/ui";
+import { publishPendingFirstTrend } from "@/features/get-started/hooks/publishPendingFirstTrend";
 import { ApiError } from "@/services/api/errors";
 import { colors, fontWeight } from "@/theme";
 
@@ -26,6 +27,7 @@ export function SignInScreen() {
   const navigation = useNavigation<NavigationProp>();
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   const signInMutation = useSignInMutation();
 
@@ -53,6 +55,11 @@ export function SignInScreen() {
         username: values.username.trim().toLowerCase()
       });
 
+      // A card made before signing in is posted now, as it would be after signing up.
+      const posted = await publishPendingFirstTrend(response.user.user_id);
+      if (posted === "posted") showToast(t("getStarted.signInPosted"));
+      if (posted === "failed") showToast(t("getStarted.handle.createdCardFailed"));
+
       navigation.reset({
         index: 0,
         routes: [{ name: getPostAuthDestination(response.user) }]
@@ -78,7 +85,7 @@ export function SignInScreen() {
       footerLabel={t("auth.signIn.noAccount")}
       footerTestID="sign-up-link"
       logo={t("auth.signIn.logo")}
-      onFooterActionPress={() => navigation.replace("SignUp")}
+      onFooterActionPress={() => navigation.navigate("Welcome")}
       rootTestID="login-screen"
       subtitle={t("auth.signIn.subtitle")}
       testID="sign-in-screen"

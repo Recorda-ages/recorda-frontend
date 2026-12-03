@@ -1,8 +1,9 @@
 import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -27,10 +28,13 @@ import {
   ScreenHeader,
   useToast
 } from "@/components/ui";
+import { getStartedService } from "@/features/get-started/api/getStartedService";
+import { firstTrendDraft } from "@/features/get-started/state/firstTrendDraft";
 import { ApiError } from "@/services/api";
 import { colors, fontFamily, spacing } from "@/theme";
 
 import { TrendTemplate } from "../components/TrendTemplate";
+import { useTrendCardExport } from "../hooks/useTrendCardExport";
 import { usePublishTrendResponse } from "../hooks/useTrendMutations";
 import { useTrendItemSearch } from "../hooks/useTrendItemSearch";
 import { useTrendDetail } from "../hooks/useTrendQueries";
@@ -42,6 +46,8 @@ import { picksToTemplateItems } from "../utils/toTemplateItems";
 const H_PADDING = 20;
 const ITEM_TYPES: TrendItemType[] = ["ALBUM", "ARTIST", "TRACK"];
 const SEARCH_DEBOUNCE_MS = 300;
+/** Width the card is drawn at for export (its design size); captured at 1080x1920. */
+const EXPORT_WIDTH = 360;
 
 function useDebounced(value: string, delay: number) {
   const [debounced, setDebounced] = useState(value);
@@ -55,7 +61,8 @@ function useDebounced(value: string, delay: number) {
 /**
  * Making your post for a trend, in two steps: pick the items (in order), then choose the
  * theme and the layout over a live preview. Joining from someone's post starts with their
- * theme and layout and says whose post you're answering.
+ * theme and layout and says whose post you're answering. The first trend (before having
+ * an account) builds the trend of the week the same way and posts it after sign-up.
  */
 export function TrendBuildScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -63,9 +70,20 @@ export function TrendBuildScreen() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const { width } = useWindowDimensions();
-  const detail = useTrendDetail(params.trendId);
+  const isFirstTrend = Boolean(params.firstTrend);
+  const detail = useTrendDetail(params.trendId, !isFirstTrend);
+  // Same key as the first-trend screen, so the trend it showed is reused here.
+  const firstTrend = useQuery({
+    enabled: isFirstTrend,
+    queryFn: ({ signal }) => getStartedService.getCurrentTrend(signal),
+    queryKey: ["get-started", "trend"],
+    staleTime: 5 * 60_000
+  });
+  const source = isFirstTrend ? firstTrend : detail;
   const publish = usePublishTrendResponse(params.trendId);
-  const trend = detail.data;
+  const trend = isFirstTrend ? firstTrend.data : detail.data;
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
+  const cardExport = useTrendCardExport(cardRef);
   const itemCount = trend?.item_count ?? 1;
 
   const [step, setStep] = useState<"pick" | "style">("pick");
@@ -110,63 +128,84 @@ export function TrendBuildScreen() {
 
   const submit = () => {
     if (!trend || !complete || publish.isPending) return;
-    publish.mutate(
-      {
-        items: slots.map((slot) => ({
-          deezer_id: (slot as TrendPick).deezerId,
-          item_type: (slot as TrendPick).itemType
-        })),
-        layout: activeLayout,
-        theme,
-        ...(params.viaResponseId ? { via_response_id: params.viaResponseId } : {})
-      },
-      {
-        onError: (error) => {
-          if (error instanceof ApiError && error.status === 409) {
-            showToast(t("trends.errors.alreadyAnswered"));
-            navigation.replace("TrendPage", { trendId: trend.trend_id });
-            return;
-          }
-          if (error instanceof ApiError && error.status === 502) {
-            showToast(t("trends.errors.musicUnavailable"));
-            return;
-          }
-          if (error instanceof ApiError && error.status === 422) {
-            showToast(t("trends.errors.invalid"));
-            return;
-          }
-          showToast(t("trends.errors.generic"));
+    const payload = {
+      items: slots.map((slot) => ({
+        deezer_id: (slot as TrendPick).deezerId,
+        item_type: (slot as TrendPick).itemType
+      })),
+      layout: activeLayout,
+      theme,
+      ...(params.viaResponseId ? { via_response_id: params.viaResponseId } : {})
+    };
+    if (isFirstTrend) {
+      // No account yet: keep the card and ask for one; it is posted right after sign-up.
+      firstTrendDraft.set({
+        payload,
+        preview: {
+          itemCount,
+          itemType: trend.item_type,
+          items: picksToTemplateItems(slots),
+          layout: activeLayout,
+          theme,
+          title: trend.title
         },
-        onSuccess: (created) => {
-          showToast(t("trends.posted"));
-          navigation.replace("TrendResponse", { responseId: created.response_id });
+        trendId: trend.trend_id
+      });
+      navigation.navigate("SignUpIntro");
+      return;
+    }
+    publish.mutate(payload, {
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) {
+          showToast(t("trends.errors.alreadyAnswered"));
+          navigation.replace("TrendPage", { trendId: trend.trend_id });
+          return;
         }
+        if (error instanceof ApiError && error.status === 502) {
+          showToast(t("trends.errors.musicUnavailable"));
+          return;
+        }
+        if (error instanceof ApiError && error.status === 422) {
+          showToast(t("trends.errors.invalid"));
+          return;
+        }
+        showToast(t("trends.errors.generic"));
+      },
+      onSuccess: (created) => {
+        showToast(t("trends.posted"));
+        navigation.replace("TrendResponse", { responseId: created.response_id });
       }
-    );
+    });
   };
 
   const header = (
     <ScreenHeader
       backLabel={t("trends.back")}
       onBack={() => (step === "style" ? setStep("pick") : navigation.goBack())}
-      title={step === "pick" ? t("trends.build.pickTitle") : t("trends.build.styleTitle")}
+      title={
+        isFirstTrend && step === "pick"
+          ? t("getStarted.firstTrend.title")
+          : step === "pick"
+            ? t("trends.build.pickTitle")
+            : t("trends.build.styleTitle")
+      }
     />
   );
 
-  if (detail.isPending || !trend) {
+  if (source.isPending || !trend) {
     return (
       <View style={styles.screen}>
         <GlassBackground />
         <SafeAreaView edges={["top"]} style={styles.safe}>
           {header}
-          {detail.isPending ? (
+          {source.isPending ? (
             <Loading label={t("trends.loading")} />
           ) : (
             <View style={styles.feedback}>
               <ErrorState message={t("trends.unavailable")} />
               <Button
                 label={t("feed.retry")}
-                onPress={() => void detail.refetch()}
+                onPress={() => void source.refetch()}
                 variant="secondary"
               />
             </View>
@@ -176,7 +215,7 @@ export function TrendBuildScreen() {
     );
   }
 
-  if (trend.my_response_id) {
+  if (!isFirstTrend && trend.my_response_id) {
     const mine = trend.my_response_id;
     return (
       <View style={styles.screen}>
@@ -254,7 +293,42 @@ export function TrendBuildScreen() {
               </>
             ) : null}
           </ScrollView>
+          <View
+            collapsable={false}
+            pointerEvents="none"
+            ref={cardRef}
+            style={styles.exportCard}
+            testID="trend-build-export-card"
+          >
+            <TrendTemplate
+              itemCount={itemCount}
+              itemType={trend.item_type}
+              items={picksToTemplateItems(slots)}
+              layout={activeLayout}
+              theme={theme}
+              title={trend.title}
+              width={EXPORT_WIDTH}
+            />
+          </View>
           <View style={styles.footer}>
+            <View style={styles.exportRow}>
+              <ExportButton
+                disabled={cardExport.pending !== null}
+                icon="export-variant"
+                label={t("trendExport.share")}
+                loading={cardExport.pending === "share"}
+                onPress={() => void cardExport.exportCard("share")}
+                testID="trend-build-share"
+              />
+              <ExportButton
+                disabled={cardExport.pending !== null}
+                icon="download"
+                label={t("trendExport.save")}
+                loading={cardExport.pending === "save"}
+                onPress={() => void cardExport.exportCard("save")}
+                testID="trend-build-save"
+              />
+            </View>
             <Button
               label={t("trends.build.post")}
               loading={publish.isPending}
@@ -398,6 +472,41 @@ export function TrendBuildScreen() {
   );
 }
 
+function ExportButton({
+  disabled,
+  icon,
+  label,
+  loading,
+  onPress,
+  testID
+}: Readonly<{
+  disabled: boolean;
+  icon: string;
+  label: string;
+  loading: boolean;
+  onPress: () => void;
+  testID: string;
+}>) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ busy: loading, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.exportButton, disabled && !loading ? styles.disabled : null]}
+      testID={testID}
+    >
+      {loading ? (
+        <ActivityIndicator color={colors.primary[400]} size="small" />
+      ) : (
+        <Icon color="#EAEAEA" size={18} source={icon} />
+      )}
+      <AppText style={styles.exportLabel}>{label}</AppText>
+    </Pressable>
+  );
+}
+
 function Chip({
   label,
   onPress,
@@ -454,11 +563,37 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.4
   },
+  exportButton: {
+    alignItems: "center",
+    backgroundColor: "#292929",
+    borderRadius: 14,
+    flex: 1,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    minHeight: 48
+  },
+  // Drawn at its design size outside the screen, only to be captured.
+  exportCard: {
+    left: -10_000,
+    position: "absolute",
+    top: 0
+  },
+  exportLabel: {
+    color: "#EAEAEA",
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 14
+  },
+  exportRow: {
+    flexDirection: "row",
+    gap: 10
+  },
   feedback: {
     gap: spacing[3],
     padding: spacing[4]
   },
   footer: {
+    gap: 10,
     paddingHorizontal: H_PADDING,
     paddingVertical: spacing[3]
   },

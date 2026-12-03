@@ -2,7 +2,7 @@ export { TrendStoryPost } from "./components/TrendStoryPost";
 export { TrendResponseGrid } from "./components/TrendResponseGrid";
 export { useTrendPostController } from "./hooks/useTrendPostController";
 export { useTimeline, useUserTrendResponses } from "./hooks/useTrendQueries";
-export { useWeeklyTrendGate } from "./hooks/useWeeklyTrendGate";
+export { markWeeklyTrendSeen, useWeeklyTrendGate } from "./hooks/useWeeklyTrendGate";
 export { TrendBuildScreen } from "./screens/TrendBuildScreen";
 export { TrendPageScreen } from "./screens/TrendPageScreen";
 export { TrendResponseScreen } from "./screens/TrendResponseScreen";
