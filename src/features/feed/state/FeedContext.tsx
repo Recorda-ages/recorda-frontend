@@ -44,7 +44,8 @@ export function recordaDetailToFeedItem(detail: RecordaDetailResponse): FeedItem
     song_artist_name: detail.song_artist_name,
     song_cover_url: detail.song_cover_url,
     song_preview_url: detail.song_preview_url,
-    song_title: detail.song_title
+    song_title: detail.song_title,
+    theme: detail.theme ?? null
   };
 }
 

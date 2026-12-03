@@ -19,4 +19,6 @@ export type RecordaDraft = {
   media: RecordaDraftMedia | null;
   song: RecordaDraftSong | null;
   description: string;
+  /** Today's theme when the Recorda answers it; null when unchecked or there is none. */
+  themeId?: string | null;
 };

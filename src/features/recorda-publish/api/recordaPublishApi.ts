@@ -26,6 +26,7 @@ type CreateRecordaApiPayload = {
   song_cover_url: string;
   song_preview_url: string | null;
   song_title: string;
+  theme_id?: string;
 };
 
 export async function uploadRecordaMedia(
@@ -59,7 +60,9 @@ export async function createRecorda(payload: CreateRecordaPayload): Promise<Crea
     song_artist_name: payload.song.artistName,
     song_cover_url: payload.song.coverUrl,
     song_preview_url: payload.song.previewUrl ?? null,
-    song_title: payload.song.title
+    song_title: payload.song.title,
+    // Only sent with a theme, so a server without daily themes gets the usual body.
+    ...(payload.themeId ? { theme_id: payload.themeId } : {})
   };
 
   return authApiClient.post<CreateRecordaResult>("/recordas", body);
