@@ -327,6 +327,28 @@ describe("FeedScreen", () => {
       );
     });
 
+    it("shares only the signed-in user's own Recorda", () => {
+      renderScreen(viewer);
+
+      expect(
+        within(screen.getByTestId(`feed-post-${otherRecorda.recorda_id}`)).queryByLabelText(
+          "Compartilhar"
+        )
+      ).toBeNull();
+      fireEvent.press(
+        within(screen.getByTestId(`feed-post-${ownRecorda.recorda_id}`)).getByLabelText(
+          "Compartilhar"
+        )
+      );
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "ShareCard",
+        expect.objectContaining({
+          artistName: ownRecorda.song_artist_name,
+          songTitle: ownRecorda.song_title
+        })
+      );
+    });
+
     it("offers only an enabled Delete on the signed-in user's own Recorda", () => {
       renderScreen(viewer);
 

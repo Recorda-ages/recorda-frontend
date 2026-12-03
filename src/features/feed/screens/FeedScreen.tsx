@@ -32,6 +32,7 @@ import {
   useTimeline,
   useTrendPostController
 } from "@/features/trends";
+import { resolveApiAssetUrl } from "@/services/api";
 import { spacing } from "@/theme";
 
 import { CommentsSheet } from "../components/CommentsSheet";
@@ -83,6 +84,8 @@ type FeedRowProps = Readonly<{
   onDelete: (item: FeedItem) => void;
   onOpenAuthor: (userId: string) => void;
   onReport: (item: FeedItem) => void;
+  /** Only the signed-in user's own Recordas get it. */
+  onShare: (item: FeedItem) => void;
   onToggleLike: (recordaId: string, liked: boolean) => Promise<void>;
   tab: FeedTab;
 }>;
@@ -101,6 +104,7 @@ const FeedRow = memo(function FeedRow({
   onDelete,
   onOpenAuthor,
   onReport,
+  onShare,
   onToggleLike,
   pageHeight,
   pageWidth,
@@ -127,6 +131,7 @@ const FeedRow = memo(function FeedRow({
       onComment={() => onComment(item)}
       onDelete={() => onDelete(item)}
       onReport={() => onReport(item)}
+      onShare={ownershipOf(item, currentUserId) === "own" ? () => onShare(item) : undefined}
       onToggleLike={(liked) => onToggleLike(item.recorda_id, liked)}
       ownership={ownershipOf(item, currentUserId)}
     />
@@ -208,6 +213,18 @@ export function FeedScreen() {
 
   const handleCardComment = useCallback((item: FeedItem) => setCommentsFor(item), []);
 
+  const handleCardShare = useCallback(
+    (item: FeedItem) =>
+      navigation.navigate("ShareCard", {
+        artistName: item.song_artist_name,
+        coverUrl: item.song_cover_url || null,
+        mediaType: item.media_type === "VIDEO" ? "video" : "photo",
+        mediaUri: resolveApiAssetUrl(item.media_url),
+        songTitle: item.song_title
+      }),
+    [navigation]
+  );
+
   // The profile screen sends the signed-in user on to "Profile", so no check is needed here.
   const handleAuthorPress = useCallback(
     (userId: string) => navigation.navigate("UserProfile", { userId }, { pop: true }),
@@ -225,6 +242,7 @@ export function FeedScreen() {
             onDelete={handleCardDelete}
             onOpenAuthor={handleAuthorPress}
             onReport={handleCardReport}
+            onShare={handleCardShare}
             onToggleLike={handleToggleLike}
             pageHeight={frame.pageHeight}
             pageWidth={pageWidth}
@@ -241,6 +259,7 @@ export function FeedScreen() {
     handleCardComment,
     handleCardDelete,
     handleCardReport,
+    handleCardShare,
     handleToggleLike,
     pageWidth,
     trendHandlersFor

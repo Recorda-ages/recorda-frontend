@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 
 import { AppText, LikeButton } from "@/components/ui";
+import { FEED_ICON_SIZE } from "@/components/ui/LikeButton";
 import { MEDIA_ACTIONS_HEIGHT, MEDIA_AUTHOR_HEIGHT } from "@/hooks/useAppLayout";
 import { formatFeedDate } from "@/features/feed/utils/formatFeedDate";
 import { resolveApiAssetUrl, useAuthImageSource } from "@/services/api";
@@ -173,7 +174,7 @@ export function TrendStoryPost({
           style={styles.action}
           testID={`trend-comment-${response.response_id}`}
         >
-          <Icon color={ACTION_COLOR} size={20} source="chat-outline" />
+          <Icon color={ACTION_COLOR} size={FEED_ICON_SIZE} source="chat-outline" />
           {response.comments_count ? (
             <AppText style={styles.actionCount}>{response.comments_count}</AppText>
           ) : null}
@@ -194,12 +195,13 @@ const styles = StyleSheet.create({
   },
   actionCount: {
     color: ACTION_COLOR,
-    fontSize: 11
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 16
   },
   actions: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 12,
+    gap: 18,
     height: MEDIA_ACTIONS_HEIGHT
   },
   authorCopy: {
