@@ -32,6 +32,7 @@ export function SignUpIntroScreen() {
   return (
     <SignUpScaffold
       backLabel={t("trends.back")}
+      floatingBack
       footer={
         <>
           <GetStartedButton
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
     flexDirection: "row"
   },
   thumb: {
-    alignSelf: "flex-start",
+    alignSelf: "center",
     borderRadius: 6,
     marginBottom: 18,
     overflow: "hidden",

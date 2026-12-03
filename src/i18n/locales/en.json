@@ -43,11 +43,12 @@
       "noAccount": "Don't have an account?",
       "password": "Password",
       "showPassword": "Show password",
-      "signUpAction": "Sign up",
+      "signUpAction": "Create account",
       "submit": "Log in",
       "subtitle": "Log in to relive moments that keep playing.",
       "title": "Welcome back",
       "username": "Username",
+      "usernamePlaceholder": "your.username",
       "invalidCredentials": "Invalid username or password."
     },
     "signOut": "Sign out",
@@ -1134,7 +1135,7 @@
     "welcome": {
       "title": "The music you love tells your story.",
       "subtitle": "Keep your passion for music and the unforgettable moments it creates.",
-      "start": "Get started",
+      "start": "Start my story",
       "signIn": "I have an account"
     },
     "firstTrend": {

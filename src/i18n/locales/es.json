@@ -43,11 +43,12 @@
       "noAccount": "¿Aún no tienes una cuenta?",
       "password": "Contraseña",
       "showPassword": "Mostrar contraseña",
-      "signUpAction": "Regístrate",
+      "signUpAction": "Crear cuenta",
       "submit": "Iniciar sesión",
       "subtitle": "Inicia sesión para revivir momentos que siguen sonando.",
       "title": "Bienvenido de nuevo",
       "username": "Usuario",
+      "usernamePlaceholder": "tu.usuario",
       "invalidCredentials": "Usuario o contraseña inválidos."
     },
     "signOut": "Cerrar sesión",
@@ -1134,7 +1135,7 @@
     "welcome": {
       "title": "La música que amas cuenta tu historia.",
       "subtitle": "Eterniza tu pasión por la música y los momentos inolvidables que crea.",
-      "start": "Empezar",
+      "start": "Empezar mi historia",
       "signIn": "Ya tengo cuenta"
     },
     "firstTrend": {
