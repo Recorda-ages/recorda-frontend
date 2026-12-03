@@ -302,7 +302,10 @@ function orderForFan(fan: TrendResponse[]) {
   ];
 }
 
-function StripCard({ onPress, response }: Readonly<{ onPress: () => void; response: TrendResponse }>) {
+function StripCard({
+  onPress,
+  response
+}: Readonly<{ onPress: () => void; response: TrendResponse }>) {
   const { t } = useTranslation();
 
   return (

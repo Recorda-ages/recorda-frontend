@@ -24,5 +24,7 @@ export function creationFlowAnimation(rootState: StateLike | undefined) {
   const main = rootState?.routes.find((route) => route.name === "Main")?.state;
   const focusedTab = main?.routes[main.index ?? 0]?.name;
   // Search and Profile sit right of the create button, so the flow comes in from the left.
-  return focusedTab === "SearchTab" || focusedTab === "ProfileTab" ? "slide_from_left" : "simple_push";
+  return focusedTab === "SearchTab" || focusedTab === "ProfileTab"
+    ? "slide_from_left"
+    : "simple_push";
 }

@@ -34,7 +34,13 @@ export function FittedCaption({ maxLines, onExpand, style, testID, text }: Fitte
   let visible = null;
   if (!lines) {
     visible = (
-      <AppText ellipsizeMode="tail" numberOfLines={maxLines} onPress={onExpand} style={style} testID={testID}>
+      <AppText
+        ellipsizeMode="tail"
+        numberOfLines={maxLines}
+        onPress={onExpand}
+        style={style}
+        testID={testID}
+      >
         {text}
       </AppText>
     );

@@ -222,7 +222,13 @@ describe("main tabs", () => {
 
   it("has Trends and Search as tabs of their own, in the bar's order", async () => {
     await renderApp();
-    const order = ["tab-bar-feed", "tab-bar-trends", "tab-bar-camera", "tab-bar-search", "tab-bar-profile"];
+    const order = [
+      "tab-bar-feed",
+      "tab-bar-trends",
+      "tab-bar-camera",
+      "tab-bar-search",
+      "tab-bar-profile"
+    ];
     const bar = screen.getAllByTestId(/^tab-bar-/).map((node) => node.props.testID);
     expect(bar).toEqual(order);
 

@@ -58,8 +58,12 @@ describe("TrendsScreen", () => {
   });
 
   it("opens the editor to make yours, or your post once you made it", async () => {
-    const current = jest.spyOn(trendService, "getCurrentTrend").mockResolvedValue(buildCurrentTrend());
-    jest.spyOn(trendService, "getTrendResponses").mockResolvedValue({ items: [], next_cursor: null });
+    const current = jest
+      .spyOn(trendService, "getCurrentTrend")
+      .mockResolvedValue(buildCurrentTrend());
+    jest
+      .spyOn(trendService, "getTrendResponses")
+      .mockResolvedValue({ items: [], next_cursor: null });
     const { unmount } = renderWithProviders(<TrendsScreen />);
 
     fireEvent.press(await screen.findByText("Fazer minha versão"));

@@ -5,7 +5,15 @@ import { useAudioPlayer } from "expo-audio";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Vibration, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+  Vibration,
+  View
+} from "react-native";
 import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -223,7 +231,10 @@ function TrendReveal({ trend }: Readonly<{ trend: CurrentTrend }>) {
   }, [values]);
 
   const landed = phase === "landed";
-  const nameScale = values.name.interpolate({ inputRange: [0, 1, 1.04], outputRange: [0.92, 1, 1.04] });
+  const nameScale = values.name.interpolate({
+    inputRange: [0, 1, 1.04],
+    outputRange: [0.92, 1, 1.04]
+  });
 
   return (
     <Animated.View style={[styles.content, { transform: [{ translateY: values.bump }] }]}>
@@ -243,7 +254,14 @@ function TrendReveal({ trend }: Readonly<{ trend: CurrentTrend }>) {
             <Animated.Text
               style={[
                 styles.trendTitle,
-                { opacity: values.name.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1], extrapolate: "clamp" }), transform: [{ scale: nameScale }] }
+                {
+                  opacity: values.name.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.4, 1],
+                    extrapolate: "clamp"
+                  }),
+                  transform: [{ scale: nameScale }]
+                }
               ]}
               testID="first-trend-title"
             >
@@ -256,7 +274,10 @@ function TrendReveal({ trend }: Readonly<{ trend: CurrentTrend }>) {
         ) : null}
       </View>
       <View style={styles.spacer} />
-      <View pointerEvents={landed ? "auto" : "none"} style={[styles.actions, !landed && styles.hidden]}>
+      <View
+        pointerEvents={landed ? "auto" : "none"}
+        style={[styles.actions, !landed && styles.hidden]}
+      >
         <GetStartedButton
           disabled={!landed}
           label={t("getStarted.firstTrend.start")}
