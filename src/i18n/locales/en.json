@@ -1139,8 +1139,9 @@
       "signIn": "I have an account"
     },
     "firstTrend": {
-      "title": "Your first trend",
-      "heading": "Your first trend is…",
+      "title": "Trend of the week",
+      "heading": "The trend of the week is…",
+      "headingSpinning": "Playing the trend of the week",
       "start": "Do this trend",
       "error": "We couldn't load the trend right now. Check your connection and try again.",
       "unavailableTitle": "Create your account",

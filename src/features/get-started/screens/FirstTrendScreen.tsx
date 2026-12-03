@@ -1,22 +1,27 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
+import { useAudioPlayer } from "expo-audio";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Vibration, View } from "react-native";
 import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, ErrorState, GlassBackground, Loading, ScreenHeader } from "@/components/ui";
-import type { TrendKind } from "@/features/trends/types";
+import type { CurrentTrend, TrendKind } from "@/features/trends/types";
 import { fontFamily } from "@/theme";
 
 import { getStartedService } from "../api/getStartedService";
 import { GetStartedButton } from "../components/GetStartedButton";
+import { RecordDraw } from "../components/RecordDraw";
 
 export const FIRST_TREND_QUERY_KEY = ["get-started", "trend"] as const;
+
+const CRACKLE = require("@/assets/sounds/record-crackle.wav");
+const LAND = require("@/assets/sounds/record-land.wav");
 
 const KIND_ICONS: Record<TrendKind, string> = {
   ALBUM: "album",
@@ -25,54 +30,22 @@ const KIND_ICONS: Record<TrendKind, string> = {
   TRACK: "music-note"
 };
 
-/** A record that spins for a moment when the trend comes in, then settles. */
-function Record() {
-  const [turn] = useState(() => new Animated.Value(0));
+/** Timing from the prototype: a 3.4 s spin over five turns, then 1.7 s on the result. */
+export const REVEAL_TIMING = {
+  holdMs: 1700,
+  reducedHoldMs: 900,
+  reducedSpinMs: 500,
+  spinMs: 3400,
+  turns: 5
+} as const;
 
-  useEffect(() => {
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => false)
-      .then((reduced) => {
-        if (cancelled || reduced) return;
-        Animated.timing(turn, {
-          duration: 2400,
-          easing: Easing.out(Easing.cubic),
-          toValue: 1,
-          useNativeDriver: true
-        }).start();
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [turn]);
-
-  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "1080deg"] });
-
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={styles.recordStage}
-    >
-      <Animated.View style={[styles.record, { transform: [{ rotate }] }]}>
-        {[220, 186, 152].map((size) => (
-          <View
-            key={size}
-            style={[styles.groove, { borderRadius: size / 2, height: size, width: size }]}
-          />
-        ))}
-        <View style={styles.label}>
-          <View style={styles.hole} />
-        </View>
-      </Animated.View>
-    </View>
-  );
-}
+type Phase = "idle" | "landed" | "spinning";
 
 /**
- * The trend of the week, shown to someone without an account as their first trend. It is
- * the same for everyone that week; nothing is drawn on the device.
+ * The trend of the week, shown to someone without an account as their first trend. A record
+ * spins with the needle down, then the trend lands: its name pops in, the record glows and
+ * the editor opens on its own a moment later (or at once with "Do this trend"). It is the
+ * same trend for everyone that week; nothing is drawn on the device.
  */
 export function FirstTrendScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -122,33 +95,7 @@ export function FirstTrendScreen() {
       </View>
     );
   } else {
-    const current = trend.data;
-    body = (
-      <View style={styles.content}>
-        <AppText accessibilityRole="header" style={styles.heading}>
-          {t("getStarted.firstTrend.heading")}
-        </AppText>
-        <Record />
-        <View style={styles.pill}>
-          <Icon color="#00E2A9" size={14} source={KIND_ICONS[current.item_type]} />
-          <AppText style={styles.pillText}>
-            {t(`getStarted.kind.${current.item_type}`, { count: current.item_count })}
-          </AppText>
-        </View>
-        <AppText style={styles.trendTitle} testID="first-trend-title">
-          {current.title}
-        </AppText>
-        <AppText style={styles.prompt}>{current.prompt}</AppText>
-        <View style={styles.spacer} />
-        <GetStartedButton
-          label={t("getStarted.firstTrend.start")}
-          onPress={() =>
-            navigation.navigate("TrendBuild", { firstTrend: true, trendId: current.trend_id })
-          }
-          testID="first-trend-start"
-        />
-      </View>
-    );
+    body = <TrendReveal trend={trend.data} />;
   }
 
   return (
@@ -163,13 +110,183 @@ export function FirstTrendScreen() {
   );
 }
 
+function TrendReveal({ trend }: Readonly<{ trend: CurrentTrend }>) {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [turns, setTurns] = useState<number>(REVEAL_TIMING.turns);
+  const [values] = useState(() => ({
+    arm: new Animated.Value(0),
+    bump: new Animated.Value(0),
+    glow: new Animated.Value(0),
+    name: new Animated.Value(0),
+    prompt: new Animated.Value(0),
+    spin: new Animated.Value(0)
+  }));
+  const crackle = useAudioPlayer(CRACKLE);
+  const land = useAudioPlayer(LAND);
+  const opened = useRef(false);
+
+  const openEditor = useCallback(() => {
+    if (opened.current) return;
+    opened.current = true;
+    navigation.navigate("TrendBuild", { firstTrend: true, trendId: trend.trend_id });
+  }, [navigation, trend.trend_id]);
+
+  // The reveal runs once per mount; these refs keep it from restarting when the
+  // navigation object or the players change identity between renders.
+  const latest = useRef({ crackle, land, navigation, openEditor });
+  useLayoutEffect(() => {
+    latest.current = { crackle, land, navigation, openEditor };
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    const { crackle, land } = latest.current;
+    values.arm.setValue(0);
+    values.spin.setValue(0);
+    let holdTimer: ReturnType<typeof setTimeout> | undefined;
+    let stopCrackle: ReturnType<typeof setTimeout> | undefined;
+
+    const onLanded = (reduced: boolean) => {
+      if (cancelled) return;
+      setPhase("landed");
+      stopCrackle = setTimeout(() => safely(() => crackle.pause()), 300);
+      safely(() => {
+        land.volume = 0.12;
+        land.play();
+      });
+      if (Platform.OS === "android") Vibration.vibrate([0, 18, 50, 34]);
+      Animated.parallel([
+        Animated.timing(values.glow, { duration: 500, toValue: 1, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.timing(values.name, {
+            duration: 300,
+            easing: Easing.out(Easing.cubic),
+            toValue: 1.04,
+            useNativeDriver: true
+          }),
+          Animated.timing(values.name, { duration: 200, toValue: 1, useNativeDriver: true })
+        ]),
+        Animated.timing(values.prompt, { duration: 400, toValue: 1, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.timing(values.bump, { duration: 96, toValue: -3, useNativeDriver: true }),
+          Animated.timing(values.bump, { duration: 96, toValue: 1, useNativeDriver: true }),
+          Animated.timing(values.bump, { duration: 128, toValue: 0, useNativeDriver: true })
+        ])
+      ]).start();
+      // The editor opens on its own, unless the person already went there or left.
+      holdTimer = setTimeout(
+        () => {
+          if (cancelled) return;
+          const { navigation, openEditor } = latest.current;
+          if (navigation.isFocused && !navigation.isFocused()) return;
+          openEditor();
+        },
+        reduced ? REVEAL_TIMING.reducedHoldMs : REVEAL_TIMING.holdMs
+      );
+    };
+
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduced) => {
+        if (cancelled) return;
+        if (reduced) setTurns(0);
+        setPhase("spinning");
+        safely(() => {
+          crackle.loop = true;
+          crackle.volume = 0.05;
+          crackle.play();
+        });
+        Animated.timing(values.arm, {
+          duration: 700,
+          easing: Easing.out(Easing.cubic),
+          toValue: 1,
+          useNativeDriver: true
+        }).start();
+        Animated.timing(values.spin, {
+          duration: reduced ? REVEAL_TIMING.reducedSpinMs : REVEAL_TIMING.spinMs,
+          easing: Easing.out(Easing.cubic),
+          toValue: 1,
+          useNativeDriver: true
+        }).start(({ finished }) => {
+          if (finished) onLanded(reduced);
+        });
+      });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(holdTimer);
+      clearTimeout(stopCrackle);
+      safely(() => crackle.pause());
+    };
+  }, [values]);
+
+  const landed = phase === "landed";
+  const nameScale = values.name.interpolate({ inputRange: [0, 1, 1.04], outputRange: [0.92, 1, 1.04] });
+
+  return (
+    <Animated.View style={[styles.content, { transform: [{ translateY: values.bump }] }]}>
+      <AppText accessibilityRole="header" style={styles.heading}>
+        {landed ? t("getStarted.firstTrend.heading") : t("getStarted.firstTrend.headingSpinning")}
+      </AppText>
+      <RecordDraw arm={values.arm} glow={values.glow} spin={values.spin} turns={turns} />
+      <View accessibilityLiveRegion="polite" style={styles.reel}>
+        {landed ? (
+          <>
+            <View style={styles.pill}>
+              <Icon color="#00E2A9" size={14} source={KIND_ICONS[trend.item_type]} />
+              <AppText style={styles.pillText}>
+                {t(`getStarted.kind.${trend.item_type}`, { count: trend.item_count })}
+              </AppText>
+            </View>
+            <Animated.Text
+              style={[
+                styles.trendTitle,
+                { opacity: values.name.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1], extrapolate: "clamp" }), transform: [{ scale: nameScale }] }
+              ]}
+              testID="first-trend-title"
+            >
+              {trend.title}
+            </Animated.Text>
+            <Animated.Text style={[styles.prompt, { opacity: values.prompt }]}>
+              {trend.prompt}
+            </Animated.Text>
+          </>
+        ) : null}
+      </View>
+      <View style={styles.spacer} />
+      <View pointerEvents={landed ? "auto" : "none"} style={[styles.actions, !landed && styles.hidden]}>
+        <GetStartedButton
+          disabled={!landed}
+          label={t("getStarted.firstTrend.start")}
+          onPress={openEditor}
+          testID="first-trend-start"
+        />
+      </View>
+    </Animated.View>
+  );
+}
+
+/** Players can be released by the time a timer fires; sound is never worth a crash. */
+function safely(action: () => void) {
+  try {
+    action();
+  } catch {
+    // ignore
+  }
+}
+
 const styles = StyleSheet.create({
+  actions: {
+    alignSelf: "stretch"
+  },
   content: {
     alignItems: "center",
     flex: 1,
     paddingBottom: 16,
     paddingHorizontal: 24,
-    paddingTop: 12
+    paddingTop: 6
   },
   cta: {
     alignSelf: "stretch",
@@ -179,30 +296,18 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 24
   },
-  groove: {
-    borderColor: "rgba(255,255,255,0.06)",
-    borderWidth: 1,
-    position: "absolute"
-  },
   heading: {
     color: "#FFFFFF",
     fontFamily: fontFamily.display.bold,
     fontSize: 26,
-    textAlign: "center"
+    letterSpacing: -0.78,
+    lineHeight: 30,
+    minHeight: 60,
+    textAlign: "center",
+    textAlignVertical: "center"
   },
-  hole: {
-    backgroundColor: "#0C0C0C",
-    borderRadius: 5,
-    height: 10,
-    width: 10
-  },
-  label: {
-    alignItems: "center",
-    backgroundColor: "#00B587",
-    borderRadius: 46,
-    height: 92,
-    justifyContent: "center",
-    width: 92
+  hidden: {
+    opacity: 0
   },
   pill: {
     alignItems: "center",
@@ -223,24 +328,13 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.primary.regular,
     fontSize: 14,
     lineHeight: 20,
-    marginTop: 8,
+    maxWidth: 300,
     textAlign: "center"
   },
-  record: {
+  reel: {
     alignItems: "center",
-    backgroundColor: "#121212",
-    borderRadius: 125,
-    boxShadow: "0 0 60px rgba(0, 226, 169, 0.18)",
-    height: 250,
-    justifyContent: "center",
-    width: 250
-  },
-  recordStage: {
-    alignItems: "center",
-    height: 272,
-    justifyContent: "center",
-    marginVertical: 20,
-    width: 272
+    gap: 6,
+    minHeight: 104
   },
   safe: {
     flex: 1
@@ -255,7 +349,9 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontFamily: fontFamily.display.bold,
     fontSize: 22,
-    marginTop: 12,
+    letterSpacing: -0.44,
+    lineHeight: 26,
+    maxWidth: 300,
     textAlign: "center"
   }
 });
