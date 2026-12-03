@@ -1,0 +1,502 @@
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { StatusBar } from "expo-status-bar";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View
+} from "react-native";
+import { Icon } from "react-native-paper";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import type { RootStackParamList } from "@/app/navigation/RootNavigator";
+import { AppText, ErrorState, GlassBackground, Loading } from "@/components/ui";
+import { GetStartedButton } from "@/features/get-started/components/GetStartedButton";
+import { colors, fontFamily } from "@/theme";
+
+import { AuthorAvatar } from "../components/AuthorAvatar";
+import { TrendTemplate } from "../components/TrendTemplate";
+import { useCurrentTrend, useTrendResponses } from "../hooks/useTrendQueries";
+import type { CurrentTrend, TrendResponse } from "../types";
+import { toTemplateItems } from "../utils/toTemplateItems";
+import { TREND_SCREEN_BACKGROUND } from "../utils/screen";
+
+const H_PADDING = 20;
+const FAN_CARD_WIDTH = 132;
+const STRIP_CARD_WIDTH = 132;
+const STRIP_SIZE = 10;
+const FAN_ANGLES = [-12, 0, 12];
+const FAN_OFFSETS = [-86, 0, 86];
+const CARD_BG = "#0C1512";
+
+/**
+ * The Trends tab: the trend of the week up front, with a fan of what people made, the
+ * button to make yours and who you follow that already did; then a strip of the latest
+ * posts on it. Every post opens on the trend screens of the root stack.
+ */
+export function TrendsScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { t } = useTranslation();
+  const current = useCurrentTrend();
+  const trend = current.data ?? null;
+  const responses = useTrendResponses(trend?.trend_id ?? "", "all", Boolean(trend));
+  const [refreshing, setRefreshing] = useState(false);
+
+  const recent = useMemo(
+    () => (responses.data?.pages ?? []).flatMap((page) => page.items).slice(0, STRIP_SIZE),
+    [responses.data]
+  );
+
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([current.refetch(), trend ? responses.refetch() : null]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const openResponse = (responseId: string) => navigation.navigate("TrendResponse", { responseId });
+  const openTrend = (trendId: string) => navigation.navigate("TrendPage", { trendId });
+
+  let body;
+  if (current.isPending) {
+    body = <Loading label={t("trends.loading")} />;
+  } else if (current.isError) {
+    body = (
+      <View style={styles.feedback}>
+        <ErrorState message={t("trends.tab.loadError")} />
+        <GetStartedButton
+          label={t("feed.retry")}
+          onPress={() => void current.refetch()}
+          testID="trends-retry"
+          variant="secondary"
+        />
+      </View>
+    );
+  } else if (!trend) {
+    body = (
+      <View style={styles.feedback} testID="trends-off">
+        <AppText style={styles.emptyTitle}>{t("trends.tab.offTitle")}</AppText>
+        <AppText style={styles.muted}>{t("trends.tab.offBody")}</AppText>
+      </View>
+    );
+  } else {
+    body = (
+      <>
+        <WeeklyCard
+          onMake={() =>
+            trend.my_response_id
+              ? openResponse(trend.my_response_id)
+              : navigation.navigate("TrendBuild", { trendId: trend.trend_id })
+          }
+          onOpenTrend={() => openTrend(trend.trend_id)}
+          recent={recent}
+          trend={trend}
+        />
+
+        <Pressable
+          accessibilityHint={t("trends.tab.seeAllHint")}
+          accessibilityRole="button"
+          onPress={() => openTrend(trend.trend_id)}
+          style={styles.sectionHead}
+          testID="trends-creating-header"
+        >
+          <View style={styles.sectionCopy}>
+            <AppText accessibilityRole="header" style={styles.sectionTitle}>
+              {t("trends.tab.creatingTitle")}
+            </AppText>
+            <AppText style={styles.sectionSubtitle}>{t("trends.tab.creatingSubtitle")}</AppText>
+          </View>
+          <Icon color={colors.neutrals[300]} size={22} source="chevron-right" />
+        </Pressable>
+
+        {responses.isPending ? <Loading label={t("trends.loading")} /> : null}
+        {responses.isError ? (
+          <GetStartedButton
+            label={t("feed.retry")}
+            onPress={() => void responses.refetch()}
+            style={styles.inlineRetry}
+            testID="trends-responses-retry"
+            variant="secondary"
+          />
+        ) : null}
+        {responses.isSuccess && recent.length === 0 ? (
+          <AppText style={[styles.muted, styles.padded]} testID="trends-no-responses">
+            {t("trends.tab.noResponses")}
+          </AppText>
+        ) : null}
+        {recent.length > 0 ? (
+          <FlatList
+            contentContainerStyle={styles.strip}
+            data={recent}
+            horizontal
+            keyExtractor={(item) => item.response_id}
+            renderItem={({ item }) => (
+              <StripCard onPress={() => openResponse(item.response_id)} response={item} />
+            )}
+            showsHorizontalScrollIndicator={false}
+            testID="trends-creating-strip"
+          />
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <View style={styles.screen} testID="trends-screen">
+      <GlassBackground />
+      <StatusBar style="light" />
+      <SafeAreaView edges={["top"]} style={styles.safe}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              onRefresh={() => void refresh()}
+              refreshing={refreshing}
+              tintColor={colors.primary[500]}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.header}>
+            <AppText accessibilityRole="header" style={styles.title}>
+              {t("trends.tab.title")}
+            </AppText>
+            <AppText style={styles.subtitle}>{t("trends.tab.subtitle")}</AppText>
+          </View>
+          {body}
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+type WeeklyCardProps = Readonly<{
+  onMake: () => void;
+  onOpenTrend: () => void;
+  recent: TrendResponse[];
+  trend: CurrentTrend;
+}>;
+
+function WeeklyCard({ onMake, onOpenTrend, recent, trend }: WeeklyCardProps) {
+  const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  // People you follow first, then anyone; three cards make the fan.
+  const fan = useMemo(() => {
+    const seen = new Set<string>();
+    return [...trend.following_responses, ...recent]
+      .filter((item) => !seen.has(item.response_id) && Boolean(seen.add(item.response_id)))
+      .slice(0, 3);
+  }, [recent, trend.following_responses]);
+  const faces = trend.following_responses.slice(0, 3);
+  const cardWidth = Math.min(FAN_CARD_WIDTH, Math.floor((width - H_PADDING * 2) / 2.6));
+
+  return (
+    <View style={styles.weekly} testID="trends-weekly-card">
+      <AppText style={styles.kicker}>{t("trends.weekly.kicker")}</AppText>
+
+      <Pressable
+        accessibilityLabel={t("trends.openTrendA11y", { title: trend.title })}
+        accessibilityRole="button"
+        onPress={onOpenTrend}
+        style={[styles.fan, { height: Math.round((cardWidth * 16) / 9) + 24 }]}
+        testID="trends-weekly-fan"
+      >
+        {fan.length === 0 ? (
+          <View style={styles.fanCard}>
+            <TrendTemplate
+              itemCount={trend.item_count}
+              itemType={trend.item_type}
+              items={[]}
+              layout="GRID"
+              theme="DARK"
+              title={trend.title}
+              width={cardWidth}
+            />
+          </View>
+        ) : (
+          orderForFan(fan).map(({ index, response }) => (
+            <View
+              key={response.response_id}
+              style={[
+                styles.fanCard,
+                styles.fanCardAbsolute,
+                {
+                  transform: [
+                    { translateX: FAN_OFFSETS[index] * (cardWidth / FAN_CARD_WIDTH) },
+                    { translateY: index === 1 ? 0 : 10 },
+                    { rotate: `${FAN_ANGLES[index]}deg` }
+                  ],
+                  zIndex: index === 1 ? 2 : 1
+                }
+              ]}
+            >
+              <TrendTemplate
+                itemCount={response.trend.item_count}
+                itemType={response.trend.item_type}
+                items={toTemplateItems(response.items)}
+                layout={response.layout}
+                theme={response.theme}
+                title={response.trend.title}
+                width={cardWidth}
+              />
+            </View>
+          ))
+        )}
+      </Pressable>
+
+      <AppText accessibilityRole="header" style={styles.trendTitle}>
+        {trend.title}
+      </AppText>
+      <AppText style={styles.prompt}>{trend.prompt}</AppText>
+
+      <View style={styles.actions}>
+        <GetStartedButton
+          label={trend.my_response_id ? t("trends.tab.seeMine") : t("trends.tab.makeMine")}
+          onPress={onMake}
+          style={styles.make}
+          testID="trends-make"
+        />
+        {faces.length > 0 ? (
+          <Pressable
+            accessibilityLabel={t("trends.tab.followingMade", { count: faces.length })}
+            accessibilityRole="button"
+            hitSlop={6}
+            onPress={onOpenTrend}
+            style={styles.faces}
+            testID="trends-following"
+          >
+            {faces.map((item, index) => (
+              <View key={item.response_id} style={index > 0 ? styles.faceOverlap : null}>
+                <AuthorAvatar author={item.author} ringColor={CARD_BG} size={34} />
+              </View>
+            ))}
+            <Icon color={colors.neutrals[300]} size={20} source="chevron-right" />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** The fan's slots (0 left, 1 middle, 2 right), side cards first so the middle one is on top. */
+function orderForFan(fan: TrendResponse[]) {
+  if (fan.length === 1) return [{ index: 1, response: fan[0] }];
+  if (fan.length === 2) {
+    return [
+      { index: 0, response: fan[1] },
+      { index: 1, response: fan[0] }
+    ];
+  }
+  return [
+    { index: 0, response: fan[1] },
+    { index: 2, response: fan[2] },
+    { index: 1, response: fan[0] }
+  ];
+}
+
+function StripCard({
+  onPress,
+  response
+}: Readonly<{ onPress: () => void; response: TrendResponse }>) {
+  const { t } = useTranslation();
+
+  return (
+    <Pressable
+      accessibilityLabel={t("trends.openResponseA11y", {
+        title: response.trend.title,
+        username: response.author.username
+      })}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.stripItem}
+      testID={`trends-strip-${response.response_id}`}
+    >
+      <View style={styles.stripCard}>
+        <TrendTemplate
+          itemCount={response.trend.item_count}
+          itemType={response.trend.item_type}
+          items={toTemplateItems(response.items)}
+          layout={response.layout}
+          theme={response.theme}
+          title={response.trend.title}
+          width={STRIP_CARD_WIDTH}
+        />
+      </View>
+      <View style={styles.byline}>
+        <AuthorAvatar author={response.author} size={22} />
+        <AppText numberOfLines={1} style={styles.bylineText}>
+          @{response.author.username}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  actions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 18
+  },
+  byline: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+    marginTop: 8
+  },
+  bylineText: {
+    color: "#C9D6D0",
+    flexShrink: 1,
+    fontFamily: fontFamily.primary.regular,
+    fontSize: 12
+  },
+  content: {
+    paddingBottom: 32
+  },
+  emptyTitle: {
+    color: "#FFFFFF",
+    fontFamily: fontFamily.display.bold,
+    fontSize: 22
+  },
+  faceOverlap: {
+    marginLeft: -10
+  },
+  faces: {
+    alignItems: "center",
+    flexDirection: "row",
+    minHeight: 44
+  },
+  fan: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
+    marginTop: 14
+  },
+  fanCard: {
+    borderColor: "rgba(255,255,255,0.16)",
+    borderRadius: 14,
+    borderWidth: 1,
+    boxShadow: "0 14px 30px rgba(0,0,0,0.5)",
+    overflow: "hidden"
+  },
+  fanCardAbsolute: {
+    position: "absolute"
+  },
+  feedback: {
+    gap: 12,
+    paddingHorizontal: H_PADDING,
+    paddingTop: 24
+  },
+  header: {
+    paddingBottom: 18,
+    paddingHorizontal: H_PADDING,
+    paddingTop: 12
+  },
+  inlineRetry: {
+    marginHorizontal: H_PADDING
+  },
+  kicker: {
+    color: colors.primary[300],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 13
+  },
+  make: {
+    flex: 1
+  },
+  muted: {
+    color: "#A9A9A9",
+    fontFamily: fontFamily.primary.regular,
+    fontSize: 14,
+    lineHeight: 20
+  },
+  padded: {
+    paddingHorizontal: H_PADDING
+  },
+  prompt: {
+    color: "#BFC9C4",
+    fontFamily: fontFamily.primary.regular,
+    fontSize: 14.5,
+    lineHeight: 20,
+    marginTop: 8
+  },
+  safe: {
+    flex: 1
+  },
+  screen: {
+    backgroundColor: TREND_SCREEN_BACKGROUND,
+    flex: 1
+  },
+  sectionCopy: {
+    flex: 1
+  },
+  sectionHead: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 14,
+    marginTop: 30,
+    paddingHorizontal: H_PADDING
+  },
+  sectionSubtitle: {
+    color: "#A9A9A9",
+    fontFamily: fontFamily.primary.regular,
+    fontSize: 13,
+    marginTop: 3
+  },
+  sectionTitle: {
+    color: "#FFFFFF",
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 18
+  },
+  strip: {
+    gap: 12,
+    paddingHorizontal: H_PADDING
+  },
+  stripCard: {
+    borderColor: "rgba(202,255,241,0.14)",
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden"
+  },
+  stripItem: {
+    width: STRIP_CARD_WIDTH
+  },
+  subtitle: {
+    color: "#A9A9A9",
+    fontFamily: fontFamily.primary.regular,
+    fontSize: 14,
+    marginTop: 4
+  },
+  title: {
+    color: "#FFFFFF",
+    fontFamily: fontFamily.display.bold,
+    fontSize: 32,
+    letterSpacing: -0.64,
+    lineHeight: 36
+  },
+  trendTitle: {
+    color: "#FFFFFF",
+    fontFamily: fontFamily.display.bold,
+    fontSize: 26,
+    letterSpacing: -0.52,
+    lineHeight: 30
+  },
+  weekly: {
+    backgroundColor: "rgba(12,21,18,0.82)",
+    borderColor: "rgba(164,255,213,0.14)",
+    borderRadius: 26,
+    borderWidth: 1,
+    marginHorizontal: 14,
+    overflow: "hidden",
+    padding: 18
+  }
+});

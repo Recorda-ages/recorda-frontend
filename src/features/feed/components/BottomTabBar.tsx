@@ -11,19 +11,21 @@ import {
 } from "@/hooks/useAppLayout";
 import { colors, withOpacity } from "@/theme";
 
-export type BottomTab = "camera" | "feed" | "profile";
+export type BottomTab = "camera" | "feed" | "profile" | "search" | "trends";
 
 type BottomTabBarProps = {
   activeTab: BottomTab;
   onPress: (tab: BottomTab) => void;
 };
 
-/** Bar order: Home, create (center) and Profile. */
-const TABS: BottomTab[] = ["feed", "camera", "profile"];
+/** Bar order: Home, Trends, create (center), Search and Profile. */
+const TABS: BottomTab[] = ["feed", "trends", "camera", "search", "profile"];
 
 const ICONS: Record<Exclude<BottomTab, "camera">, { active: string; idle: string }> = {
   feed: { active: "home", idle: "home-outline" },
-  profile: { active: "account", idle: "account-outline" }
+  profile: { active: "account", idle: "account-outline" },
+  search: { active: "magnify", idle: "magnify" },
+  trends: { active: "view-grid", idle: "view-grid-outline" }
 };
 
 const ITEM_SIZE = 44;
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     elevation: 12,
     flexDirection: "row",
-    gap: 30,
+    gap: 14,
     height: TAB_BAR_PILL_HEIGHT,
     paddingHorizontal: 14,
     shadowColor: "#000000",

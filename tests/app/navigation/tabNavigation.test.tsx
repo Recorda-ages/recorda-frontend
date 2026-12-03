@@ -89,6 +89,15 @@ jest.mock("@/features/profile", () => ({
     "Show own profile": (_nav: Nav, showTab: ShowTab) => showTab("profile")
   })
 }));
+jest.mock("@/features/trends", () => ({
+  ...jest.requireActual("@/features/trends"),
+  TrendsScreen: mockStubScreen("trends")
+}));
+jest.mock("@/features/user-search", () => ({
+  UserSearchScreen: mockStubScreen("search", {
+    "Open person": (nav: Nav) => nav.navigate("UserProfile", { userId: "u-2" }, { pop: true })
+  })
+}));
 jest.mock("@/features/settings", () => ({
   SettingsPendingScreen: mockStubScreen("settings-pending"),
   SettingsScreen: mockStubScreen("settings")
@@ -209,6 +218,35 @@ describe("main tabs", () => {
 
     expect(tabStack("FeedTab")).toEqual(["Feed"]);
     expect(screen.getByTestId("feed-count")).toHaveTextContent("feed:1");
+  });
+
+  it("has Trends and Search as tabs of their own, in the bar's order", async () => {
+    await renderApp();
+    const order = [
+      "tab-bar-feed",
+      "tab-bar-trends",
+      "tab-bar-camera",
+      "tab-bar-search",
+      "tab-bar-profile"
+    ];
+    const bar = screen.getAllByTestId(/^tab-bar-/).map((node) => node.props.testID);
+    expect(bar).toEqual(order);
+
+    await pressTab("tab-bar-trends");
+    expect(focusedTab("Main")).toBe("TrendsTab");
+    expect(tabStack("TrendsTab")).toEqual(["Trends"]);
+
+    await pressTab("tab-bar-search");
+    await press("Open person");
+    expect(tabStack("SearchTab")).toEqual(["Search", "UserProfile"]);
+
+    await pressTab("tab-bar-trends");
+    await pressTab("tab-bar-search");
+    expect(currentRoute()).toBe("UserProfile");
+    expect(rootRoutes()).toEqual(["Main"]);
+
+    await pressTab("tab-bar-search");
+    expect(tabStack("SearchTab")).toEqual(["Search"]);
   });
 
   it("goes back from the Profile root to the Feed, never to the camera", async () => {

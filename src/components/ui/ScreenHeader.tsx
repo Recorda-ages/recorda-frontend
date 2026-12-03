@@ -9,14 +9,15 @@ import { AppText } from "./Text";
 
 type ScreenHeaderProps = Readonly<{
   /** Screen reader label of the back button, e.g. "Voltar". */
-  backLabel: string;
+  backLabel?: string;
   backTestID?: string;
   /**
    * Adds the top safe area inset. Leave it off when the screen already sits in a
    * SafeAreaView with the top edge, or the inset is applied twice.
    */
   insetTop?: boolean;
-  onBack: () => void;
+  /** Leave out on a tab's root screen: there is nothing to go back to. */
+  onBack?: () => void;
   /** Action on the right side (menu, share, close). The slot keeps the title centered. */
   right?: ReactNode;
   testID?: string;
@@ -44,16 +45,18 @@ export function ScreenHeader({
   return (
     <View style={[styles.header, insetTop && { paddingTop: insets.top }]} testID={testID}>
       <View style={styles.side}>
-        <Pressable
-          accessibilityLabel={backLabel}
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={onBack}
-          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-          testID={backTestID}
-        >
-          <Icon color={colors.neutrals[100]} size={28} source="chevron-left" />
-        </Pressable>
+        {onBack ? (
+          <Pressable
+            accessibilityLabel={backLabel}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={onBack}
+            style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+            testID={backTestID}
+          >
+            <Icon color={colors.neutrals[100]} size={28} source="chevron-left" />
+          </Pressable>
+        ) : null}
       </View>
       <AppText accessibilityRole="header" numberOfLines={1} style={styles.title}>
         {title}

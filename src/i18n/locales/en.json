@@ -43,11 +43,12 @@
       "noAccount": "Don't have an account?",
       "password": "Password",
       "showPassword": "Show password",
-      "signUpAction": "Sign up",
+      "signUpAction": "Create account",
       "submit": "Log in",
       "subtitle": "Log in to relive moments that keep playing.",
       "title": "Welcome back",
       "username": "Username",
+      "usernamePlaceholder": "your.username",
       "invalidCredentials": "Invalid username or password."
     },
     "signOut": "Sign out",
@@ -364,6 +365,9 @@
     "favoriteSongA11y": "Favorite song: {{title}}, by {{artist}}",
     "favoriteArtistA11y": "Favorite artist: {{name}}",
     "favoriteGenreA11y": "Favorite genre: {{name}}",
+    "favoriteSongLabel": "Favorite song",
+    "playFavoriteSong": "Play favorite song",
+    "pauseFavoriteSong": "Pause favorite song",
     "counts": {
       "recordas_one": "Recorda",
       "recordas_other": "Recordas",
@@ -570,7 +574,9 @@
     "tabBar": {
       "camera": "Create Recorda",
       "feed": "Feed",
-      "profile": "Profile"
+      "profile": "Profile",
+      "trends": "Trends",
+      "search": "Search"
     },
     "notificationsUnread": "Notifications, {{count}} unread",
     "videoLoading": "Loading video",
@@ -591,7 +597,8 @@
     },
     "caption": {
       "expand": "Tap to read the whole caption",
-      "collapse": "Tap to collapse the caption"
+      "collapse": "Tap to collapse the caption",
+      "more": "more"
     }
   },
   "recordaView": {
@@ -1123,6 +1130,21 @@
       "emptyTitle": "No trends here yet",
       "loadError": "Couldn't load the trends.",
       "loadMore": "See more"
+    },
+    "tab": {
+      "title": "Trends",
+      "subtitle": "Your taste. A thousand ways to tell it.",
+      "makeMine": "Make my version",
+      "seeMine": "See my version",
+      "followingMade_one": "{{count}} person you follow made theirs. See the trend",
+      "followingMade_other": "{{count}} people you follow made theirs. See the trend",
+      "creatingTitle": "See what people are making",
+      "creatingSubtitle": "Collages with everyone's own signature.",
+      "seeAllHint": "Opens every version of the trend",
+      "noResponses": "Nobody has posted theirs yet. Make the first version.",
+      "loadError": "Couldn't load trends.",
+      "offTitle": "Trends are coming back soon",
+      "offBody": "Meanwhile, tell your story in the Feed."
     }
   },
   "themes": {
@@ -1134,12 +1156,13 @@
     "welcome": {
       "title": "The music you love tells your story.",
       "subtitle": "Keep your passion for music and the unforgettable moments it creates.",
-      "start": "Get started",
+      "start": "Start my story",
       "signIn": "I have an account"
     },
     "firstTrend": {
-      "title": "Your first trend",
-      "heading": "Your first trend is…",
+      "title": "Trend of the week",
+      "heading": "The trend of the week is…",
+      "headingSpinning": "Playing the trend of the week",
       "start": "Do this trend",
       "error": "We couldn't load the trend right now. Check your connection and try again.",
       "unavailableTitle": "Create your account",

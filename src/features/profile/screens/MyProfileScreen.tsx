@@ -13,10 +13,10 @@ import {
   View
 } from "react-native";
 import { Icon } from "react-native-paper";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, ErrorState, Loading } from "@/components/ui";
+import { Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { MemoryCalendarTab } from "@/features/memories-calendar/components/MemoryCalendarTab";
 import { DynamicMetricsDashboard } from "@/features/memories-metrics/components/DynamicMetricsDashboard";
@@ -26,11 +26,10 @@ import { useRetrospectivePeriods } from "@/features/memories-retrospective/hooks
 import { getMusicPreferences } from "@/features/onboarding/api/music";
 import { MUSIC_PREFERENCES_QUERY_KEY } from "@/features/onboarding/queryKeys";
 import { ProfileTrendsTab } from "@/features/trends";
-import { colors, fontFamily, spacing } from "@/theme";
+import { colors, spacing } from "@/theme";
 
 import { AvatarPickerMenu } from "../components/AvatarPickerMenu";
-import { ProfileGlow } from "../components/ProfileGlow";
-import { PROFILE_AVATAR_CENTER_Y, ProfileHeader } from "../components/ProfileHeader";
+import { PROFILE_COVER_BODY_HEIGHT, ProfileCoverHeader } from "../components/ProfileCoverHeader";
 import { ProfileTabs, type ProfileTab } from "../components/ProfileTabs";
 import { canLoadMore, RecordaGrid } from "../components/RecordaGrid";
 import { RemoveAvatarDialog } from "../components/RemoveAvatarDialog";
@@ -41,10 +40,10 @@ import { useUploadAvatarMutation } from "../hooks/useUploadAvatarMutation";
 import { useProfileRecordas } from "../hooks/useProfileRecordas";
 import { useBlurCount } from "../hooks/useBlurCount";
 import type { ProfileRead } from "../types";
+import { profileCoverImages } from "../utils/profileCoverImages";
 
-const BAR_ICON_SIZE = 28;
+const BAR_ICON_SIZE = 22;
 const BAR_BUTTON_SIZE = 40;
-const TOP_BAR_HEIGHT = BAR_BUTTON_SIZE + spacing[2] * 2;
 // How close to the end of the scroll the next page of the grid is requested.
 const LOAD_MORE_THRESHOLD = 400;
 
@@ -52,6 +51,9 @@ const LOAD_MORE_THRESHOLD = 400;
  * The signed-in user's profile (#253): header, tabs and the Recordas grid in a single
  * ScrollView. Profile, grid and music preferences load independently; only the profile
  * blocks the screen.
+ *
+ * Layout from variation 01 "Capa musical" (12/03/2026): the cover runs under the status bar
+ * and the retrospective and settings buttons float over it.
  */
 export function MyProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -102,138 +104,145 @@ export function MyProfileScreen() {
 
   const data = profile.data;
 
+  const coverHeight = insets.top + PROFILE_COVER_BODY_HEIGHT;
+  const recordaItems = recordas.data?.pages.flatMap((page) => page.items) ?? [];
+
   return (
     <View style={styles.screen} testID="profile-screen">
       <StatusBar style="light" />
-      {/* Fixed behind the top bar and the scroll, centered on the avatar at rest. */}
-      <ProfileGlow centerY={insets.top + TOP_BAR_HEIGHT + PROFILE_AVATAR_CENTER_Y} />
-      <SafeAreaView edges={["top"]} style={styles.content}>
-        <View style={styles.topBar}>
-          {hasRetrospective ? (
-            <RetrospectiveButton
-              onPress={() => setIsRetrospectiveOpen(true)}
-              size={BAR_ICON_SIZE}
-              style={styles.barButton}
+      {data && myUserId ? (
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          onScroll={handleScroll}
+          refreshControl={
+            <RefreshControl
+              onRefresh={() => void refresh()}
+              progressViewOffset={insets.top}
+              refreshing={isPullRefreshing}
+              tintColor={colors.neutrals[100]}
             />
-          ) : (
-            <View style={styles.barButton} />
-          )}
-          <AppText numberOfLines={1} style={styles.topBarTitle} variant="headline4">
-            {t("profile.title")}
-          </AppText>
-          <Pressable
-            accessibilityLabel={t("settings.title")}
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => navigation.navigate("Settings")}
-            style={styles.barButton}
-          >
-            <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="cog-outline" />
-          </Pressable>
-        </View>
-
-        {data && myUserId ? (
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            onScroll={handleScroll}
-            refreshControl={
-              <RefreshControl
-                onRefresh={() => void refresh()}
-                refreshing={isPullRefreshing}
-                tintColor={colors.neutrals[100]}
+          }
+          scrollEventThrottle={100}
+          showsVerticalScrollIndicator={false}
+          testID="profile-scroll"
+        >
+          <AvatarPickerMenu
+            anchor={
+              <ProfileCoverHeader
+                avatarUrl={data.profile_picture_url}
+                avatarUploadingOverlay={uploadAvatar.isPending}
+                counts={data.counts}
+                coverHeight={coverHeight}
+                coverImageUrls={profileCoverImages(
+                  data.favorite_song,
+                  preferences.data?.artists ?? [],
+                  recordaItems
+                )}
+                // First item only, for now (#253 review); the header accepts more.
+                favoriteArtists={preferences.data?.artists.slice(0, 1)}
+                favoriteGenres={preferences.data?.genres.slice(0, 1)}
+                favoriteSong={toHeaderSong(data.favorite_song)}
+                name={data.name}
+                onEditAvatar={() => {
+                  // One avatar operation at a time, so a DELETE can't land after a newer PUT.
+                  if (!uploadAvatar.isPending && !removeAvatar.isPending) {
+                    setIsAvatarMenuVisible(true);
+                  }
+                }}
+                onPressFollowers={() =>
+                  navigation.navigate("Friends", { tab: "seguidores", userId: myUserId })
+                }
+                onPressFollowing={() =>
+                  navigation.navigate("Friends", { tab: "seguindo", userId: myUserId })
+                }
+                songStopToken={blurCount}
+                streakHintSlot={<StreakHint profile={data} />}
+                streakSlot={<StreakBadge compact profile={data} />}
+                username={data.username}
               />
             }
-            scrollEventThrottle={100}
-            showsVerticalScrollIndicator={false}
-            testID="profile-scroll"
-          >
-            <AvatarPickerMenu
-              anchor={
-                <ProfileHeader
-                  avatarUrl={data.profile_picture_url}
-                  counts={data.counts}
-                  // First item only, for now (#253 review); the header accepts more.
-                  favoriteArtists={preferences.data?.artists.slice(0, 1)}
-                  favoriteGenres={preferences.data?.genres.slice(0, 1)}
-                  favoriteSong={toHeaderSong(data.favorite_song)}
-                  name={data.name}
-                  songStopToken={blurCount}
-                  onEditAvatar={() => {
-                    // One avatar operation at a time, so a DELETE can't land after a newer PUT.
-                    if (!uploadAvatar.isPending && !removeAvatar.isPending) {
-                      setIsAvatarMenuVisible(true);
-                    }
-                  }}
-                  onPressFollowers={() =>
-                    navigation.navigate("Friends", { tab: "seguidores", userId: myUserId })
+            hasAvatar={Boolean(data.profile_picture_url)}
+            onDismiss={() => setIsAvatarMenuVisible(false)}
+            onPick={(uri) => uploadAvatar.mutate(uri)}
+            onRemove={() => setIsRemoveDialogVisible(true)}
+            visible={isAvatarMenuVisible}
+          />
+          <RemoveAvatarDialog
+            onCancel={() => setIsRemoveDialogVisible(false)}
+            onConfirm={() => {
+              setIsRemoveDialogVisible(false);
+              removeAvatar.mutate();
+            }}
+            removing={removeAvatar.isPending}
+            visible={isRemoveDialogVisible}
+          />
+          <View style={styles.tabs}>
+            <ProfileTabs
+              activeTab={activeTab}
+              calendarContent={<MemoryCalendarTab />}
+              metricsContent={
+                <DynamicMetricsDashboard onCreateRecorda={() => navigation.navigate("Creation")} />
+              }
+              onChange={setActiveTab}
+              trendsContent={<ProfileTrendsTab isOwn userId={myUserId} />}
+              recordasContent={
+                <RecordaGrid
+                  hasNextPage={recordas.hasNextPage}
+                  isFetchNextPageError={recordas.isFetchNextPageError}
+                  isFetchingNextPage={recordas.isFetchingNextPage}
+                  items={recordaItems}
+                  onLoadMore={loadMore}
+                  onPressItem={(recordaId) =>
+                    navigation.navigate("ProfileRecordas", { recordaId, userId: myUserId })
                   }
-                  onPressFollowing={() =>
-                    navigation.navigate("Friends", { tab: "seguindo", userId: myUserId })
-                  }
-                  streakHintSlot={<StreakHint profile={data} />}
-                  streakSlot={<StreakBadge profile={data} />}
-                  username={data.username}
-                  avatarUploadingOverlay={uploadAvatar.isPending}
+                  onRetry={() => void recordas.refetch()}
+                  status={gridStatus(recordas)}
                 />
               }
-              hasAvatar={Boolean(data.profile_picture_url)}
-              onDismiss={() => setIsAvatarMenuVisible(false)}
-              onPick={(uri) => uploadAvatar.mutate(uri)}
-              onRemove={() => setIsRemoveDialogVisible(true)}
-              visible={isAvatarMenuVisible}
-            />
-            <RemoveAvatarDialog
-              onCancel={() => setIsRemoveDialogVisible(false)}
-              onConfirm={() => {
-                setIsRemoveDialogVisible(false);
-                removeAvatar.mutate();
-              }}
-              removing={removeAvatar.isPending}
-              visible={isRemoveDialogVisible}
-            />
-            <View style={styles.tabs}>
-              <ProfileTabs
-                activeTab={activeTab}
-                calendarContent={<MemoryCalendarTab />}
-                metricsContent={
-                  <DynamicMetricsDashboard
-                    onCreateRecorda={() => navigation.navigate("Creation")}
-                  />
-                }
-                onChange={setActiveTab}
-                trendsContent={<ProfileTrendsTab isOwn userId={myUserId} />}
-                recordasContent={
-                  <RecordaGrid
-                    hasNextPage={recordas.hasNextPage}
-                    isFetchNextPageError={recordas.isFetchNextPageError}
-                    isFetchingNextPage={recordas.isFetchingNextPage}
-                    items={recordas.data?.pages.flatMap((page) => page.items) ?? []}
-                    onLoadMore={loadMore}
-                    onPressItem={(recordaId) =>
-                      myUserId
-                        ? navigation.navigate("ProfileRecordas", { recordaId, userId: myUserId })
-                        : undefined
-                    }
-                    onRetry={() => void recordas.refetch()}
-                    status={gridStatus(recordas)}
-                  />
-                }
-              />
-            </View>
-          </ScrollView>
-        ) : profile.isError ? (
-          <View style={styles.feedback}>
-            <ErrorState message={t("profile.loadError")} />
-            <Button
-              label={t("profile.retry")}
-              onPress={() => void profile.refetch()}
-              variant="secondary"
             />
           </View>
-        ) : (
+        </ScrollView>
+      ) : profile.isError ? (
+        <View style={[styles.feedback, { paddingTop: insets.top + BAR_BUTTON_SIZE + spacing[4] }]}>
+          <ErrorState message={t("profile.loadError")} />
+          <Button
+            label={t("profile.retry")}
+            onPress={() => void profile.refetch()}
+            variant="secondary"
+          />
+        </View>
+      ) : (
+        <View style={[styles.content, { paddingTop: insets.top }]}>
           <Loading label={t("profile.loading")} />
+        </View>
+      )}
+
+      {/* Floats over the cover and stays put while the profile scrolls. */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.topBar, { top: insets.top + spacing[2] }]}
+        testID="profile-top-bar"
+      >
+        {hasRetrospective ? (
+          <RetrospectiveButton
+            color={colors.neutrals[100]}
+            onPress={() => setIsRetrospectiveOpen(true)}
+            size={BAR_ICON_SIZE}
+            style={styles.barButton}
+          />
+        ) : (
+          <View />
         )}
-      </SafeAreaView>
+        <Pressable
+          accessibilityLabel={t("settings.title")}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => navigation.navigate("Settings")}
+          style={styles.barButton}
+        >
+          <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="cog-outline" />
+        </Pressable>
+      </View>
       <RetrospectiveFlow
         onClose={() => setIsRetrospectiveOpen(false)}
         visible={isRetrospectiveOpen}
@@ -258,8 +267,13 @@ function gridStatus(query: ReturnType<typeof useProfileRecordas>) {
 }
 
 const styles = StyleSheet.create({
+  // Glass circle over the cover, as in the variation 01 mock.
   barButton: {
     alignItems: "center",
+    backgroundColor: "rgba(21,21,21,0.45)",
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: BAR_BUTTON_SIZE / 2,
+    borderWidth: 1,
     height: BAR_BUTTON_SIZE,
     justifyContent: "center",
     width: BAR_BUTTON_SIZE
@@ -276,23 +290,17 @@ const styles = StyleSheet.create({
     flex: 1
   },
   scrollContent: {
-    paddingBottom: spacing[6],
-    paddingHorizontal: spacing[5]
+    paddingBottom: spacing[6]
   },
   tabs: {
-    marginTop: spacing[6]
+    marginTop: spacing[4],
+    paddingHorizontal: spacing[5]
   },
   topBar: {
-    alignItems: "center",
     flexDirection: "row",
-    gap: spacing[2],
-    height: TOP_BAR_HEIGHT,
-    paddingHorizontal: spacing[3]
-  },
-  topBarTitle: {
-    color: colors.neutrals[100],
-    flex: 1,
-    fontFamily: fontFamily.primary.bold,
-    textAlign: "center"
+    justifyContent: "space-between",
+    left: spacing[4],
+    position: "absolute",
+    right: spacing[4]
   }
 });

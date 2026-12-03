@@ -89,19 +89,57 @@ describe("WelcomeScreen", () => {
 });
 
 describe("FirstTrendScreen", () => {
-  it("presents the trend of the week and opens its editor in first-trend mode", async () => {
+  it("keeps the trend hidden until the record lands", async () => {
+    // Held before the spin starts: the test Animated finishes at once, so this is the
+    // only moment before the landing that a test can see.
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockReturnValue(new Promise(() => {}));
     jest
       .spyOn(getStartedService, "getCurrentTrend")
       .mockResolvedValue(buildCurrentTrend({ item_count: 1, title: "Um álbum perfeito" }));
     renderWithProviders(<FirstTrendScreen />);
 
-    expect(await screen.findByText("Um álbum perfeito")).toBeTruthy();
+    expect(await screen.findByText("Tocando a trend da semana")).toBeTruthy();
+    expect(screen.getByTestId("record-draw", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText("Um álbum perfeito")).toBeNull();
+    expect(screen.getByTestId("first-trend-start")).toBeDisabled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("reveals the trend of the week and opens its editor", async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
+    jest
+      .spyOn(getStartedService, "getCurrentTrend")
+      .mockResolvedValue(buildCurrentTrend({ item_count: 1, title: "Um álbum perfeito" }));
+    renderWithProviders(<FirstTrendScreen />);
+
+    expect(await screen.findByText("Um álbum perfeito", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("A trend da semana é…")).toBeTruthy();
     expect(screen.getByText("1 álbum")).toBeTruthy();
     fireEvent.press(screen.getByTestId("first-trend-start"));
     expect(mockNavigate).toHaveBeenCalledWith("TrendBuild", {
       firstTrend: true,
       trendId: "trend-1"
     });
+
+    // The automatic step does not open the editor a second time.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1200)));
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the editor on its own a moment after the trend lands", async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
+    jest.spyOn(getStartedService, "getCurrentTrend").mockResolvedValue(buildCurrentTrend());
+    renderWithProviders(<FirstTrendScreen />);
+
+    await waitFor(
+      () =>
+        expect(mockNavigate).toHaveBeenCalledWith("TrendBuild", {
+          firstTrend: true,
+          trendId: "trend-1"
+        }),
+      { timeout: 4000 }
+    );
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
 
   it("goes on to the account when trends are off", async () => {
@@ -148,6 +186,15 @@ describe("SignUpIntroScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("Login");
     fireEvent.press(screen.getByTestId("sign-up-intro-not-now"));
     expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  it("has a floating back button instead of a header bar", () => {
+    renderWithProviders(<SignUpIntroScreen />);
+
+    expect(screen.queryByText("Criar conta", { exact: true })).toBeNull();
+    mockGoBack.mockClear();
+    fireEvent.press(screen.getByTestId("sign-up-intro-screen-back"));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 });
 

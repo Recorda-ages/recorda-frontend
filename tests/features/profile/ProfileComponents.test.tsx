@@ -433,12 +433,17 @@ describe("ProfileTabs", () => {
     expect(screen.queryByText("Grade de Recordas")).toBeNull();
   });
 
-  it("draws a fill indicator per tab like the feed tabs", () => {
+  it("marks the active tab by color only, without an indicator bar (profile v1)", () => {
     renderWithProviders(<ProfileTabs activeTab="metrics" onChange={jest.fn()} />);
 
-    expect(screen.getByTestId("profile-tabfill-recordas")).toBeTruthy();
-    expect(screen.getByTestId("profile-tabfill-metrics")).toBeTruthy();
-    expect(screen.getByTestId("profile-tabfill-calendar")).toBeTruthy();
+    expect(screen.queryByTestId("profile-tabfill-metrics")).toBeNull();
+    expect(screen.getByTestId("profile-tab-metrics")).toBeSelected();
+    expect(within(screen.getByTestId("profile-tab-metrics")).getByText("Métricas")).toHaveStyle({
+      color: colors.primary[500]
+    });
+    expect(within(screen.getByTestId("profile-tab-recordas")).getByText("Recordas")).toHaveStyle({
+      color: colors.neutrals[100]
+    });
   });
 
   it("shows a translated empty state while a slot is not filled", () => {

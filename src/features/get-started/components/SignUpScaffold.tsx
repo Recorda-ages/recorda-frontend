@@ -1,6 +1,14 @@
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from "react-native";
+import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppText, ScreenHeader } from "@/components/ui";
@@ -10,6 +18,8 @@ type SignUpScaffoldProps = Readonly<{
   backLabel: string;
   children?: ReactNode;
   description?: string;
+  /** A round glass back button over the content instead of the header bar. */
+  floatingBack?: boolean;
   footer: ReactNode;
   headerTitle: string;
   onBack: () => void;
@@ -18,11 +28,15 @@ type SignUpScaffoldProps = Readonly<{
   title?: string;
 }>;
 
-/** Shared frame of the sign-up screens: header, step, title, content and a footer above the keyboard. */
+/**
+ * Shared frame of the sign-up screens: header (or a floating back button), step, title,
+ * content and a footer above the keyboard.
+ */
 export function SignUpScaffold({
   backLabel,
   children,
   description,
+  floatingBack = false,
   footer,
   headerTitle,
   onBack,
@@ -34,13 +48,27 @@ export function SignUpScaffold({
     <View style={styles.screen} testID={testID}>
       <StatusBar style="light" />
       <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
-        <ScreenHeader backLabel={backLabel} onBack={onBack} title={headerTitle} />
+        {floatingBack ? (
+          <Pressable
+            accessibilityHint={headerTitle}
+            accessibilityLabel={backLabel}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={onBack}
+            style={({ pressed }) => [styles.floatingBack, pressed && styles.pressed]}
+            testID={`${testID}-back`}
+          >
+            <Icon color="#FFFFFF" size={26} source="chevron-left" />
+          </Pressable>
+        ) : (
+          <ScreenHeader backLabel={backLabel} onBack={onBack} title={headerTitle} />
+        )}
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={styles.safe}
         >
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, floatingBack && styles.contentFloating]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -59,6 +87,8 @@ export function SignUpScaffold({
     </View>
   );
 }
+
+const FLOATING_BACK_SIZE = 44;
 
 export const signUpStyles = StyleSheet.create({
   error: {
@@ -107,6 +137,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 8
   },
+  contentFloating: {
+    paddingTop: FLOATING_BACK_SIZE + 16
+  },
   description: {
     color: "#A9A9A9",
     fontFamily: fontFamily.primary.regular,
@@ -114,11 +147,28 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginTop: 8
   },
+  floatingBack: {
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: FLOATING_BACK_SIZE / 2,
+    borderWidth: 1,
+    height: FLOATING_BACK_SIZE,
+    justifyContent: "center",
+    left: 16,
+    position: "absolute",
+    top: 8,
+    width: FLOATING_BACK_SIZE,
+    zIndex: 2
+  },
   footer: {
     gap: 10,
     paddingBottom: 8,
     paddingHorizontal: 24,
     paddingTop: 8
+  },
+  pressed: {
+    opacity: 0.72
   },
   safe: {
     flex: 1

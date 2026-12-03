@@ -272,7 +272,7 @@ describe("TrendBuildScreen", () => {
       .mockResolvedValue(buildCurrentTrend());
     renderWithProviders(<TrendBuildScreen />);
 
-    expect(await screen.findByText("Sua primeira trend")).toBeTruthy();
+    expect(await screen.findByText("Trend da semana")).toBeTruthy();
     await pickThree();
     fireEvent.press(screen.getByTestId("trend-build-next"));
     fireEvent.press(await screen.findByTestId("trend-build-post"));

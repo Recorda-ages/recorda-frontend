@@ -50,7 +50,7 @@ function searchResult(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useUserSearch>;
 }
 
-function renderScreen() {
+function renderScreen(asTab = false) {
   const queryClient = new QueryClient({
     defaultOptions: {
       mutations: { gcTime: Infinity, retry: false },
@@ -61,7 +61,7 @@ function renderScreen() {
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <UserSearchScreen />
+        <UserSearchScreen asTab={asTab} />
       </QueryClientProvider>
     </I18nextProvider>
   );
@@ -214,6 +214,14 @@ describe("UserSearchScreen", () => {
     fireEvent.changeText(screen.getByTestId("user-search-input"), "j");
 
     expect(screen.queryByTestId("suggested-profiles")).toBeNull();
+  });
+
+  it("has no back button as the Search tab's root", () => {
+    mockedUseUserSearch.mockReturnValue(searchResult());
+    renderScreen(true);
+
+    expect(screen.queryByTestId("user-search-back-button")).toBeNull();
+    expect(screen.getByText("Pesquisar")).toBeTruthy();
   });
 
   it("goes back from the header", () => {

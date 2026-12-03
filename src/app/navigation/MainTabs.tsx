@@ -13,27 +13,40 @@ import { EditMusicPreferencesRoute } from "@/features/onboarding/screens/EditMus
 import { MyProfileScreen, ProfileRecordasScreen, UserProfileScreen } from "@/features/profile";
 import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
+import { TrendsScreen } from "@/features/trends";
 import { UserSearchScreen } from "@/features/user-search";
 import { useTabBarBandHeight } from "@/hooks/useAppLayout";
 import { colors } from "@/theme";
 
 import { pressTab, TabScreenInsets, useSlideTabTransition } from "./tabBar";
-import type { FeedStackParamList, MainTabParamList, ProfileStackParamList } from "./types";
+import type {
+  FeedStackParamList,
+  MainTabParamList,
+  ProfileStackParamList,
+  SearchStackParamList,
+  TrendsStackParamList
+} from "./types";
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const FeedStack = createNativeStackNavigator<FeedStackParamList>();
 const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
+const TrendsStack = createNativeStackNavigator<TrendsStackParamList>();
+const SearchStack = createNativeStackNavigator<SearchStackParamList>();
 
 const TAB_ROUTES: Record<BottomTab, keyof MainTabParamList> = {
   camera: "CameraTab",
   feed: "FeedTab",
-  profile: "ProfileTab"
+  profile: "ProfileTab",
+  search: "SearchTab",
+  trends: "TrendsTab"
 };
 
 const TABS_BY_ROUTE: Record<keyof MainTabParamList, BottomTab> = {
   CameraTab: "camera",
   FeedTab: "feed",
-  ProfileTab: "profile"
+  ProfileTab: "profile",
+  SearchTab: "search",
+  TrendsTab: "trends"
 };
 
 function MainTabBar(props: BottomTabBarProps) {
@@ -94,6 +107,51 @@ function FeedStackNavigator() {
   );
 }
 
+/** The Trends tab's root; trend posts and pages open on the root stack, over the tabs. */
+function TrendsStackNavigator() {
+  const screenOptions = useTabStackScreenOptions();
+
+  return (
+    <TrendsStack.Navigator screenOptions={screenOptions}>
+      <TrendsStack.Screen name="Trends" component={TrendsScreen} />
+      <TrendsStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
+      <TrendsStack.Screen
+        name="ProfileRecordas"
+        component={ProfileRecordasScreen}
+        options={FEED_LIKE_OPTIONS}
+      />
+      <TrendsStack.Screen name="UserProfile" component={UserProfileScreen} />
+      <TrendsStack.Screen name="Friends" component={FriendsScreen} />
+      <TrendsStack.Screen name="RecordaShare" component={RecordaIntegrationScreen} />
+      <TrendsStack.Screen name="RecordaView" component={RecordaViewScreen} />
+    </TrendsStack.Navigator>
+  );
+}
+
+function SearchRoute() {
+  return <UserSearchScreen asTab />;
+}
+
+function SearchStackNavigator() {
+  const screenOptions = useTabStackScreenOptions();
+
+  return (
+    <SearchStack.Navigator screenOptions={screenOptions}>
+      <SearchStack.Screen name="Search" component={SearchRoute} />
+      <SearchStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
+      <SearchStack.Screen
+        name="ProfileRecordas"
+        component={ProfileRecordasScreen}
+        options={FEED_LIKE_OPTIONS}
+      />
+      <SearchStack.Screen name="UserProfile" component={UserProfileScreen} />
+      <SearchStack.Screen name="Friends" component={FriendsScreen} />
+      <SearchStack.Screen name="RecordaShare" component={RecordaIntegrationScreen} />
+      <SearchStack.Screen name="RecordaView" component={RecordaViewScreen} />
+    </SearchStack.Navigator>
+  );
+}
+
 function ProfileStackNavigator() {
   const screenOptions = useTabStackScreenOptions();
 
@@ -128,14 +186,14 @@ function CameraTabPlaceholder() {
  * First level of the app. Each tab is a root with its own stack: switching tabs slides
  * between them like pages, without stacking anything, and every tab keeps its screens
  * and scroll position. Pressing the active tab again goes back to its root.
- * The routes follow the bar's order: Home, create, Profile.
+ * The routes follow the bar's order: Home, Trends, create, Search, Profile.
  */
 export function MainTabs() {
   const slideTransition = useSlideTabTransition();
 
   return (
     <Tab.Navigator
-      // Back from Profile returns to the Feed; never to the camera placeholder.
+      // Back from any tab returns to the Feed; never to the camera placeholder.
       backBehavior="initialRoute"
       initialRouteName="FeedTab"
       screenLayout={({ children }) => <TabScreenInsets>{children}</TabScreenInsets>}
@@ -143,6 +201,7 @@ export function MainTabs() {
       tabBar={(props) => <MainTabBar {...props} />}
     >
       <Tab.Screen name="FeedTab" component={FeedStackNavigator} />
+      <Tab.Screen name="TrendsTab" component={TrendsStackNavigator} />
       <Tab.Screen
         name="CameraTab"
         component={CameraTabPlaceholder}
@@ -154,6 +213,7 @@ export function MainTabs() {
           }
         })}
       />
+      <Tab.Screen name="SearchTab" component={SearchStackNavigator} />
       <Tab.Screen name="ProfileTab" component={ProfileStackNavigator} />
     </Tab.Navigator>
   );

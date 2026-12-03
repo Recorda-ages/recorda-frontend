@@ -1,11 +1,8 @@
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 
-import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText } from "@/components/ui";
 import { SCREEN_TOP_BAR_HEIGHT } from "@/hooks/useAppLayout";
 import { baseColors, colors, fontFamily, withOpacity } from "@/theme";
@@ -20,26 +17,12 @@ type FeedHeaderProps = Readonly<{
   unreadCount: number;
 }>;
 
-/**
- * Feed top bar: the tabs centered, notifications on the right. User search, which has no
- * tab of its own yet, keeps its button on the left.
- */
+/** Feed top bar: the tabs centered, notifications on the right. Search is a tab of its own. */
 export function FeedHeader({ onNotificationsPress, tabs, unreadCount }: FeedHeaderProps) {
   const { t } = useTranslation();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   return (
     <View style={styles.header}>
-      <Pressable
-        accessibilityLabel={t("feed.search")}
-        accessibilityRole="button"
-        hitSlop={4}
-        onPress={() => navigation.navigate("UserSearch")}
-        style={[styles.button, styles.left]}
-        testID="feed-search-button"
-      >
-        <Icon color={colors.neutrals[100]} size={22} source="magnify" />
-      </Pressable>
       {tabs}
       <Pressable
         accessibilityLabel={
@@ -99,9 +82,6 @@ const styles = StyleSheet.create({
     height: SCREEN_TOP_BAR_HEIGHT,
     justifyContent: "center",
     marginHorizontal: 16
-  },
-  left: {
-    left: 0
   },
   right: {
     right: 0

@@ -40,14 +40,15 @@
       "hidePassword": "Ocultar senha",
       "logo": "recorda.",
       "networkError": "Não foi possível conectar ao servidor. Tente novamente.",
-      "noAccount": "Ainda não tem uma conta?",
+      "noAccount": "Ainda não tem conta?",
       "password": "Senha",
       "showPassword": "Mostrar senha",
-      "signUpAction": "Cadastre-se",
+      "signUpAction": "Criar conta",
       "submit": "Entrar",
       "subtitle": "Entre para reviver momentos que continuam tocando.",
       "title": "Bem-vindo de volta",
       "username": "Usuário",
+      "usernamePlaceholder": "seu.usuario",
       "invalidCredentials": "Usuário ou senha inválidos."
     },
     "signOut": "Sair",
@@ -365,6 +366,9 @@
     "favoriteSongA11y": "Música favorita: {{title}}, de {{artist}}",
     "favoriteArtistA11y": "Artista favorito: {{name}}",
     "favoriteGenreA11y": "Gênero favorito: {{name}}",
+    "favoriteSongLabel": "Música favorita",
+    "playFavoriteSong": "Ouvir música favorita",
+    "pauseFavoriteSong": "Pausar música favorita",
     "counts": {
       "recordas_one": "Recorda",
       "recordas_other": "Recordas",
@@ -573,7 +577,9 @@
     "tabBar": {
       "camera": "Criar Recorda",
       "feed": "Feed",
-      "profile": "Perfil"
+      "profile": "Perfil",
+      "trends": "Trends",
+      "search": "Pesquisar"
     },
     "notificationsUnread": "Notificações, {{count}} não lidas",
     "videoLoading": "Carregando vídeo",
@@ -594,7 +600,8 @@
     },
     "caption": {
       "expand": "Toque para ler a legenda inteira",
-      "collapse": "Toque para recolher a legenda"
+      "collapse": "Toque para recolher a legenda",
+      "more": "mais"
     }
   },
   "recordaView": {
@@ -1126,6 +1133,21 @@
       "emptyTitle": "Nenhuma trend por aqui ainda",
       "loadError": "Não foi possível carregar as trends.",
       "loadMore": "Ver mais"
+    },
+    "tab": {
+      "title": "Trends",
+      "subtitle": "Seu gosto. Mil jeitos de contar.",
+      "makeMine": "Fazer minha versão",
+      "seeMine": "Ver minha versão",
+      "followingMade_one": "{{count}} pessoa que você segue fez a sua. Ver a trend",
+      "followingMade_other": "{{count}} pessoas que você segue fizeram a sua. Ver a trend",
+      "creatingTitle": "Olha o que estão criando",
+      "creatingSubtitle": "Colagens com a assinatura de cada um.",
+      "seeAllHint": "Abre todas as versões da trend",
+      "noResponses": "Ninguém postou a sua ainda. Faça a primeira versão.",
+      "loadError": "Não foi possível carregar as trends.",
+      "offTitle": "As trends voltam em breve",
+      "offBody": "Enquanto isso, conte sua história no Feed."
     }
   },
   "themes": {
@@ -1137,12 +1159,13 @@
     "welcome": {
       "title": "As músicas que você ama contam a sua história.",
       "subtitle": "Eternize sua paixão pela música e os momentos inesquecíveis que ela cria.",
-      "start": "Começar",
+      "start": "Começar minha história",
       "signIn": "Já tenho conta"
     },
     "firstTrend": {
-      "title": "Sua primeira trend",
-      "heading": "Sua primeira trend é…",
+      "title": "Trend da semana",
+      "heading": "A trend da semana é…",
+      "headingSpinning": "Tocando a trend da semana",
       "start": "Fazer esta trend",
       "error": "Não foi possível carregar a trend agora. Confira a conexão e tente novamente.",
       "unavailableTitle": "Crie sua conta",
