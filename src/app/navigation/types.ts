@@ -8,8 +8,10 @@ import type { FriendsTab } from "@/features/friends/types";
  *   Root (native stack)
  *   ├─ Splash, auth and onboarding screens
  *   ├─ Main (bottom tabs): first level of the app. Switching tabs never stacks screens.
- *   │  ├─ CameraTab  → only a button: opens the Creation flow
  *   │  ├─ FeedTab    → FeedStack: Feed › details opened from the feed
+ *   │  ├─ TrendsTab  → TrendsStack: the trend of the week and what people are making
+ *   │  ├─ CameraTab  → only a button: opens the Creation flow
+ *   │  ├─ SearchTab  → SearchStack: people search › profiles
  *   │  └─ ProfileTab → ProfileStack: Profile › settings and details opened from the profile
  *   ├─ Admin (bottom tabs): Reports, Users and Audit log, each with its own stack
  *   ├─ Creation (slides in from the left, over the tabs): Camera › New Recorda review
@@ -66,9 +68,20 @@ export type ProfileStackParamList = SharedTabScreens & {
   SettingsPending: { destination: "account" | "music" | "language" };
 };
 
+export type TrendsStackParamList = SharedTabScreens & {
+  Trends: undefined;
+};
+
+export type SearchStackParamList = SharedTabScreens & {
+  Search: undefined;
+};
+
+/** In the bar's order: Feed, Trends, create, Search, Profile. */
 export type MainTabParamList = {
-  CameraTab: undefined;
   FeedTab: NavigatorScreenParams<FeedStackParamList> | undefined;
+  TrendsTab: NavigatorScreenParams<TrendsStackParamList> | undefined;
+  CameraTab: undefined;
+  SearchTab: NavigatorScreenParams<SearchStackParamList> | undefined;
   ProfileTab: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
 

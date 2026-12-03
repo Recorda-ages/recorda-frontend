@@ -823,12 +823,11 @@ describe("FeedScreen", () => {
     });
   });
 
-  it("opens the user search from the header", () => {
+  it("leaves search to its own tab: the header has no search button", () => {
     renderScreen();
 
-    fireEvent.press(screen.getByTestId("feed-search-button"));
-
-    expect(mockNavigate).toHaveBeenCalledWith("UserSearch");
+    expect(screen.queryByTestId("feed-search-button")).toBeNull();
+    expect(screen.getByTestId("feed-notifications-button")).toBeTruthy();
   });
 
   it("leaves the bottom tab bar to the tab navigator", () => {

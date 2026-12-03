@@ -17,7 +17,12 @@ import { useUserSearch } from "../hooks/useUserSearch";
 
 const SEARCH_DEBOUNCE_MS = 350;
 
-export function UserSearchScreen() {
+type UserSearchScreenProps = Readonly<{
+  /** The Search tab's root: no back button, nothing to go back to. */
+  asTab?: boolean;
+}>;
+
+export function UserSearchScreen({ asTab = false }: UserSearchScreenProps = {}) {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [query, setQuery] = useState("");
@@ -40,7 +45,7 @@ export function UserSearchScreen() {
       <ScreenHeader
         backLabel={t("userSearch.back")}
         backTestID="user-search-back-button"
-        onBack={() => navigation.goBack()}
+        onBack={asTab ? undefined : () => navigation.goBack()}
         title={t("userSearch.header")}
       />
 

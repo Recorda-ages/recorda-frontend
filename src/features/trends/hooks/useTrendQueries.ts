@@ -68,11 +68,11 @@ function usePagedResponses(
   });
 }
 
-export function useTrendResponses(trendId: string, scope: "following" | "all") {
+export function useTrendResponses(trendId: string, scope: "following" | "all", enabled = true) {
   return usePagedResponses(
     trendQueryKeys.responses(trendId, scope),
     (cursor, signal) => trendService.getTrendResponses(trendId, scope, cursor, signal),
-    true
+    enabled && Boolean(trendId)
   );
 }
 

@@ -571,7 +571,9 @@
     "tabBar": {
       "camera": "Create Recorda",
       "feed": "Feed",
-      "profile": "Profile"
+      "profile": "Profile",
+      "trends": "Trends",
+      "search": "Search"
     },
     "notificationsUnread": "Notifications, {{count}} unread",
     "videoLoading": "Loading video",
@@ -1124,6 +1126,21 @@
       "emptyTitle": "No trends here yet",
       "loadError": "Couldn't load the trends.",
       "loadMore": "See more"
+    },
+    "tab": {
+      "title": "Trends",
+      "subtitle": "Your taste. A thousand ways to tell it.",
+      "makeMine": "Make my version",
+      "seeMine": "See my version",
+      "followingMade_one": "{{count}} person you follow made theirs. See the trend",
+      "followingMade_other": "{{count}} people you follow made theirs. See the trend",
+      "creatingTitle": "See what people are making",
+      "creatingSubtitle": "Collages with everyone's own signature.",
+      "seeAllHint": "Opens every version of the trend",
+      "noResponses": "Nobody has posted theirs yet. Make the first version.",
+      "loadError": "Couldn't load trends.",
+      "offTitle": "Trends are coming back soon",
+      "offBody": "Meanwhile, tell your story in the Feed."
     }
   },
   "themes": {
