@@ -27,6 +27,7 @@ import { MEMORY_CALENDAR_QUERY_KEY } from "@/features/memories-calendar/queryKey
 import { USER_METRICS_QUERY_KEY } from "@/features/memories-metrics/queryKeys";
 import { useReportDialog } from "@/features/moderation";
 import { ApiError } from "@/services/api";
+import { ProfileTrendsTab } from "@/features/trends";
 import { colors, fontFamily, radius, spacing } from "@/theme";
 
 import { ProfileGlow } from "../components/ProfileGlow";
@@ -286,6 +287,9 @@ function ProfileContent({
           calendarContent={privateNotice ?? <MemoryCalendarTab userId={profile.user_id} />}
           metricsContent={privateNotice ?? <DynamicMetricsDashboard userId={profile.user_id} />}
           onChange={onTabChange}
+          trendsContent={
+            privateNotice ?? <ProfileTrendsTab isOwn={false} userId={profile.user_id} />
+          }
           recordasContent={
             privateNotice ?? (
               <RecordaGrid

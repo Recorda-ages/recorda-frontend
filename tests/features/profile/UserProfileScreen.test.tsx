@@ -312,7 +312,7 @@ describe("UserProfileScreen", () => {
       expect(screen.getByLabelText("6 Recordas")).toBeTruthy();
       expect(screen.getByLabelText("15 Seguidores")).toBeTruthy();
       expect(screen.getByLabelText("256 Seguindo")).toBeTruthy();
-      expect(profileTabs()).toHaveLength(3);
+      expect(profileTabs()).toHaveLength(4);
       expect(await screen.findByTestId("recorda-grid")).toBeTruthy();
       expect(screen.queryByTestId("profile-private-notice")).toBeNull();
     });
@@ -457,7 +457,7 @@ describe("UserProfileScreen", () => {
     it("never requests nor shows the Recordas of a private profile without access", async () => {
       const client = await renderProfile(PRIVATE_LOCKED);
 
-      for (const name of ["Recordas", "Métricas", "Calendário"]) {
+      for (const name of ["Recordas", "Trends", "Métricas", "Calendário"]) {
         fireEvent.press(screen.getByRole("tab", { name }));
         expect(screen.getByTestId("profile-private-notice")).toBeTruthy();
       }
@@ -708,12 +708,12 @@ describe("UserProfileScreen", () => {
       expect(screen.getByText("Esta conta é privada")).toBeTruthy();
     });
 
-    it("keeps the three tab labels and the notice on every tab", async () => {
+    it("keeps the four tab labels (Trends included) and the notice on every tab", async () => {
       await renderProfile(PRIVATE_LOCKED);
 
-      for (const name of ["Recordas", "Métricas", "Calendário"]) {
+      for (const name of ["Recordas", "Trends", "Métricas", "Calendário"]) {
         fireEvent.press(screen.getByRole("tab", { name }));
-        expect(profileTabs()).toHaveLength(3);
+        expect(profileTabs()).toHaveLength(4);
         expect(screen.getByTestId("profile-private-notice")).toBeTruthy();
         expect(screen.queryByText("Em breve")).toBeNull();
       }
@@ -770,7 +770,7 @@ describe("UserProfileScreen", () => {
 
       expect(within(followButton()).getByText("Solicitado")).toBeTruthy();
       expect(screen.getByTestId("profile-private-notice")).toBeTruthy();
-      expect(profileTabs()).toHaveLength(3);
+      expect(profileTabs()).toHaveLength(4);
 
       fireEvent.press(followButton());
 
