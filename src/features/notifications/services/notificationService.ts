@@ -4,9 +4,11 @@ import type { FollowRequestDecision, NotificationPage } from "../types";
 
 export const notificationService = {
   list: (limit: number, offset: number, signal?: AbortSignal) =>
-    authApiClient.get<NotificationPage>(`/notifications?limit=${limit}&offset=${offset}`, {
-      signal
-    }),
+    // include_trends asks for the trend notifications too; servers without them ignore it.
+    authApiClient.get<NotificationPage>(
+      `/notifications?limit=${limit}&offset=${offset}&include_trends=true`,
+      { signal }
+    ),
 
   markAllAsRead: () => authApiClient.post<void>("/notifications/read-all"),
 
