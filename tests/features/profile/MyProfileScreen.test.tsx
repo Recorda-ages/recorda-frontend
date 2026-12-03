@@ -284,6 +284,17 @@ describe("MyProfileScreen", () => {
     expect(mockGetMyProfile).toHaveBeenCalled();
   });
 
+  it("shows a new account's profile without a favorite song", async () => {
+    mockGetMyProfile.mockResolvedValue({ ...PROFILE, favorite_song: null });
+    mockGetMusicPreferences.mockResolvedValue({ artists: [], genres: [], track: null });
+    await renderLoaded();
+
+    expect(screen.getByText("Natalia Yuk")).toBeTruthy();
+    expect(screen.queryByTestId("profile-favorite-song")).toBeNull();
+    expect(screen.getByTestId("profile-scroll")).toBeTruthy();
+    expect(mockReset).not.toHaveBeenCalled();
+  });
+
   it("shows only the first favorite artist and genre", async () => {
     await renderLoaded();
 
@@ -525,19 +536,15 @@ describe("MyProfileScreen", () => {
       expect(await screen.findByTestId("profile-header")).toBeTruthy();
     });
 
-    it("sends an incomplete onboarding (409) to OnboardingArtists, once", async () => {
+    it("shows an unexpected conflict as a recoverable error", async () => {
       mockGetMyProfile.mockRejectedValue(
         new ApiError("CONFLICT", "Complete o onboarding musical.", 409, null)
       );
       renderScreen();
 
-      await waitFor(() => expect(mockReset).toHaveBeenCalledTimes(1));
-      expect(mockReset).toHaveBeenCalledWith({
-        index: 0,
-        routes: [{ name: "OnboardingArtists" }]
-      });
+      expect(await screen.findByText("Não foi possível carregar o perfil.")).toBeTruthy();
+      expect(mockReset).not.toHaveBeenCalled();
       expect(mockGetMyProfile).toHaveBeenCalledTimes(1);
-      expect(screen.queryByText("Não foi possível carregar o perfil.")).toBeNull();
     });
   });
 });

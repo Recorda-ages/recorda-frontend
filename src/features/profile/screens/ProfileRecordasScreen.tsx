@@ -6,7 +6,13 @@ import { ActivityIndicator, FlatList, type ListViewToken, StyleSheet, View } fro
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { Button, ErrorState, GlassBackground, ScreenHeader } from "@/components/ui";
+import {
+  Button,
+  ErrorState,
+  GlassBackground,
+  VIGNETTE_BASE_COLOR,
+  ScreenHeader
+} from "@/components/ui";
 import { CommentsSheet } from "@/features/feed/components/CommentsSheet";
 import { DeleteRecordaDialog } from "@/features/feed/components/DeleteRecordaDialog";
 import { RecordaCard, type RecordaOwnership } from "@/features/feed/components/RecordaCard";
@@ -280,5 +286,5 @@ const styles = StyleSheet.create({
   feedback: { gap: spacing[3], padding: spacing[4] },
   footer: { paddingVertical: spacing[4] },
   page: { alignItems: "center", justifyContent: "center" },
-  screen: { backgroundColor: "#101A17", flex: 1, overflow: "hidden" }
+  screen: { backgroundColor: VIGNETTE_BASE_COLOR, flex: 1, overflow: "hidden" }
 });

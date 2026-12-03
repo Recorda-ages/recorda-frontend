@@ -8,7 +8,7 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, Loading } from "@/components/ui";
+import { GlassBackground, AppText, Button, Loading } from "@/components/ui";
 import { colors, fontFamily, spacing } from "@/theme";
 
 import { useCurrentTrend } from "../hooks/useTrendQueries";
@@ -30,6 +30,7 @@ export function WeeklyTrendScreen() {
 
   return (
     <View style={styles.screen} testID="weekly-trend-screen">
+      <GlassBackground />
       <StatusBar style="light" />
       <LinearGradient
         colors={["rgba(51,232,186,0.22)", "rgba(16,26,23,0)"]}

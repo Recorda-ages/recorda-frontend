@@ -1129,5 +1129,100 @@
     "today": "Today's theme",
     "chipA11y": "Today's theme: {{title}}",
     "toggleHint": "Adds or removes today's theme on this Recorda"
+  },
+  "getStarted": {
+    "welcome": {
+      "title": "The music you love tells your story.",
+      "subtitle": "Keep your passion for music and the unforgettable moments it creates.",
+      "start": "Get started",
+      "signIn": "I have an account"
+    },
+    "firstTrend": {
+      "title": "Your first trend",
+      "heading": "Your first trend is…",
+      "start": "Do this trend",
+      "error": "We couldn't load the trend right now. Check your connection and try again.",
+      "unavailableTitle": "Create your account",
+      "unavailableBody": "Trends are coming back soon. Meanwhile, create your account to keep your recordas.",
+      "createAccount": "Create account"
+    },
+    "kind": {
+      "ALBUM_one": "{{count}} album",
+      "ALBUM_other": "{{count}} albums",
+      "ARTIST_one": "{{count}} artist",
+      "ARTIST_other": "{{count}} artists",
+      "TRACK_one": "{{count}} song",
+      "TRACK_other": "{{count}} songs",
+      "MIXED_one": "{{count}} favorite",
+      "MIXED_other": "{{count}} favorites"
+    },
+    "intro": {
+      "header": "Create account",
+      "titleWithCard": "Your first trend is ready. Just post it.",
+      "title": "Your music, your stories.",
+      "bodyWithCard": "Create your account to post the card and pick up where you left off. Nothing you chose is lost.",
+      "body": "Create your account to post cards, keep your recordas and find people with your taste.",
+      "benefits": {
+        "taste": {
+          "title": "Find people with your taste",
+          "text": "When friends do the same trend, Recorda shows what you picked in common."
+        },
+        "weekly": {
+          "title": "New trends every week",
+          "text": "A quick way to share what you've been listening to."
+        },
+        "profile": {
+          "title": "Everything on your profile",
+          "text": "Cards and recordas stay together, ready to share whenever you want."
+        }
+      },
+      "email": "Continue with e-mail",
+      "notNow": "Not now",
+      "hasAccount": "I have an account",
+      "keptCard": "Your card is still here. You can share it without an account."
+    },
+    "details": {
+      "step": "Step 1 of 2",
+      "title": "Your details",
+      "description": "We only use your e-mail to sign in and recover your password.",
+      "name": "Name",
+      "email": "E-mail",
+      "password": "Password",
+      "passwordHelp": "At least {{min}} characters.",
+      "passwordOk": "Valid password",
+      "continue": "Continue",
+      "errors": {
+        "name": "Enter your name.",
+        "email": "Check the e-mail.",
+        "password": "The password needs at least {{min}} characters."
+      }
+    },
+    "handle": {
+      "step": "Step 2 of 2",
+      "title": "Choose your @",
+      "description": "This is how your friends will find you on Recorda.",
+      "label": "Your @",
+      "placeholder": "your.username",
+      "short": "Use at least 3 characters",
+      "invalid": "Only lowercase letters, numbers, dot and _",
+      "taken": "@{{username}} is already taken",
+      "available": "@{{username}} is available",
+      "submit": "Create account",
+      "submitWithCard": "Create account and post",
+      "created": "Account created. Welcome to Recorda.",
+      "createdWithCard": "Account created. Your card is on your profile.",
+      "createdCardFailed": "We couldn't post your card right now. This week's trend is still open for you.",
+      "emailTaken": "This e-mail already has an account. Go back and use another one, or sign in with it.",
+      "genericError": "We couldn't create the account right now. Try again.",
+      "networkError": "No connection. Check the internet and try again."
+    },
+    "signInPosted": "Welcome back. Card posted."
+  },
+  "trendExport": {
+    "share": "Share",
+    "save": "Save",
+    "saved": "Card saved to your photos.",
+    "permissionDenied": "Allow access to photos to save the card.",
+    "error": "We couldn't export right now. Check your connection and try again."
   }
 }

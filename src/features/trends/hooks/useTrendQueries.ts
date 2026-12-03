@@ -31,8 +31,9 @@ export function useCurrentTrend(enabled = true) {
   });
 }
 
-export function useTrendDetail(trendId: string) {
+export function useTrendDetail(trendId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryFn: ({ signal }) => trendService.getTrend(trendId, signal),
     queryKey: trendQueryKeys.detail(trendId),
     retry: (count, error) => !isNotFound(error) && count < 2

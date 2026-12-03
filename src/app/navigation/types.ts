@@ -20,6 +20,11 @@ import type { FriendsTab } from "@/features/friends/types";
 
 export type TrendBuildParams = {
   trendId: string;
+  /**
+   * The first trend, made before having an account: the trend comes from the public
+   * "trend of the week" and posting leads to sign-up instead of publishing.
+   */
+  firstTrend?: boolean;
   /** Joining from someone's post: the editor starts with their theme and layout. */
   layout?: "HERO" | "LIST" | "GRID";
   theme?: "COVER" | "PAPER" | "DARK";
@@ -97,6 +102,7 @@ export type AdminTabParamList = {
 export type RootRoutesParamList = {
   Admin: NavigatorScreenParams<AdminTabParamList> | undefined;
   Creation: NavigatorScreenParams<CreationStackParamList> | undefined;
+  FirstTrend: undefined;
   Login: undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   OnboardingArtists: undefined;
@@ -104,13 +110,16 @@ export type RootRoutesParamList = {
   OnboardingMusic: undefined;
   PasswordRecovery: undefined;
   ShareCard: ShareCardParams;
-  SignUp: undefined;
+  SignUpDetails: undefined;
+  SignUpHandle: { email: string; name: string; password: string; suggestion: string };
+  SignUpIntro: undefined;
   Splash: undefined;
   TrendBuild: TrendBuildParams;
   TrendPage: { trendId: string };
   TrendResponse: { responseId: string };
   TrendZoom: { responseId: string };
   WeeklyTrend: undefined;
+  Welcome: undefined;
 };
 
 /**

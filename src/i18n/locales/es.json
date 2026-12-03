@@ -1129,5 +1129,100 @@
     "today": "Tema del día",
     "chipA11y": "Tema del día: {{title}}",
     "toggleHint": "Agrega o quita el tema del día en este Recorda"
+  },
+  "getStarted": {
+    "welcome": {
+      "title": "La música que amas cuenta tu historia.",
+      "subtitle": "Eterniza tu pasión por la música y los momentos inolvidables que crea.",
+      "start": "Empezar",
+      "signIn": "Ya tengo cuenta"
+    },
+    "firstTrend": {
+      "title": "Tu primera trend",
+      "heading": "Tu primera trend es…",
+      "start": "Hacer esta trend",
+      "error": "No pudimos cargar la trend ahora. Revisa la conexión e inténtalo de nuevo.",
+      "unavailableTitle": "Crea tu cuenta",
+      "unavailableBody": "Las trends vuelven pronto. Mientras tanto, crea tu cuenta para guardar tus recordas.",
+      "createAccount": "Crear cuenta"
+    },
+    "kind": {
+      "ALBUM_one": "{{count}} álbum",
+      "ALBUM_other": "{{count}} álbumes",
+      "ARTIST_one": "{{count}} artista",
+      "ARTIST_other": "{{count}} artistas",
+      "TRACK_one": "{{count}} canción",
+      "TRACK_other": "{{count}} canciones",
+      "MIXED_one": "{{count}} favorito",
+      "MIXED_other": "{{count}} favoritos"
+    },
+    "intro": {
+      "header": "Crear cuenta",
+      "titleWithCard": "Tu primera trend está lista. Solo falta publicarla.",
+      "title": "Tu música, tus historias.",
+      "bodyWithCard": "Crea tu cuenta para publicar la tarjeta y seguir donde lo dejaste. Nada de lo que elegiste se pierde.",
+      "body": "Crea tu cuenta para publicar tarjetas, guardar tus recordas y encontrar a quien tiene tu gusto.",
+      "benefits": {
+        "taste": {
+          "title": "Descubre quién tiene tu gusto",
+          "text": "Cuando tus amigos hacen la misma trend, Recorda muestra lo que eligieron en común."
+        },
+        "weekly": {
+          "title": "Trends nuevas cada semana",
+          "text": "Una forma rápida de contar lo que estás escuchando."
+        },
+        "profile": {
+          "title": "Todo guardado en tu perfil",
+          "text": "Tarjetas y recordas quedan juntas, listas para compartir cuando quieras."
+        }
+      },
+      "email": "Continuar con e-mail",
+      "notNow": "Ahora no",
+      "hasAccount": "Ya tengo cuenta",
+      "keptCard": "Tu tarjeta sigue aquí. Puedes compartirla sin cuenta."
+    },
+    "details": {
+      "step": "Paso 1 de 2",
+      "title": "Tus datos",
+      "description": "Usamos el e-mail solo para entrar a la cuenta y recuperar la contraseña.",
+      "name": "Nombre",
+      "email": "E-mail",
+      "password": "Contraseña",
+      "passwordHelp": "Al menos {{min}} caracteres.",
+      "passwordOk": "Contraseña válida",
+      "continue": "Continuar",
+      "errors": {
+        "name": "Escribe tu nombre.",
+        "email": "Revisa el e-mail.",
+        "password": "La contraseña necesita al menos {{min}} caracteres."
+      }
+    },
+    "handle": {
+      "step": "Paso 2 de 2",
+      "title": "Elige tu @",
+      "description": "Así te encontrarán tus amigos en Recorda.",
+      "label": "Tu @",
+      "placeholder": "tu.usuario",
+      "short": "Usa al menos 3 caracteres",
+      "invalid": "Solo minúsculas, números, punto y _",
+      "taken": "@{{username}} ya está en uso",
+      "available": "@{{username}} está disponible",
+      "submit": "Crear cuenta",
+      "submitWithCard": "Crear cuenta y publicar",
+      "created": "Cuenta creada. Te damos la bienvenida a Recorda.",
+      "createdWithCard": "Cuenta creada. Tu tarjeta está en tu perfil.",
+      "createdCardFailed": "No pudimos publicar tu tarjeta ahora. La trend de la semana sigue abierta para ti.",
+      "emailTaken": "Este e-mail ya tiene una cuenta. Vuelve y usa otro, o entra con él.",
+      "genericError": "No pudimos crear la cuenta ahora. Inténtalo de nuevo.",
+      "networkError": "Sin conexión. Revisa internet e inténtalo de nuevo."
+    },
+    "signInPosted": "Bienvenido de nuevo. Tarjeta publicada."
+  },
+  "trendExport": {
+    "share": "Compartir",
+    "save": "Guardar",
+    "saved": "Tarjeta guardada en la galería.",
+    "permissionDenied": "Permite el acceso a las fotos para guardar la tarjeta.",
+    "error": "No pudimos exportar ahora. Revisa la conexión e inténtalo de nuevo."
   }
 }

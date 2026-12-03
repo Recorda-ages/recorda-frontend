@@ -4,8 +4,14 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { PasswordRecoveryScreen } from "@/features/auth/screens/PasswordRecoveryScreen";
 import { SignInScreen } from "@/features/auth/screens/SignInScreen";
-import { SignUpScreen } from "@/features/auth/screens/SignUpScreen";
 import { useFeedAudioActions } from "@/features/feed/state/FeedAudioContext";
+import {
+  FirstTrendScreen,
+  SignUpDetailsScreen,
+  SignUpHandleScreen,
+  SignUpIntroScreen,
+  WelcomeScreen
+} from "@/features/get-started";
 import { OnboardingArtistsRoute } from "@/features/onboarding/screens/OnboardingArtistsRoute";
 import { OnboardingGenresRoute } from "@/features/onboarding/screens/OnboardingGenresRoute";
 import { OnboardingMusicRoute } from "@/features/onboarding/screens/OnboardingMusicRoute";
@@ -111,7 +117,11 @@ export function RootNavigator() {
     >
       <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Splash" component={SplashScreen} />
-        <Stack.Screen name="SignUp" component={SignUpScreen} />
+        <Stack.Screen name="Welcome" component={WelcomeScreen} />
+        <Stack.Screen name="FirstTrend" component={FirstTrendScreen} />
+        <Stack.Screen name="SignUpIntro" component={SignUpIntroScreen} />
+        <Stack.Screen name="SignUpDetails" component={SignUpDetailsScreen} />
+        <Stack.Screen name="SignUpHandle" component={SignUpHandleScreen} />
         <Stack.Screen name="Login" component={SignInScreen} />
         <Stack.Screen name="PasswordRecovery" component={PasswordRecoveryScreen} />
         <Stack.Screen name="OnboardingArtists" component={OnboardingArtistsRoute} />

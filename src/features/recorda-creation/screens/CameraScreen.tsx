@@ -11,7 +11,7 @@ import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, GlassBackground } from "@/components/ui";
+import { AppText, GlassBackground, VIGNETTE_BASE_COLOR } from "@/components/ui";
 import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
 import { useAppForeground } from "@/hooks/useAppForeground";
 import { SCREEN_TOP_BAR_HEIGHT, useMediaFrame } from "@/hooks/useAppLayout";
@@ -942,7 +942,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.16
   },
   screen: {
-    backgroundColor: "#101A17",
+    backgroundColor: VIGNETTE_BASE_COLOR,
     flex: 1
   },
   shutter: {

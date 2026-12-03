@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
-import { Modal } from "react-native";
+import { Modal, StyleSheet } from "react-native";
 
 import { RecordaCard, type RecordaOwnership } from "@/features/feed/components/RecordaCard";
 import { FeedAudioProvider, useFeedAudioActions } from "@/features/feed/state/FeedAudioContext";
@@ -109,6 +109,19 @@ describe("RecordaCard", () => {
 
     expect(screen.queryByText(/Show I-N-C-R-I-V-E-L!/)).toBeNull();
     // No empty two-line block is reserved: the date follows the actions directly.
+    expect(screen.queryByTestId("recorda-caption")).toBeNull();
+  });
+
+  it("gives the caption's two lines to the media when there is no description", () => {
+    const mediaHeight = () =>
+      StyleSheet.flatten(screen.getByTestId("recorda-media-frame").props.style).height as number;
+
+    renderCard(BASE_ITEM);
+    const withCaption = mediaHeight();
+    screen.unmount();
+    renderCard({ ...BASE_ITEM, description: "   " });
+
+    expect(mediaHeight()).toBe(withCaption + 44);
     expect(screen.queryByTestId("recorda-caption")).toBeNull();
   });
 

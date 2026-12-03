@@ -513,7 +513,7 @@ describe("PublishedRecordaScreen", () => {
 
     expect(await screen.findByTestId("own-recorda-view")).toBeTruthy();
     // Full-bleed like the Feed, without the tab bar's solid band.
-    expect(mockSetOptions).toHaveBeenCalledWith({ contentStyle: { backgroundColor: "#101A17" } });
+    expect(mockSetOptions).toHaveBeenCalledWith({ contentStyle: { backgroundColor: "#030504" } });
     expect(screen.getByTestId("feed-post-own-recorda")).toBeTruthy();
     fireEvent.press(screen.getByTestId("feed-share-button-own-recorda"));
 

@@ -58,6 +58,7 @@ export function getPostAuthDestination(user: UserBasicResponse): PostAuthDestina
     return "Admin";
   }
 
+  // Every regular account completes its musical profile before entering the Feed.
   return user.onboarding_completed ? "Main" : "OnboardingArtists";
 }
 

@@ -10,7 +10,7 @@ export type ProfileRead = {
   can_view_content: boolean;
   /** `null` quando o backend não expõe os contadores (perfil privado, segundo a #109). */
   counts: ProfileCounts | null;
-  favorite_song: ProfileFavoriteSong;
+  favorite_song: ProfileFavoriteSong | null;
   is_private: boolean;
   name: string;
   profile_picture_url: string | null;

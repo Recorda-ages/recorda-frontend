@@ -302,6 +302,14 @@ describe("UserProfileScreen", () => {
   });
 
   describe("public profile", () => {
+    it("shows a new account without a favorite song", async () => {
+      await renderProfile(makeProfile({ favorite_song: null }));
+
+      expect(header().getByText("Lucas Almeida")).toBeTruthy();
+      expect(header().queryByTestId("profile-favorite-song")).toBeNull();
+      expect(followButton()).toBeTruthy();
+    });
+
     it("shows identity, music, follow button, counters, tabs and content", async () => {
       await renderProfile(makeProfile());
 
