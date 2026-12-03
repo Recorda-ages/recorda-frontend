@@ -1,0 +1,255 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+
+import { musicService } from "@/features/music/services/musicService";
+import { trendService } from "@/features/trends/api/trendService";
+import { TrendBuildScreen } from "@/features/trends/screens/TrendBuildScreen";
+import type { TrendBuildParams } from "@/app/navigation/types";
+
+import {
+  apiError,
+  buildResponse,
+  buildTrend,
+  notFound,
+  renderWithProviders
+} from "./trendFixtures";
+
+const mockGoBack = jest.fn();
+const mockNavigate = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: TrendBuildParams = { trendId: "trend-1" };
+
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, replace: mockReplace }),
+  useRoute: () => ({ name: "TrendBuild", params: mockParams })
+}));
+
+const ALBUMS = [
+  { artist: "Daft Punk", cover_url: "https://cdn.example.com/a1.jpg", id: 1, title: "Discovery" },
+  { artist: "Air", cover_url: null, id: 2, title: "Moon Safari" },
+  { artist: "Justice", cover_url: "https://cdn.example.com/a3.jpg", id: 3, title: "Cross" },
+  { artist: "Phoenix", cover_url: "https://cdn.example.com/a4.jpg", id: 4, title: "Wolfgang" }
+];
+
+let getTrend: jest.SpyInstance;
+let searchAlbums: jest.SpyInstance;
+let createResponse: jest.SpyInstance;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = { trendId: "trend-1" };
+  getTrend = jest.spyOn(trendService, "getTrend").mockResolvedValue(buildTrend());
+  searchAlbums = jest.spyOn(trendService, "searchAlbums").mockResolvedValue(ALBUMS);
+  createResponse = jest
+    .spyOn(trendService, "createResponse")
+    .mockResolvedValue(buildResponse({ response_id: "new-1" }));
+});
+afterEach(() => jest.restoreAllMocks());
+
+async function search(text: string) {
+  fireEvent.changeText(await screen.findByTestId("trend-build-search"), text);
+  return screen.findByTestId("trend-result-1", {}, { timeout: 2000 });
+}
+
+async function pickThree() {
+  await search("disco");
+  for (const id of ["1", "2", "3"]) fireEvent.press(screen.getByTestId(`trend-result-${id}`));
+}
+
+describe("TrendBuildScreen", () => {
+  it("picks the items in order, then posts with the chosen theme", async () => {
+    renderWithProviders(<TrendBuildScreen />);
+
+    expect(await screen.findByText("3 álbuns que contam")).toBeTruthy();
+    expect(screen.getByText("0 de 3 escolhidos")).toBeTruthy();
+    expect(screen.getByTestId("trend-build-next")).toBeDisabled();
+
+    await pickThree();
+    expect(searchAlbums).toHaveBeenCalledWith("disco", expect.anything());
+    expect(screen.getByText("3 de 3 escolhidos")).toBeTruthy();
+    // Full: the remaining result can't be added.
+    expect(screen.getByTestId("trend-result-4")).toBeDisabled();
+
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    expect(await screen.findByTestId("trend-build-style")).toBeTruthy();
+    // Three items allow only the list, so there is no layout picker.
+    expect(screen.queryByTestId("trend-layout-GRID")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("trend-theme-PAPER"));
+    fireEvent.press(screen.getByTestId("trend-build-post"));
+
+    await waitFor(() =>
+      expect(createResponse).toHaveBeenCalledWith("trend-1", {
+        items: [
+          { deezer_id: "1", item_type: "ALBUM" },
+          { deezer_id: "2", item_type: "ALBUM" },
+          { deezer_id: "3", item_type: "ALBUM" }
+        ],
+        layout: "LIST",
+        theme: "PAPER"
+      })
+    );
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("TrendResponse", { responseId: "new-1" })
+    );
+    expect(await screen.findByText("Seu post da trend foi publicado.")).toBeTruthy();
+  });
+
+  it("unpicks from a result or from its slot", async () => {
+    renderWithProviders(<TrendBuildScreen />);
+    await search("disco");
+
+    fireEvent.press(screen.getByTestId("trend-result-1"));
+    fireEvent.press(screen.getByTestId("trend-result-2"));
+    expect(screen.getByText("2 de 3 escolhidos")).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("trend-result-1"));
+    expect(screen.getByText("1 de 3 escolhidos")).toBeTruthy();
+
+    // The second pick sits in the second slot; tapping it empties the slot.
+    fireEvent.press(screen.getByLabelText("Remover Moon Safari"));
+    expect(screen.getByText("0 de 3 escolhidos")).toBeTruthy();
+    expect(screen.getByLabelText("Posição 1, vazia")).toBeTruthy();
+  });
+
+  it("joining from a post inherits its theme and layout and says whose post it answers", async () => {
+    getTrend.mockResolvedValue(buildTrend({ item_count: 4 }));
+    mockParams = {
+      layout: "GRID",
+      theme: "COVER",
+      trendId: "trend-1",
+      viaResponseId: "resp-9",
+      viaUsername: "maria"
+    };
+    renderWithProviders(<TrendBuildScreen />);
+
+    expect(await screen.findByText("Respondendo à trend que @maria postou")).toBeTruthy();
+    await search("disco");
+    for (const id of ["1", "2", "3", "4"])
+      fireEvent.press(screen.getByTestId(`trend-result-${id}`));
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+
+    expect(screen.getByTestId("trend-theme-COVER")).toBeSelected();
+    expect(screen.getByTestId("trend-layout-GRID")).toBeSelected();
+    expect(
+      within(screen.getByTestId("trend-build-style")).getByTestId("trend-build-via")
+    ).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("trend-layout-LIST"));
+    fireEvent.press(screen.getByTestId("trend-build-post"));
+
+    await waitFor(() =>
+      expect(createResponse).toHaveBeenCalledWith(
+        "trend-1",
+        expect.objectContaining({ layout: "LIST", theme: "COVER", via_response_id: "resp-9" })
+      )
+    );
+  });
+
+  it.each([
+    [422, "Confira suas escolhas e tente de novo."],
+    [502, "O catálogo de músicas está fora do ar. Tente de novo em instantes."],
+    [500, "Não foi possível postar. Tente novamente."]
+  ])("maps a %s on posting to a message and stays on the editor", async (status, message) => {
+    createResponse.mockRejectedValue(apiError(status));
+    renderWithProviders(<TrendBuildScreen />);
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    fireEvent.press(screen.getByTestId("trend-build-post"));
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByTestId("trend-build-style")).toBeTruthy();
+  });
+
+  it("sends a 409 (already answered) to the trend page", async () => {
+    createResponse.mockRejectedValue(apiError(409));
+    renderWithProviders(<TrendBuildScreen />);
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    fireEvent.press(screen.getByTestId("trend-build-post"));
+
+    expect(await screen.findByText("Você já fez a sua nesta trend.")).toBeTruthy();
+    expect(mockReplace).toHaveBeenCalledWith("TrendPage", { trendId: "trend-1" });
+  });
+
+  it("goes back from the style step to the picks, and from the picks out", async () => {
+    renderWithProviders(<TrendBuildScreen />);
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    fireEvent.press(screen.getByLabelText("Voltar"));
+
+    expect(await screen.findByTestId("trend-build-pick")).toBeTruthy();
+    expect(screen.getByText("3 de 3 escolhidos")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Voltar"));
+    expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  it("offers your post when you already made one", async () => {
+    getTrend.mockResolvedValue(buildTrend({ my_response_id: "mine-1" }));
+    renderWithProviders(<TrendBuildScreen />);
+
+    fireEvent.press(await screen.findByText("Ver a minha"));
+    expect(mockReplace).toHaveBeenCalledWith("TrendResponse", { responseId: "mine-1" });
+    expect(screen.queryByTestId("trend-build-search")).toBeNull();
+  });
+
+  it("shows an error with a retry when the trend can't load", async () => {
+    // A 404 is not retried, so the error shows at once.
+    getTrend.mockRejectedValueOnce(notFound());
+    renderWithProviders(<TrendBuildScreen />);
+
+    expect(await screen.findByText("Esta trend não está disponível.")).toBeTruthy();
+    fireEvent.press(screen.getByText("Tentar novamente"));
+    expect(await screen.findByText("3 álbuns que contam")).toBeTruthy();
+  });
+
+  it("says when nothing is found, or when search fails", async () => {
+    searchAlbums.mockResolvedValueOnce([]);
+    renderWithProviders(<TrendBuildScreen />);
+    fireEvent.changeText(await screen.findByTestId("trend-build-search"), "zzz");
+    expect(
+      await screen.findByText("Nada encontrado. Tente outro nome.", {}, { timeout: 2000 })
+    ).toBeTruthy();
+
+    searchAlbums.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.changeText(screen.getByTestId("trend-build-search"), "yyy");
+    expect(
+      await screen.findByText("Não foi possível buscar agora.", {}, { timeout: 2000 })
+    ).toBeTruthy();
+  });
+
+  it("lets a mixed trend switch what it searches", async () => {
+    getTrend.mockResolvedValue(buildTrend({ item_count: 1, item_type: "MIXED" }));
+    const searchArtists = jest
+      .spyOn(musicService, "searchArtists")
+      .mockResolvedValue([{ id: 7, name: "Björk", picture_url: null } as never]);
+    const searchTracks = jest
+      .spyOn(musicService, "searchTracks")
+      .mockResolvedValue([{ artist: "Björk", cover_url: null, id: 8, title: "Jóga" } as never]);
+    renderWithProviders(<TrendBuildScreen />);
+
+    fireEvent.press(await screen.findByTestId("trend-type-ARTIST"));
+    fireEvent.changeText(screen.getByTestId("trend-build-search"), "bjork");
+    expect(await screen.findByText("Björk", {}, { timeout: 2000 })).toBeTruthy();
+    expect(searchArtists).toHaveBeenCalledWith("bjork", expect.anything());
+
+    fireEvent.press(screen.getByTestId("trend-type-TRACK"));
+    expect(await screen.findByText("Jóga", {}, { timeout: 2000 })).toBeTruthy();
+    expect(searchTracks).toHaveBeenCalledWith("bjork", expect.anything());
+
+    fireEvent.press(screen.getByTestId("trend-result-8"));
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    fireEvent.press(screen.getByTestId("trend-build-post"));
+    await waitFor(() =>
+      expect(createResponse).toHaveBeenCalledWith(
+        "trend-1",
+        expect.objectContaining({
+          items: [{ deezer_id: "8", item_type: "TRACK" }],
+          layout: "HERO",
+          theme: "DARK"
+        })
+      )
+    );
+  });
+});

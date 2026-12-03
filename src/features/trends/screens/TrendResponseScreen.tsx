@@ -70,6 +70,7 @@ export function TrendResponseScreen() {
             setBodyHeight(Math.floor(event.nativeEvent.layout.height))
           }
           style={styles.body}
+          testID="trend-response-body"
         >
           {renderBody()}
         </View>
