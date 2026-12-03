@@ -128,6 +128,8 @@ export function RecordaCard({
     setMenuAnchor(null);
   };
 
+  const hasDescription = Boolean(item.description?.trim());
+
   const stop = (event?: { stopPropagation?: () => void }) => event?.stopPropagation?.();
 
   return (
@@ -195,7 +197,18 @@ export function RecordaCard({
           </Pressable>
         </View>
 
-        <View style={[styles.mediaFrame, { borderRadius: frame.radius, height: frame.height }]}>
+        <View
+          style={[
+            styles.mediaFrame,
+            {
+              borderRadius: frame.radius,
+              // Without a caption, the media takes the lines the caption would use, so posts
+              // with and without one fill the page the same way.
+              height: frame.height + (hasDescription ? 0 : CAPTION_TEXT_HEIGHT)
+            }
+          ]}
+          testID="recorda-media-frame"
+        >
           <RecordaCardMedia
             accessibilityLabel={item.description ?? item.song_title}
             focusKey={focusKey ?? item.recorda_id}
@@ -266,7 +279,16 @@ export function RecordaCard({
           ) : null}
         </View>
 
-        <View style={[styles.caption, !firstComment && styles.captionCompact]}>
+        <View
+          style={[
+            styles.caption,
+            !firstComment && styles.captionCompact,
+            !hasDescription && {
+              height:
+                (firstComment ? MEDIA_CAPTION_HEIGHT : CAPTION_COMPACT_HEIGHT) - CAPTION_TEXT_HEIGHT
+            }
+          ]}
+        >
           {isCaptionOpen ? (
             <ScrollView
               showsVerticalScrollIndicator={false}
@@ -281,9 +303,8 @@ export function RecordaCard({
                 {item.description}
               </AppText>
             </ScrollView>
-          ) : item.description ? (
-            // Two lines at most; a tap shows the whole text. Without a caption nothing is
-            // reserved, so the date sits right under the actions.
+          ) : hasDescription ? (
+            // Two lines at most; a tap shows the whole text.
             <AppText
               accessibilityHint={t("feed.caption.expand")}
               ellipsizeMode="tail"
@@ -605,6 +626,11 @@ function FocusedVideo({
   );
 }
 
+/** Two caption lines and their margin: what a post without a caption gives to its media. */
+const CAPTION_TEXT_HEIGHT = 44;
+/** Caption block without a comment preview. */
+const CAPTION_COMPACT_HEIGHT = 76;
+
 const styles = StyleSheet.create({
   action: {
     alignItems: "center",
@@ -659,7 +685,7 @@ const styles = StyleSheet.create({
     paddingTop: 10
   },
   captionCompact: {
-    height: 76
+    height: CAPTION_COMPACT_HEIGHT
   },
   captionOpen: {
     flex: 1
@@ -705,7 +731,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.primary.semiBold,
     fontSize: 14,
     lineHeight: 20,
-    marginBottom: 4,
+    marginBottom: CAPTION_TEXT_HEIGHT - 40,
     minHeight: 40
   },
   mediaFrame: {
