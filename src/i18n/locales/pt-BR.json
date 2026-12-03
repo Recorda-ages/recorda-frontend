@@ -1142,8 +1142,9 @@
       "signIn": "Já tenho conta"
     },
     "firstTrend": {
-      "title": "Sua primeira trend",
-      "heading": "Sua primeira trend é…",
+      "title": "Trend da semana",
+      "heading": "A trend da semana é…",
+      "headingSpinning": "Tocando a trend da semana",
       "start": "Fazer esta trend",
       "error": "Não foi possível carregar a trend agora. Confira a conexão e tente novamente.",
       "unavailableTitle": "Crie sua conta",
