@@ -383,6 +383,7 @@
     },
     "tabs": {
       "recordas": "Recordas",
+      "trends": "Trends",
       "metrics": "Metrics",
       "calendar": "Calendar"
     },
@@ -685,6 +686,9 @@
       "LIKE": "liked your post",
       "COMMENT": "commented on your post",
       "MENTION": "mentioned you in a post",
+      "TREND_RESPONSE": "joined the \"{{trend}}\" trend from your post",
+      "TREND_LIKE": "liked your post in the \"{{trend}}\" trend",
+      "TREND_COMMENT": "commented on your post in the \"{{trend}}\" trend",
       "CONTENT_REMOVED": "Your Recorda \"{{song}}\" was removed by moderation. Reason: {{reason}}"
     },
     "removedSongFallback": "Song not provided",
@@ -1031,5 +1035,99 @@
     "title": "Your recordas",
     "titleOf": "@{{username}}'s recordas",
     "titleOther": "Recordas"
+  },
+  "trends": {
+    "label": "Trend",
+    "back": "Back",
+    "close": "Close",
+    "loading": "Loading trend...",
+    "loadError": "Couldn't load. Try again.",
+    "unavailable": "This trend isn't available.",
+    "responseUnavailable": "This post is no longer available.",
+    "openTrendA11y": "Open the {{title}} trend",
+    "openResponseA11y": "@{{username}}'s post in the {{title}} trend",
+    "zoomHint": "Enlarges the card",
+    "closeZoomHint": "Tap to close",
+    "join": "Tap to make yours",
+    "delete": "Delete trend post",
+    "deleteTitle": "Delete your trend post?",
+    "deleteMessage": "You can make another one while the trend is on.",
+    "deleteError": "Couldn't delete the post. Try again.",
+    "makeMine": "Make mine",
+    "seeMine": "See mine",
+    "peopleMade_one": "{{count}} person made theirs",
+    "peopleMade_other": "{{count}} people made theirs",
+    "followingResponses": "From people you follow",
+    "allResponses": "All posts",
+    "noResponses": "No one has joined yet. Be the first.",
+    "posted": "Your trend post is up.",
+    "kindCount": {
+      "ALBUM_one": "{{count}} album",
+      "ALBUM_other": "{{count}} albums",
+      "ARTIST_one": "{{count}} artist",
+      "ARTIST_other": "{{count}} artists",
+      "TRACK_one": "{{count}} song",
+      "TRACK_other": "{{count}} songs",
+      "MIXED_one": "{{count}} pick",
+      "MIXED_other": "{{count}} picks"
+    },
+    "itemTypes": {
+      "ALBUM": "Albums",
+      "ARTIST": "Artists",
+      "TRACK": "Songs"
+    },
+    "themes": {
+      "DARK": "Dark",
+      "COVER": "Cover",
+      "PAPER": "Paper"
+    },
+    "layouts": {
+      "HERO": "Spotlight",
+      "LIST": "List",
+      "GRID": "Grid"
+    },
+    "build": {
+      "pickTitle": "Your picks",
+      "styleTitle": "Your card",
+      "counter": "{{filled}} of {{count}} picked",
+      "emptySlotA11y": "Position {{position}}, empty",
+      "removeA11y": "Remove {{title}}",
+      "searchPlaceholder": {
+        "ALBUM": "Search albums",
+        "ARTIST": "Search artists",
+        "TRACK": "Search songs"
+      },
+      "noResults": "Nothing found. Try another name.",
+      "next": "Continue",
+      "theme": "Theme",
+      "layout": "Layout",
+      "post": "Post",
+      "replyingTo": "Joining the trend @{{username}} posted"
+    },
+    "errors": {
+      "alreadyAnswered": "You already made yours for this trend.",
+      "musicUnavailable": "The music catalog is down. Try again in a moment.",
+      "invalid": "Check your picks and try again.",
+      "generic": "Couldn't post. Try again.",
+      "search": "Couldn't search right now."
+    },
+    "weekly": {
+      "kicker": "Trend of the week",
+      "endsOn": "until {{date}}",
+      "seeResponses": "See posts",
+      "later": "Not now"
+    },
+    "profile": {
+      "emptyOwnTitle": "Your trends show up here",
+      "emptyOwn": "Every trend you join is kept in this tab.",
+      "emptyTitle": "No trends here yet",
+      "loadError": "Couldn't load the trends.",
+      "loadMore": "See more"
+    }
+  },
+  "themes": {
+    "today": "Today's theme",
+    "chipA11y": "Today's theme: {{title}}",
+    "toggleHint": "Adds or removes today's theme on this Recorda"
   }
 }
