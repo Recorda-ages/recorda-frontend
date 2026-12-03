@@ -51,6 +51,38 @@ jest.mock("@/features/feed/hooks/useGeneralFeed", () => ({
   useGeneralFeed: jest.fn()
 }));
 
+// The Feed reads the timeline (Recordas and trend posts). These tests drive it through the
+// old per-tab mocks, with each Recorda wrapped as a timeline entry.
+type MockTimelineResult = { data?: { pageParams: unknown[]; pages: { items: unknown[] }[] } };
+
+jest.mock("@/features/trends/hooks/useTrendQueries", () => {
+  const wrap = (result: MockTimelineResult | undefined) =>
+    result?.data
+      ? {
+          ...result,
+          data: {
+            ...result.data,
+            pages: result.data.pages.map((page) => ({
+              ...page,
+              items: page.items.map((recorda) => ({ kind: "RECORDA", recorda }))
+            }))
+          }
+        }
+      : result;
+  return {
+    ...jest.requireActual("@/features/trends/hooks/useTrendQueries"),
+    useTimeline: (scope: string, enabled: boolean) => {
+      const general = jest.requireMock("@/features/feed/hooks/useGeneralFeed");
+      const following = jest.requireMock("@/features/feed/hooks/useFollowingFeed");
+      return wrap(
+        scope === "general" ? general.useGeneralFeed(enabled) : following.useFollowingFeed(enabled)
+      );
+    }
+  };
+});
+
+const asEntry = (recorda: FeedItem) => ({ kind: "RECORDA" as const, recorda });
+
 const mockedUseFollowingFeed = jest.mocked(useFollowingFeed);
 const mockedUseGeneralFeed = jest.mocked(useGeneralFeed);
 const mockFetchNextPage = jest.fn();
@@ -563,7 +595,7 @@ describe("FeedScreen", () => {
       const focus = (listId: string, item: FeedItem) =>
         fireEvent(screen.getByTestId(listId), "viewableItemsChanged", {
           changed: [],
-          viewableItems: [{ index: 0, isViewable: true, item, key: item.recorda_id }]
+          viewableItems: [{ index: 0, isViewable: true, item: asEntry(item), key: item.recorda_id }]
         });
 
       const generalList = screen.getByTestId("general-feed-list");
@@ -611,7 +643,9 @@ describe("FeedScreen", () => {
           "viewableItemsChanged",
           {
             changed: [],
-            viewableItems: [{ index: 0, isViewable: true, item: video, key: video.recorda_id }]
+            viewableItems: [
+              { index: 0, isViewable: true, item: asEntry(video), key: video.recorda_id }
+            ]
           }
         );
       const videoIn = (panelId: string) =>
@@ -861,7 +895,7 @@ describe("FeedScreen", () => {
     function viewable(item: FeedItem, index: number) {
       return {
         changed: [],
-        viewableItems: [{ index, isViewable: true, item, key: item.recorda_id }]
+        viewableItems: [{ index, isViewable: true, item: asEntry(item), key: item.recorda_id }]
       };
     }
 
@@ -1110,7 +1144,7 @@ describe("FeedScreen", () => {
       fireEvent(screen.getByTestId("general-feed-list"), "viewableItemsChanged", {
         changed: [],
         viewableItems: [
-          { index: 1, isViewable: true, item: GENERAL_PAGE.items[1], key: "general-2" }
+          { index: 1, isViewable: true, item: asEntry(GENERAL_PAGE.items[1]), key: "general-2" }
         ]
       });
 
