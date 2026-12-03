@@ -40,14 +40,15 @@
       "hidePassword": "Ocultar senha",
       "logo": "recorda.",
       "networkError": "Não foi possível conectar ao servidor. Tente novamente.",
-      "noAccount": "Ainda não tem uma conta?",
+      "noAccount": "Ainda não tem conta?",
       "password": "Senha",
       "showPassword": "Mostrar senha",
-      "signUpAction": "Cadastre-se",
+      "signUpAction": "Criar conta",
       "submit": "Entrar",
       "subtitle": "Entre para reviver momentos que continuam tocando.",
       "title": "Bem-vindo de volta",
       "username": "Usuário",
+      "usernamePlaceholder": "seu.usuario",
       "invalidCredentials": "Usuário ou senha inválidos."
     },
     "signOut": "Sair",
@@ -1137,7 +1138,7 @@
     "welcome": {
       "title": "As músicas que você ama contam a sua história.",
       "subtitle": "Eternize sua paixão pela música e os momentos inesquecíveis que ela cria.",
-      "start": "Começar",
+      "start": "Começar minha história",
       "signIn": "Já tenho conta"
     },
     "firstTrend": {

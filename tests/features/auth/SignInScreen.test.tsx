@@ -19,6 +19,8 @@ import { DRAFT } from "../get-started/getStartedFixtures";
 import { buildResponse } from "../trends/trendFixtures";
 
 const mockNavigation = {
+  getState: jest.fn(() => ({ routes: [{ name: "Welcome" }, { name: "Login" }] })),
+  goBack: jest.fn(),
   navigate: jest.fn(),
   replace: jest.fn(),
   reset: jest.fn()
@@ -287,6 +289,29 @@ describe("SignInScreen", () => {
 
     fireEvent.press(screen.getByTestId("sign-up-link"));
     expect(navigation.navigate).toHaveBeenCalledWith("Welcome");
+  });
+
+  it("goes back to Create account, keeping the card, when it came from there", () => {
+    const navigation = renderSignInScreen();
+    navigation.getState.mockReturnValueOnce({
+      routes: [{ name: "TrendBuild" }, { name: "SignUpIntro" }, { name: "Login" }]
+    });
+
+    fireEvent.press(screen.getByTestId("sign-up-link"));
+
+    expect(navigation.goBack).toHaveBeenCalled();
+    expect(navigation.navigate).not.toHaveBeenCalledWith("Welcome");
+  });
+
+  it("shows the welcome copy, no back button, and drops a typed @ from the username", () => {
+    renderSignInScreen();
+
+    expect(
+      screen.getByText("Eternize sua paixão pela música e os momentos inesquecíveis que ela cria.")
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Voltar")).toBeNull();
+    fireEvent.changeText(screen.getByTestId("input-username"), "@Eduardo");
+    expect(screen.getByTestId("input-username").props.value).toBe("eduardo");
   });
 
   it("posts a card made before signing in, and says when it couldn't", async () => {

@@ -1,7 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useQuery } from "@tanstack/react-query";
-import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -11,9 +9,8 @@ import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText } from "@/components/ui";
 import { fontFamily } from "@/theme";
 
-import { getStartedService } from "../api/getStartedService";
-import { AlbumWall } from "../components/AlbumWall";
 import { GetStartedButton } from "../components/GetStartedButton";
+import { WELCOME_BACKGROUND, WelcomeBackdrop } from "../components/WelcomeBackdrop";
 
 /** The wordmark; a brand name, not copy to translate. */
 const WORDMARK = "recorda.";
@@ -26,23 +23,11 @@ const WORDMARK = "recorda.";
 export function WelcomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
-  const covers = useQuery({
-    queryFn: ({ signal }) => getStartedService.getWelcomeCovers(signal),
-    queryKey: ["get-started", "covers"],
-    retry: false,
-    staleTime: Infinity
-  });
 
   return (
     <View style={styles.screen} testID="welcome-screen">
       <StatusBar style="light" />
-      <AlbumWall covers={covers.data ?? []} />
-      <LinearGradient
-        colors={["rgba(12,12,12,0.15)", "rgba(12,12,12,0.6)", "#0C0C0C"]}
-        locations={[0, 0.38, 0.62]}
-        pointerEvents="none"
-        style={StyleSheet.absoluteFill}
-      />
+      <WelcomeBackdrop />
       <SafeAreaView edges={["bottom"]} style={styles.safe}>
         <View style={styles.content}>
           <AppText style={styles.wordmark}>{WORDMARK}</AppText>
@@ -78,7 +63,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end"
   },
   screen: {
-    backgroundColor: "#0C0C0C",
+    backgroundColor: WELCOME_BACKGROUND,
     flex: 1,
     overflow: "hidden"
   },

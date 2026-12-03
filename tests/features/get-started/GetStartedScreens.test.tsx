@@ -149,6 +149,15 @@ describe("SignUpIntroScreen", () => {
     fireEvent.press(screen.getByTestId("sign-up-intro-not-now"));
     expect(mockGoBack).toHaveBeenCalled();
   });
+
+  it("has a floating back button instead of a header bar", () => {
+    renderWithProviders(<SignUpIntroScreen />);
+
+    expect(screen.queryByText("Criar conta", { exact: true })).toBeNull();
+    mockGoBack.mockClear();
+    fireEvent.press(screen.getByTestId("sign-up-intro-screen-back"));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("SignUpDetailsScreen", () => {
