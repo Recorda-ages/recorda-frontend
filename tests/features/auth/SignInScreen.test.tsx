@@ -151,7 +151,7 @@ describe("SignInScreen", () => {
     });
   });
 
-  it("logs in a common account without the old onboarding straight into the app", async () => {
+  it("sends an account with incomplete musical preferences to onboarding", async () => {
     jest.spyOn(signInApi, "signInUser").mockResolvedValueOnce({
       access_token: "jwt_common",
       token_type: "bearer",
@@ -178,7 +178,7 @@ describe("SignInScreen", () => {
     await waitFor(() => {
       expect(navigation.reset).toHaveBeenCalledWith({
         index: 0,
-        routes: [{ name: "Main" }]
+        routes: [{ name: "OnboardingArtists" }]
       });
     });
   });

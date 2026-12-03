@@ -217,7 +217,7 @@ describe("SignUpHandleScreen", () => {
     expect(screen.getByTestId("sign-up-handle-submit")).toBeDisabled();
   });
 
-  it("creates the account, posts the waiting card and opens the app", async () => {
+  it("creates the account, posts the waiting card and opens music onboarding", async () => {
     firstTrendDraft.set(DRAFT);
     jest.spyOn(getStartedService, "checkUsername").mockResolvedValue(null);
     const register = jest.spyOn(registerApi, "registerUser").mockResolvedValue(SESSION);
@@ -227,7 +227,10 @@ describe("SignUpHandleScreen", () => {
     fireEvent.press(screen.getByText("Criar conta e postar"));
 
     await waitFor(() =>
-      expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Main" }] })
+      expect(mockReset).toHaveBeenCalledWith({
+        index: 0,
+        routes: [{ name: "OnboardingArtists" }]
+      })
     );
     expect(register).toHaveBeenCalledWith({
       email: "maria@exemplo.com",

@@ -105,7 +105,7 @@ describe("SplashScreen", () => {
     expect(queryClient.getQueryData(AUTH_TOKEN_QUERY_KEY)).toBe("valid-token");
   });
 
-  it("no longer sends accounts without the old onboarding to it: they open the app", async () => {
+  it("resumes musical onboarding for an account that has not completed it", async () => {
     mockGetItem.mockResolvedValueOnce("valid-token");
     const user = {
       role: "USER",
@@ -119,7 +119,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Main");
+        expect(mockReplace).toHaveBeenCalledWith("OnboardingArtists");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );

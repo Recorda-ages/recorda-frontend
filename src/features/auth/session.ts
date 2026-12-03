@@ -13,7 +13,7 @@ export const ROLE_KEY = "role";
 export const LEGACY_ACCOUNT_TYPE_KEY = "account_type";
 export const ADMIN_ROLE = "ADMIN";
 
-export type PostAuthDestination = "Admin" | "Main";
+export type PostAuthDestination = "Admin" | "Main" | "OnboardingArtists";
 
 // The current user is only ever written with setQueryData and usually has no observer,
 // so the default 5-minute garbage collection would drop it in the middle of a session.
@@ -58,9 +58,8 @@ export function getPostAuthDestination(user: UserBasicResponse): PostAuthDestina
     return "Admin";
   }
 
-  // The old onboarding (3 artists, 3 genres, a song) is no longer required: new accounts
-  // start with their first trend, and music preferences are edited from the profile.
-  return "Main";
+  // Every regular account completes its musical profile before entering the Feed.
+  return user.onboarding_completed ? "Main" : "OnboardingArtists";
 }
 
 export function markOnboardingCompleted() {

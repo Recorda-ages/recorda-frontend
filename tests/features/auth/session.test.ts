@@ -161,7 +161,7 @@ describe("auth session", () => {
   it.each([
     [buildUser({ role: "ADMIN" }), "Admin"],
     [buildUser({ onboarding_completed: true }), "Main"],
-    [buildUser({ onboarding_completed: false }), "Main"]
+    [buildUser({ onboarding_completed: false }), "OnboardingArtists"]
   ])("routes %o to %s", (user, destination) => {
     expect(getPostAuthDestination(user)).toBe(destination);
   });
