@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { AnimatedHeart } from "./AnimatedHeart";
 import { AppText } from "./Text";
-import { colors } from "@/theme";
+import { colors, fontFamily } from "@/theme";
 
 type LikeButtonProps = {
   accessibilityLabel: string;
@@ -18,6 +18,8 @@ type LikeButtonProps = {
 };
 
 const FEED_IDLE_COLOR = "#C1D7CB";
+/** The Feed's like and comment icons share this size. */
+export const FEED_ICON_SIZE = 30;
 
 export function LikeButton({
   accessibilityLabel,
@@ -90,7 +92,7 @@ export function LikeButton({
         <AnimatedHeart
           color={isFeed && !liked ? FEED_IDLE_COLOR : colors.primary[500]}
           liked={liked}
-          size={26}
+          size={isFeed ? FEED_ICON_SIZE : 26}
         />
       </Pressable>
       {showCount ? (
@@ -115,6 +117,7 @@ const styles = StyleSheet.create({
   },
   feedCount: {
     color: FEED_IDLE_COLOR,
-    fontSize: 14
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 16
   }
 });

@@ -16,6 +16,7 @@ import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText, LikeButton } from "@/components/ui";
+import { FEED_ICON_SIZE } from "@/components/ui/LikeButton";
 import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
 import {
   MEDIA_ACTIONS_HEIGHT,
@@ -28,6 +29,7 @@ import { resolveApiAssetUrl, useAuthImageSource, type AuthImageSource } from "@/
 import { ThemeChip } from "@/features/daily-theme";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
+import { FittedCaption } from "./FittedCaption";
 import { RecordaSoundControl } from "./RecordaSoundControl";
 import { VideoLoadingSpinner } from "./VideoLoadingSpinner";
 import { recordaCommentsQueryKey } from "../queryKeys";
@@ -60,7 +62,7 @@ type MenuAnchor = { bottom: number; right: number; top: number };
 
 const MORE_ICON_SIZE = 18;
 const MENU_ICON_SIZE = 20;
-const ACTION_ICON_SIZE = 26;
+const ACTION_ICON_SIZE = FEED_ICON_SIZE;
 const COMMENTS_STALE_TIME_MS = 30_000;
 const AUTHOR_COLOR = "#C2D4CB";
 const ACTION_COLOR = "#C1D7CB";
@@ -282,7 +284,8 @@ export function RecordaCard({
         <View
           style={[
             styles.caption,
-            !firstComment && styles.captionCompact,
+            // A caption keeps the whole space under the media and fills it (see FittedCaption).
+            !firstComment && !hasDescription && styles.captionCompact,
             !hasDescription && {
               height:
                 (firstComment ? MEDIA_CAPTION_HEIGHT : CAPTION_COMPACT_HEIGHT) - CAPTION_TEXT_HEIGHT
@@ -304,17 +307,16 @@ export function RecordaCard({
               </AppText>
             </ScrollView>
           ) : hasDescription ? (
-            // Two lines at most; a tap shows the whole text.
-            <AppText
-              accessibilityHint={t("feed.caption.expand")}
-              ellipsizeMode="tail"
-              numberOfLines={2}
-              onPress={() => setIsCaptionOpen(true)}
+            // Every line that fits above the comment and the date; "… mais" when it doesn't.
+            <FittedCaption
+              // Until the comments load, room is kept for one: the caption may then grow,
+              // never shrink under the reader's eyes.
+              maxLines={captionLines(!(comments.isSuccess && !firstComment))}
+              onExpand={() => setIsCaptionOpen(true)}
               style={styles.description}
               testID="recorda-caption"
-            >
-              {item.description}
-            </AppText>
+              text={item.description ?? ""}
+            />
           ) : null}
 
           {isCaptionOpen || !firstComment ? null : (
@@ -626,8 +628,26 @@ function FocusedVideo({
   );
 }
 
+const CAPTION_PADDING_TOP = 10;
+const CAPTION_LINE_HEIGHT = 20;
+/** The date line under the caption, with its margin. */
+const CAPTION_DATE_HEIGHT = 18;
+const COMMENT_PREVIEW_HEIGHT = 36;
+
+/** Caption lines that fit under the media, above the comment preview (if any) and the date. */
+export function captionLines(hasComment: boolean) {
+  const free =
+    MEDIA_CAPTION_HEIGHT -
+    CAPTION_PADDING_TOP -
+    CAPTION_DATE_HEIGHT -
+    DESCRIPTION_MARGIN -
+    (hasComment ? COMMENT_PREVIEW_HEIGHT : 0);
+  return Math.max(2, Math.floor(free / CAPTION_LINE_HEIGHT));
+}
+
 /** Two caption lines and their margin: what a post without a caption gives to its media. */
 const CAPTION_TEXT_HEIGHT = 44;
+const DESCRIPTION_MARGIN = CAPTION_TEXT_HEIGHT - 40;
 /** Caption block without a comment preview. */
 const CAPTION_COMPACT_HEIGHT = 76;
 
@@ -642,12 +662,13 @@ const styles = StyleSheet.create({
   },
   actionCount: {
     color: ACTION_COLOR,
-    fontSize: 14
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 16
   },
   actions: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 12,
+    gap: 18,
     height: MEDIA_ACTIONS_HEIGHT
   },
   authorRow: {
@@ -682,7 +703,7 @@ const styles = StyleSheet.create({
   caption: {
     height: MEDIA_CAPTION_HEIGHT,
     paddingHorizontal: 5,
-    paddingTop: 10
+    paddingTop: CAPTION_PADDING_TOP
   },
   captionCompact: {
     height: CAPTION_COMPACT_HEIGHT
@@ -705,7 +726,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 5,
-    minHeight: 36
+    minHeight: COMMENT_PREVIEW_HEIGHT
   },
   commentText: {
     color: "#9EB6A8",
@@ -731,7 +752,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.primary.semiBold,
     fontSize: 14,
     lineHeight: 20,
-    marginBottom: CAPTION_TEXT_HEIGHT - 40,
+    marginBottom: DESCRIPTION_MARGIN,
     minHeight: 40
   },
   mediaFrame: {
