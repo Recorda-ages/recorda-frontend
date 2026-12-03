@@ -574,7 +574,9 @@
     "tabBar": {
       "camera": "Criar Recorda",
       "feed": "Feed",
-      "profile": "Perfil"
+      "profile": "Perfil",
+      "trends": "Trends",
+      "search": "Pesquisar"
     },
     "notificationsUnread": "Notificações, {{count}} não lidas",
     "videoLoading": "Carregando vídeo",
@@ -1127,6 +1129,21 @@
       "emptyTitle": "Nenhuma trend por aqui ainda",
       "loadError": "Não foi possível carregar as trends.",
       "loadMore": "Ver mais"
+    },
+    "tab": {
+      "title": "Trends",
+      "subtitle": "Seu gosto. Mil jeitos de contar.",
+      "makeMine": "Fazer minha versão",
+      "seeMine": "Ver minha versão",
+      "followingMade_one": "{{count}} pessoa que você segue fez a sua. Ver a trend",
+      "followingMade_other": "{{count}} pessoas que você segue fizeram a sua. Ver a trend",
+      "creatingTitle": "Olha o que estão criando",
+      "creatingSubtitle": "Colagens com a assinatura de cada um.",
+      "seeAllHint": "Abre todas as versões da trend",
+      "noResponses": "Ninguém postou a sua ainda. Faça a primeira versão.",
+      "loadError": "Não foi possível carregar as trends.",
+      "offTitle": "As trends voltam em breve",
+      "offBody": "Enquanto isso, conte sua história no Feed."
     }
   },
   "themes": {

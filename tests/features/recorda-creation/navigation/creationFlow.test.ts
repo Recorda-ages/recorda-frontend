@@ -17,16 +17,14 @@ describe("isInCreationFlow", () => {
 });
 
 describe("creationFlowAnimation", () => {
-  // The tab bar's order: Home, create (the camera), Profile.
-  const rootOn = (tab: "FeedTab" | "ProfileTab") => ({
+  // The tab bar's order: Home, Trends, create (the camera), Search, Profile.
+  const TABS = ["FeedTab", "TrendsTab", "CameraTab", "SearchTab", "ProfileTab"];
+  const rootOn = (tab: string) => ({
     index: 0,
     routes: [
       {
         name: "Main",
-        state: {
-          index: tab === "FeedTab" ? 0 : 2,
-          routes: [{ name: "FeedTab" }, { name: "CameraTab" }, { name: "ProfileTab" }]
-        }
+        state: { index: TABS.indexOf(tab), routes: TABS.map((name) => ({ name })) }
       }
     ]
   });
@@ -37,6 +35,11 @@ describe("creationFlowAnimation", () => {
 
   it("comes in from the left when opened from the Profile, on the camera's right", () => {
     expect(creationFlowAnimation(rootOn("ProfileTab"))).toBe("slide_from_left");
+  });
+
+  it("follows the bar's order for Trends (left of the camera) and Search (right of it)", () => {
+    expect(creationFlowAnimation(rootOn("TrendsTab"))).toBe("simple_push");
+    expect(creationFlowAnimation(rootOn("SearchTab"))).toBe("slide_from_left");
   });
 
   it("defaults to the Feed's side when the tabs aren't known yet", () => {

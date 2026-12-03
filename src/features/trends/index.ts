@@ -5,6 +5,7 @@ export { useTimeline, useUserTrendResponses } from "./hooks/useTrendQueries";
 export { markWeeklyTrendSeen, useWeeklyTrendGate } from "./hooks/useWeeklyTrendGate";
 export { TrendBuildScreen } from "./screens/TrendBuildScreen";
 export { TrendPageScreen } from "./screens/TrendPageScreen";
+export { TrendsScreen } from "./screens/TrendsScreen";
 export { TrendResponseScreen } from "./screens/TrendResponseScreen";
 export { TrendZoomScreen } from "./screens/TrendZoomScreen";
 export { WeeklyTrendScreen } from "./screens/WeeklyTrendScreen";
