@@ -365,6 +365,9 @@
     "favoriteSongA11y": "Canción favorita: {{title}}, de {{artist}}",
     "favoriteArtistA11y": "Artista favorito: {{name}}",
     "favoriteGenreA11y": "Género favorito: {{name}}",
+    "favoriteSongLabel": "Canción favorita",
+    "playFavoriteSong": "Escuchar canción favorita",
+    "pauseFavoriteSong": "Pausar canción favorita",
     "counts": {
       "recordas_one": "Recorda",
       "recordas_other": "Recordas",
@@ -594,7 +597,8 @@
     },
     "caption": {
       "expand": "Toca para leer la descripción completa",
-      "collapse": "Toca para contraer la descripción"
+      "collapse": "Toca para contraer la descripción",
+      "more": "más"
     }
   },
   "recordaView": {

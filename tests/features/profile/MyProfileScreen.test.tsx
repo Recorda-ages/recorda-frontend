@@ -273,8 +273,7 @@ describe("MyProfileScreen", () => {
   it("shows the own profile: identity, counters and favorite song, without a follow button", async () => {
     await renderLoaded();
 
-    expect(screen.getByText("Perfil")).toBeTruthy();
-    expect(screen.getByText("Natalia Yuk")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Natalia Yuk" })).toBeTruthy();
     expect(screen.getByText("@natalia")).toBeTruthy();
     expect(screen.getByLabelText("6 Recordas")).toBeTruthy();
     expect(screen.getByLabelText("15 Seguidores")).toBeTruthy();
@@ -282,6 +281,44 @@ describe("MyProfileScreen", () => {
     expect(screen.getByText("Starlight · Muse")).toBeTruthy();
     expect(screen.queryByText("Seguir")).toBeNull();
     expect(mockGetMyProfile).toHaveBeenCalled();
+  });
+
+  it("builds the cover from the favorite song and the music pictures (variation 01)", async () => {
+    mockGetMusicPreferences.mockResolvedValue({
+      ...PREFERENCES,
+      artists: [{ id: 412, name: "Imagine Dragons", pictureUrl: "https://cdn/artist-412.jpg" }]
+    });
+    await renderLoaded();
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("profile-cover-image-1", { includeHiddenElements: true })
+      ).toBeTruthy()
+    );
+    expect(
+      screen.getByTestId("profile-cover-image-0", { includeHiddenElements: true })
+    ).toBeTruthy();
+    expect(screen.queryByTestId("profile-cover-empty", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("shows the favorite song as a mini player and the streak in the chips row", async () => {
+    await renderLoaded();
+
+    const player = screen.getByTestId("profile-favorite-song");
+    expect(within(player).getByText("Música favorita")).toBeTruthy();
+    // No preview URL in the fixture: nothing to play, so no play button.
+    expect(screen.queryByTestId("profile-favorite-song-toggle")).toBeNull();
+    expect(
+      within(screen.getByTestId("profile-chips")).getByTestId("profile-streak-active")
+    ).toBeTruthy();
+  });
+
+  it("keeps the retrospective and settings buttons over the cover", async () => {
+    await renderLoaded();
+
+    expect(
+      within(screen.getByTestId("profile-top-bar")).getByLabelText("Configurações")
+    ).toBeTruthy();
   });
 
   it("shows a new account's profile without a favorite song", async () => {
