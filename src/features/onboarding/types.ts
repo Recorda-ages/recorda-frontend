@@ -16,7 +16,7 @@ export type MusicSelection = {
 export type MusicPreferences = {
   genres: MusicSelection[];
   artists: MusicSelection[];
-  track: MusicTrack;
+  track: MusicTrack | null;
 };
 
 export type MusicItemResponse = {
@@ -34,6 +34,6 @@ export type MusicPreferencesResponse = {
     artist_name: string;
     cover_url: string;
     preview_url: string | null;
-  };
+  } | null;
   onboarding_completed: boolean;
 };

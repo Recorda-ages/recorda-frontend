@@ -2,7 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type NativeScrollEvent,
@@ -35,7 +35,7 @@ import { ProfileTabs, type ProfileTab } from "../components/ProfileTabs";
 import { canLoadMore, RecordaGrid } from "../components/RecordaGrid";
 import { RemoveAvatarDialog } from "../components/RemoveAvatarDialog";
 import { StreakBadge, StreakHint } from "../components/StreakBadge";
-import { isIncompleteProfileError, useMyProfile } from "../hooks/useMyProfile";
+import { useMyProfile } from "../hooks/useMyProfile";
 import { useRemoveAvatarMutation } from "../hooks/useRemoveAvatarMutation";
 import { useUploadAvatarMutation } from "../hooks/useUploadAvatarMutation";
 import { useProfileRecordas } from "../hooks/useProfileRecordas";
@@ -51,7 +51,7 @@ const LOAD_MORE_THRESHOLD = 400;
 /**
  * The signed-in user's profile (#253): header, tabs and the Recordas grid in a single
  * ScrollView. Profile, grid and music preferences load independently; only the profile
- * blocks the screen. A 409 (incomplete onboarding) sends the user to onboarding once.
+ * blocks the screen.
  */
 export function MyProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -59,13 +59,12 @@ export function MyProfileScreen() {
   const insets = useSafeAreaInsets();
   const myUserId = useCurrentUser()?.user_id;
   const profile = useMyProfile();
-  const isIncomplete = isIncompleteProfileError(profile.error);
-  const recordas = useProfileRecordas(myUserId, !isIncomplete);
+  const recordas = useProfileRecordas(myUserId);
   const retrospectivePeriods = useRetrospectivePeriods();
   const hasRetrospective = (retrospectivePeriods.data?.periods.length ?? 0) > 0;
   // Same query and cache as the music preferences editor; failures only hide the chips.
   const preferences = useQuery({
-    enabled: Boolean(myUserId) && !isIncomplete,
+    enabled: Boolean(myUserId),
     queryFn: ({ signal }) => getMusicPreferences(signal),
     queryKey: MUSIC_PREFERENCES_QUERY_KEY
   });
@@ -74,18 +73,10 @@ export function MyProfileScreen() {
   const [isAvatarMenuVisible, setIsAvatarMenuVisible] = useState(false);
   const [isRemoveDialogVisible, setIsRemoveDialogVisible] = useState(false);
   const [isRetrospectiveOpen, setIsRetrospectiveOpen] = useState(false);
-  const redirected = useRef(false);
   const blurCount = useBlurCount(navigation);
 
   const uploadAvatar = useUploadAvatarMutation(myUserId ?? "");
   const removeAvatar = useRemoveAvatarMutation(myUserId ?? "");
-
-  useEffect(() => {
-    if (isIncomplete && !redirected.current) {
-      redirected.current = true;
-      navigation.reset({ index: 0, routes: [{ name: "OnboardingArtists" }] });
-    }
-  }, [isIncomplete, navigation]);
 
   const refresh = async () => {
     setIsPullRefreshing(true);
@@ -230,7 +221,7 @@ export function MyProfileScreen() {
               />
             </View>
           </ScrollView>
-        ) : profile.isError && !isIncomplete ? (
+        ) : profile.isError ? (
           <View style={styles.feedback}>
             <ErrorState message={t("profile.loadError")} />
             <Button
@@ -252,6 +243,7 @@ export function MyProfileScreen() {
 }
 
 function toHeaderSong(song: ProfileRead["favorite_song"]) {
+  if (!song) return null;
   return {
     artistName: song.artist_name,
     coverUrl: song.cover_url,

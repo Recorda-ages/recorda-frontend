@@ -270,12 +270,16 @@ function ProfileContent({
         // First item only, as on the own profile.
         favoriteArtists={tastes?.artists.slice(0, 1)}
         favoriteGenres={tastes?.genres.slice(0, 1)}
-        favoriteSong={{
-          artistName: song.artist_name,
-          coverUrl: song.cover_url,
-          previewUrl: song.preview_url,
-          title: song.title
-        }}
+        favoriteSong={
+          song
+            ? {
+                artistName: song.artist_name,
+                coverUrl: song.cover_url,
+                previewUrl: song.preview_url,
+                title: song.title
+              }
+            : null
+        }
         name={profile.name}
         songStopToken={blurCount}
         streakSlot={<StreakBadge profile={profile} />}

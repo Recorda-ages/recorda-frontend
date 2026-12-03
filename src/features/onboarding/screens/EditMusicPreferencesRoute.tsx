@@ -41,7 +41,7 @@ function hasPreferencesChanged(draft: MusicPreferences, original: MusicPreferenc
   return (
     !sameSelections(draft.artists, original.artists) ||
     !sameSelections(draft.genres, original.genres) ||
-    draft.track.id !== original.track.id
+    draft.track?.id !== original.track?.id
   );
 }
 
