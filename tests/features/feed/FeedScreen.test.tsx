@@ -14,6 +14,7 @@ import { i18n } from "@/i18n";
 import { authApiClient } from "@/services/api";
 
 import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
+import { buildResponse as buildTrendResponse } from "../trends/trendFixtures";
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
@@ -64,7 +65,10 @@ jest.mock("@/features/trends/hooks/useTrendQueries", () => {
             ...result.data,
             pages: result.data.pages.map((page) => ({
               ...page,
-              items: page.items.map((recorda) => ({ kind: "RECORDA", recorda }))
+              // Entries already shaped as timeline entries (trend posts) pass through.
+              items: page.items.map((item) =>
+                (item as { kind?: string }).kind ? item : { kind: "RECORDA", recorda: item }
+              )
             }))
           }
         }
@@ -1012,6 +1016,38 @@ describe("FeedScreen", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    it("shows a trend post in the timeline and silences the song when it takes focus", () => {
+      const trendEntry = {
+        kind: "TREND_RESPONSE" as const,
+        trend_response: buildTrendResponse()
+      };
+      mockGeneral(
+        successResult(
+          { items: [withPreview[0], trendEntry] as unknown as FeedItem[], next_cursor: null },
+          false,
+          generalHandlers
+        )
+      );
+      renderScreen();
+      const list = screen.getByTestId("general-feed-list");
+
+      expect(screen.getByTestId("trend-post-resp-1")).toBeTruthy();
+      fireEvent(list, "viewableItemsChanged", viewable(withPreview[0], 0));
+      expect(mockAudioPlayer.play).toHaveBeenCalled();
+
+      fireEvent(list, "viewableItemsChanged", {
+        changed: [],
+        viewableItems: [{ index: 1, isViewable: true, item: trendEntry, key: "trend:resp-1" }]
+      });
+      expect(mockAudioPlayer.pause).toHaveBeenCalled();
+
+      fireEvent.press(screen.getByTestId("trend-post-join"));
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "TrendBuild",
+        expect.objectContaining({ trendId: "trend-1", viaResponseId: "resp-1" })
+      );
     });
 
     it("stays silent when the focused card has no preview", () => {

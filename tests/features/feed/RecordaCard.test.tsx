@@ -480,3 +480,16 @@ describe("RecordaCard", () => {
     });
   });
 });
+
+describe("RecordaCard daily theme", () => {
+  it("labels a Recorda that answered the daily theme", () => {
+    renderCard({ ...BASE_ITEM, theme: { theme_id: "th-1", title: "Música de viagem" } });
+    expect(screen.getByTestId(`recorda-theme-${BASE_ITEM.recorda_id}`)).toBeTruthy();
+    expect(screen.getByLabelText("Tema do dia: Música de viagem")).toBeTruthy();
+  });
+
+  it("shows no label without a theme", () => {
+    renderCard({ ...BASE_ITEM, theme: null });
+    expect(screen.queryByTestId(`recorda-theme-${BASE_ITEM.recorda_id}`)).toBeNull();
+  });
+});

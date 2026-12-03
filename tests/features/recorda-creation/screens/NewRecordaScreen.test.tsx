@@ -3,12 +3,14 @@ import { useEffect } from "react";
 import { Alert } from "react-native";
 
 import { AppProviders } from "@/app/providers/AppProviders";
+import { dailyThemeService } from "@/features/daily-theme";
 import { useFollowing } from "@/features/friends/hooks/useFollowing";
 import { useRecordaDraft } from "@/features/recorda-creation/context/RecordaDraftContext";
 import { NewRecordaScreen } from "@/features/recorda-creation/screens/NewRecordaScreen";
 import type { RecordaDraft } from "@/features/recorda-creation/types";
 import { usePublishRecorda } from "@/features/recorda-publish";
 import { saveCardToGallery } from "@/features/share/services/cardExport";
+import { ApiError } from "@/services/api";
 
 import { mockRecordaDraft } from "../../../mocks/recordaDraft";
 
@@ -187,4 +189,54 @@ it("keeps everything on screen and retries when publishing fails", async () => {
   fireEvent.press(screen.getByRole("button", { name: "Tentar novamente" }));
 
   await waitFor(() => expect(mockRetry).toHaveBeenCalled());
+});
+
+describe("today's theme", () => {
+  const TODAY = { day: "2026-12-02", theme_id: "theme-1", title: "Música de viagem" };
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("comes checked and goes out with the Recorda", async () => {
+    jest.spyOn(dailyThemeService, "getToday").mockResolvedValue(TODAY);
+    await renderScreen();
+
+    const chip = await screen.findByTestId("new-recorda-theme-chip");
+    expect(chip).toBeChecked();
+    fireEvent.press(screen.getByTestId("new-recorda-publish"));
+
+    await waitFor(() =>
+      expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({ themeId: "theme-1" }))
+    );
+  });
+
+  it("can be unchecked, and the Recorda then goes out without it", async () => {
+    jest.spyOn(dailyThemeService, "getToday").mockResolvedValue(TODAY);
+    await renderScreen();
+
+    fireEvent.press(await screen.findByTestId("new-recorda-theme-chip"));
+    expect(screen.getByTestId("new-recorda-theme-chip")).not.toBeChecked();
+    fireEvent.press(screen.getByTestId("new-recorda-publish"));
+
+    await waitFor(() => expect(mockPublish).toHaveBeenCalled());
+    expect(mockPublish.mock.calls[0][0]).not.toHaveProperty("themeId");
+  });
+
+  it("is a plain label while publishing", async () => {
+    jest.spyOn(dailyThemeService, "getToday").mockResolvedValue(TODAY);
+    publishWith("uploading");
+    await renderScreen();
+
+    await screen.findByText("· Música de viagem");
+    expect(screen.queryByRole("checkbox", { name: "Tema do dia: Música de viagem" })).toBeNull();
+  });
+
+  it("is left out when there is no theme today (404)", async () => {
+    jest
+      .spyOn(dailyThemeService, "getToday")
+      .mockRejectedValue(new ApiError("NOT_FOUND", "Not found", 404, null));
+    await renderScreen();
+    await act(async () => undefined);
+
+    expect(screen.queryByTestId("new-recorda-theme-chip")).toBeNull();
+  });
 });
