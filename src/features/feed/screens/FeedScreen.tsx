@@ -535,7 +535,7 @@ export function FeedScreen() {
   return (
     <View style={styles.screen} testID="feed-screen">
       <StatusBar style="light" />
-      <GlassBackground variant="vignette" />
+      <GlassBackground />
       <SafeAreaView edges={["top"]} style={styles.content}>
         <FeedHeader
           onNotificationsPress={() => navigation.navigate("Notifications")}

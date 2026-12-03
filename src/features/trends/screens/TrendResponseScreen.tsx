@@ -7,7 +7,7 @@ import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { Button, ErrorState, Loading, ScreenHeader } from "@/components/ui";
+import { GlassBackground, Button, ErrorState, Loading, ScreenHeader } from "@/components/ui";
 import { ApiError } from "@/services/api";
 import { spacing } from "@/theme";
 
@@ -58,6 +58,7 @@ export function TrendResponseScreen() {
 
   return (
     <View style={styles.screen} testID="trend-response-screen">
+      <GlassBackground />
       <StatusBar style="light" />
       <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
         <ScreenHeader

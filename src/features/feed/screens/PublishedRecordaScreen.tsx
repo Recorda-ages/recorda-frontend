@@ -11,6 +11,7 @@ import {
   Button,
   ErrorState,
   GlassBackground,
+  VIGNETTE_BASE_COLOR,
   Loading,
   ScreenHeader
 } from "@/components/ui";
@@ -90,7 +91,8 @@ export function PublishedRecordaScreen() {
   // As a Feed page, the background runs under the tab bar like the Feed's, instead of the
   // solid band other stacked screens keep there (that band keeps the comment field clear).
   useLayoutEffect(() => {
-    if (showsOwnView) navigation.setOptions({ contentStyle: { backgroundColor: "#101A17" } });
+    if (showsOwnView)
+      navigation.setOptions({ contentStyle: { backgroundColor: VIGNETTE_BASE_COLOR } });
   }, [navigation, showsOwnView]);
 
   useEffect(() => {
@@ -333,7 +335,7 @@ const styles = StyleSheet.create({
   feedback: {
     gap: spacing[3]
   },
-  own: { backgroundColor: "#101A17", flex: 1, overflow: "hidden" },
+  own: { backgroundColor: VIGNETTE_BASE_COLOR, flex: 1, overflow: "hidden" },
   ownContent: { flex: 1 },
   text: { color: colors.neutrals[100] }
 });

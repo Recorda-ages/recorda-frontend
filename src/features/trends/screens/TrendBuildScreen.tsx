@@ -18,7 +18,15 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, ErrorState, Loading, ScreenHeader, useToast } from "@/components/ui";
+import {
+  GlassBackground,
+  AppText,
+  Button,
+  ErrorState,
+  Loading,
+  ScreenHeader,
+  useToast
+} from "@/components/ui";
 import { ApiError } from "@/services/api";
 import { colors, fontFamily, spacing } from "@/theme";
 
@@ -148,6 +156,7 @@ export function TrendBuildScreen() {
   if (detail.isPending || !trend) {
     return (
       <View style={styles.screen}>
+        <GlassBackground />
         <SafeAreaView edges={["top"]} style={styles.safe}>
           {header}
           {detail.isPending ? (
@@ -171,6 +180,7 @@ export function TrendBuildScreen() {
     const mine = trend.my_response_id;
     return (
       <View style={styles.screen}>
+        <GlassBackground />
         <SafeAreaView edges={["top"]} style={styles.safe}>
           {header}
           <View style={styles.feedback}>
@@ -198,6 +208,7 @@ export function TrendBuildScreen() {
     const previewWidth = Math.min(width - H_PADDING * 2, 280);
     return (
       <View style={styles.screen} testID="trend-build-style">
+        <GlassBackground />
         <StatusBar style="light" />
         <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
           {header}
@@ -326,6 +337,7 @@ export function TrendBuildScreen() {
 
   return (
     <View style={styles.screen} testID="trend-build-pick">
+      <GlassBackground />
       <StatusBar style="light" />
       <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
         {header}

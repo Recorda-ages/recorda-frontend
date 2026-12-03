@@ -14,7 +14,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, Button, ErrorState, Loading, ScreenHeader } from "@/components/ui";
+import {
+  GlassBackground,
+  AppText,
+  Button,
+  ErrorState,
+  Loading,
+  ScreenHeader
+} from "@/components/ui";
 import { fontFamily, spacing } from "@/theme";
 
 import { TrendResponseGrid } from "../components/TrendResponseGrid";
@@ -140,6 +147,7 @@ export function TrendPageScreen() {
 
   return (
     <View style={styles.screen} testID="trend-page-screen">
+      <GlassBackground />
       <StatusBar style="light" />
       <SafeAreaView edges={["top"]} style={styles.safe}>
         <ScreenHeader
