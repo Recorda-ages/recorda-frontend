@@ -51,5 +51,31 @@ export function useFavoriteSongPreview(previewUrl: string | null, stopToken = 0)
     }
   }, [isPlaying, player, previewUrl, stopToken]);
 
-  return { canPlay: Boolean(previewUrl), isPlaying, toggle };
+  const progress = usePlaybackProgress(player, isPlaying);
+
+  return { canPlay: Boolean(previewUrl), isPlaying, progress, toggle };
+}
+
+type PlaybackStatus = Readonly<{ currentTime?: number; duration?: number }>;
+
+/**
+ * Share of the preview already played, from 0 to 1, read from the player's status updates.
+ * 0 while stopped or before the player knows the duration.
+ */
+function usePlaybackProgress(player: AudioPlayer, active: boolean) {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const subscription = player.addListener(
+      "playbackStatusUpdate",
+      ({ currentTime, duration }: PlaybackStatus) => {
+        if (currentTime === undefined || !duration || !Number.isFinite(duration)) return;
+        setProgress(Math.min(1, Math.max(0, currentTime / duration)));
+      }
+    );
+    return () => subscription.remove();
+  }, [active, player]);
+
+  return active ? progress : 0;
 }

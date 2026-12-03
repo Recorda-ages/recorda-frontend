@@ -5,13 +5,20 @@ import { Icon } from "react-native-paper";
 import { colors } from "@/theme";
 
 type RetrospectiveButtonProps = Readonly<{
+  /** Icon color; green by default. */
+  color?: string;
   onPress: () => void;
   size: number;
   style?: StyleProp<ViewStyle>;
 }>;
 
 /** Acesso à Retrospectiva no topo do Perfil. Só aparece quando há uma disponível. */
-export function RetrospectiveButton({ onPress, size, style }: RetrospectiveButtonProps) {
+export function RetrospectiveButton({
+  color = colors.primary[500],
+  onPress,
+  size,
+  style
+}: RetrospectiveButtonProps) {
   const { t } = useTranslation();
 
   return (
@@ -23,7 +30,7 @@ export function RetrospectiveButton({ onPress, size, style }: RetrospectiveButto
       style={style}
       testID="retrospective-button"
     >
-      <Icon color={colors.primary[500]} size={size} source="history" />
+      <Icon color={color} size={size} source="history" />
     </Pressable>
   );
 }
