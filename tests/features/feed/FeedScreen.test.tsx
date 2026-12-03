@@ -949,6 +949,24 @@ describe("FeedScreen", () => {
       expect(mockAudioPlayer.replace).toHaveBeenLastCalledWith("https://cdn.example.com/b.mp3");
     });
 
+    it("prefetches the comments of the post coming into view and the next two, mid-scroll", () => {
+      const getComments = jest.spyOn(feedService, "getComments").mockResolvedValue([]);
+      const items = ["recorda-1", "recorda-2", "recorda-3", "recorda-4"].map((id) =>
+        buildItem({ recorda_id: id })
+      );
+      mockGeneral(successResult({ items, next_cursor: null }, false, generalHandlers));
+      renderScreen();
+      const list = screen.getByTestId("general-feed-list");
+
+      // Still dragging: nothing is focused yet, but the comments are already on their way.
+      fireEvent(list, "scrollBeginDrag", scrollEvent());
+      fireEvent(list, "viewableItemsChanged", viewable(items[1], 1));
+
+      const fetched = getComments.mock.calls.map(([id]) => id);
+      expect(fetched).toEqual(expect.arrayContaining(["recorda-2", "recorda-3", "recorda-4"]));
+      expect(fetched).not.toContain("recorda-1");
+    });
+
     it("waits for the scroll to settle before handing the audio over", () => {
       mockGeneral(successResult({ items: withPreview, next_cursor: null }, false, generalHandlers));
       renderScreen();

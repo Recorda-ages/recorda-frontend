@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { type ComponentRef, useEffect, useId, useRef, useState } from "react";
 import {
+  Animated,
   Dimensions,
   Modal,
   Pressable,
@@ -67,6 +68,16 @@ const COMMENTS_STALE_TIME_MS = 30_000;
 const AUTHOR_COLOR = "#C2D4CB";
 const ACTION_COLOR = "#C1D7CB";
 
+/** Comments of one Recorda: read by the card on screen and prefetched for the next ones. */
+export const recordaCommentsQuery = (recordaId: string) =>
+  queryOptions({
+    queryKey: recordaCommentsQueryKey(recordaId),
+    queryFn: ({ signal }) => feedService.getComments(recordaId, signal),
+    staleTime: COMMENTS_STALE_TIME_MS
+  });
+
+const COMMENTS_FADE_MS = 180;
+
 export function RecordaCard({
   focusKey,
   item,
@@ -92,12 +103,18 @@ export function RecordaCard({
   const isFocused = useFeedFocusKey() === (focusKey ?? item.recorda_id);
   // The feed doesn't carry comments: they are read for the post on screen only, into the
   // same cache the comments sheet uses, so opening it is instant.
-  const comments = useQuery({
-    enabled: isFocused,
-    queryKey: recordaCommentsQueryKey(item.recorda_id),
-    queryFn: ({ signal }) => feedService.getComments(item.recorda_id, signal),
-    staleTime: COMMENTS_STALE_TIME_MS
-  });
+  const comments = useQuery({ ...recordaCommentsQuery(item.recorda_id), enabled: isFocused });
+  // The feed prefetches the next posts' comments, so this is usually already loaded. When
+  // it isn't, the count and the preview fade in instead of popping into place.
+  const [commentsOpacity] = useState(() => new Animated.Value(comments.isSuccess ? 1 : 0));
+  useEffect(() => {
+    if (!comments.isSuccess) return;
+    Animated.timing(commentsOpacity, {
+      duration: COMMENTS_FADE_MS,
+      toValue: 1,
+      useNativeDriver: true
+    }).start();
+  }, [comments.isSuccess, commentsOpacity]);
 
   if (item !== prevItem) {
     setPrevItem(item);
@@ -256,13 +273,15 @@ export function RecordaCard({
             testID={`feed-comment-button-${item.recorda_id}`}
           >
             <Icon color={ACTION_COLOR} size={ACTION_ICON_SIZE} source="chat-outline" />
-            {commentCount ? (
-              <AppText style={styles.actionCount}>{commentCount}</AppText>
-            ) : comments.isSuccess ? (
-              <AppText numberOfLines={1} style={styles.commentActionLabel}>
-                {t("feed.commentPreview.empty")}
-              </AppText>
-            ) : null}
+            <Animated.View style={{ opacity: commentsOpacity }}>
+              {commentCount ? (
+                <AppText style={styles.actionCount}>{commentCount}</AppText>
+              ) : comments.isSuccess ? (
+                <AppText numberOfLines={1} style={styles.commentActionLabel}>
+                  {t("feed.commentPreview.empty")}
+                </AppText>
+              ) : null}
+            </Animated.View>
           </Pressable>
           {onShare ? (
             <Pressable
@@ -320,28 +339,30 @@ export function RecordaCard({
           ) : null}
 
           {isCaptionOpen || !firstComment ? null : (
-            <Pressable
-              accessibilityLabel={
-                commentCount
-                  ? t("feed.commentPreview.open", { count: commentCount })
-                  : t("feed.comment")
-              }
-              accessibilityRole="button"
-              onPress={(event) => {
-                stop(event);
-                onComment();
-              }}
-              style={styles.commentPreview}
-              testID={`feed-comment-preview-${item.recorda_id}`}
-            >
-              <AppText numberOfLines={1} style={styles.commentAuthor}>
-                @{firstComment.username}
-              </AppText>
-              <AppText numberOfLines={1} style={styles.commentText}>
-                {firstComment.content}
-              </AppText>
-              <Icon color="#7B9D8B" size={14} source="chevron-right" />
-            </Pressable>
+            <Animated.View style={{ opacity: commentsOpacity }}>
+              <Pressable
+                accessibilityLabel={
+                  commentCount
+                    ? t("feed.commentPreview.open", { count: commentCount })
+                    : t("feed.comment")
+                }
+                accessibilityRole="button"
+                onPress={(event) => {
+                  stop(event);
+                  onComment();
+                }}
+                style={styles.commentPreview}
+                testID={`feed-comment-preview-${item.recorda_id}`}
+              >
+                <AppText numberOfLines={1} style={styles.commentAuthor}>
+                  @{firstComment.username}
+                </AppText>
+                <AppText numberOfLines={1} style={styles.commentText}>
+                  {firstComment.content}
+                </AppText>
+                <Icon color="#7B9D8B" size={14} source="chevron-right" />
+              </Pressable>
+            </Animated.View>
           )}
           <AppText numberOfLines={1} style={styles.postDate}>
             {formattedDate}
