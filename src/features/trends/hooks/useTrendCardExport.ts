@@ -45,9 +45,7 @@ export function useTrendCardExport(cardRef: RefObject<ComponentRef<typeof View> 
           return;
         }
         const result = await saveCardToGallery(uri);
-        showToast(
-          result === "saved" ? t("trendExport.saved") : t("trendExport.permissionDenied")
-        );
+        showToast(result === "saved" ? t("trendExport.saved") : t("trendExport.permissionDenied"));
       } catch (error) {
         if (!isCancelled(error)) showToast(t("trendExport.error"));
       } finally {

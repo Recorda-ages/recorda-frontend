@@ -1,4 +1,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { captureRef } from "react-native-view-shot";
+
+import { getStartedService } from "@/features/get-started/api/getStartedService";
+import { firstTrendDraft } from "@/features/get-started/state/firstTrendDraft";
+import { saveCardToGallery, shareCardGeneric } from "@/features/share/services/cardExport";
 
 import { musicService } from "@/features/music/services/musicService";
 import { trendService } from "@/features/trends/api/trendService";
@@ -7,6 +12,7 @@ import type { TrendBuildParams } from "@/app/navigation/types";
 
 import {
   apiError,
+  buildCurrentTrend,
   buildResponse,
   buildTrend,
   notFound,
@@ -22,6 +28,12 @@ jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, replace: mockReplace }),
   useRoute: () => ({ name: "TrendBuild", params: mockParams })
+}));
+
+jest.mock("react-native-view-shot", () => ({ captureRef: jest.fn() }));
+jest.mock("@/features/share/services/cardExport", () => ({
+  saveCardToGallery: jest.fn(),
+  shareCardGeneric: jest.fn()
 }));
 
 const ALBUMS = [
@@ -251,5 +263,78 @@ describe("TrendBuildScreen", () => {
         })
       )
     );
+  });
+
+  it("builds the first trend without an account and asks for one instead of posting", async () => {
+    mockParams = { firstTrend: true, trendId: "trend-1" };
+    const publicTrend = jest
+      .spyOn(getStartedService, "getCurrentTrend")
+      .mockResolvedValue(buildCurrentTrend());
+    renderWithProviders(<TrendBuildScreen />);
+
+    expect(await screen.findByText("Sua primeira trend")).toBeTruthy();
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    fireEvent.press(await screen.findByTestId("trend-build-post"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("SignUpIntro");
+    expect(createResponse).not.toHaveBeenCalled();
+    expect(getTrend).not.toHaveBeenCalled();
+    expect(publicTrend).toHaveBeenCalled();
+    expect(firstTrendDraft.get()).toMatchObject({
+      payload: {
+        items: [
+          { deezer_id: "1", item_type: "ALBUM" },
+          { deezer_id: "2", item_type: "ALBUM" },
+          { deezer_id: "3", item_type: "ALBUM" }
+        ],
+        layout: "LIST",
+        theme: "DARK"
+      },
+      preview: { itemCount: 3, title: "3 álbuns que contam" },
+      trendId: "trend-1"
+    });
+    firstTrendDraft.clear();
+  });
+
+  it("shares or saves the card as a full HD image, without an account", async () => {
+    jest.mocked(captureRef).mockResolvedValue("file:///card.png");
+    jest
+      .mocked(saveCardToGallery)
+      .mockResolvedValueOnce("saved")
+      .mockResolvedValueOnce("permission-denied");
+    jest
+      .mocked(shareCardGeneric)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("User did cancel"))
+      .mockRejectedValueOnce(new Error("boom"));
+    renderWithProviders(<TrendBuildScreen />);
+
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    fireEvent.press(await screen.findByTestId("trend-build-share"));
+    await waitFor(() => expect(shareCardGeneric).toHaveBeenCalledWith("file:///card.png"));
+    expect(captureRef).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ height: 1920, width: 1080 })
+    );
+
+    fireEvent.press(screen.getByTestId("trend-build-save"));
+    expect(await screen.findByText("Card salvo na galeria.")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("trend-build-save"));
+    expect(await screen.findByText("Permita o acesso às fotos para salvar o card.")).toBeTruthy();
+
+    // Closing the share sheet says nothing; a real failure does.
+    fireEvent.press(screen.getByTestId("trend-build-share"));
+    await waitFor(() => expect(shareCardGeneric).toHaveBeenCalledTimes(2));
+    expect(
+      screen.queryByText("Não foi possível exportar agora. Confira a conexão e tente novamente.")
+    ).toBeNull();
+    fireEvent.press(screen.getByTestId("trend-build-share"));
+    expect(
+      await screen.findByText(
+        "Não foi possível exportar agora. Confira a conexão e tente novamente."
+      )
+    ).toBeTruthy();
   });
 });

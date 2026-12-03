@@ -8,10 +8,15 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import * as signInApi from "@/features/auth/api/signIn";
 import { SignInScreen } from "@/features/auth/screens/SignInScreen";
+import { firstTrendDraft } from "@/features/get-started/state/firstTrendDraft";
+import { trendService } from "@/features/trends/api/trendService";
 import { i18n } from "@/i18n";
 import { ApiError } from "@/services/api/errors";
 import { secureStorage } from "@/services/storage";
 import { paperTheme } from "@/theme";
+
+import { DRAFT } from "../get-started/getStartedFixtures";
+import { buildResponse } from "../trends/trendFixtures";
 
 const mockNavigation = {
   navigate: jest.fn(),
@@ -282,5 +287,42 @@ describe("SignInScreen", () => {
 
     fireEvent.press(screen.getByTestId("sign-up-link"));
     expect(navigation.navigate).toHaveBeenCalledWith("Welcome");
+  });
+
+  it("posts a card made before signing in, and says when it couldn't", async () => {
+    const session = {
+      access_token: "jwt_common",
+      token_type: "bearer",
+      user: {
+        name: "Eduardo",
+        onboarding_completed: true,
+        role: "USER" as const,
+        user_id: "user-1",
+        username: "eduardo"
+      }
+    };
+    jest.spyOn(signInApi, "signInUser").mockResolvedValue(session);
+    const create = jest
+      .spyOn(trendService, "createResponse")
+      .mockResolvedValueOnce(buildResponse())
+      .mockRejectedValueOnce(new ApiError("ERR", "Bad gateway", 502, null));
+
+    for (const message of [
+      "Bem-vindo de volta. Card postado.",
+      "Não foi possível postar seu card agora. A trend da semana continua aberta para você."
+    ]) {
+      firstTrendDraft.set(DRAFT);
+      const navigation = renderSignInScreen();
+      fireEvent.changeText(screen.getByTestId("input-username"), "eduardo");
+      fireEvent.changeText(screen.getByTestId("input-password"), "senha123");
+      await waitFor(() => expect(screen.getByTestId("submit-button")).toBeEnabled());
+      fireEvent.press(screen.getByTestId("submit-button"));
+
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Main" }] });
+      screen.unmount();
+    }
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create).toHaveBeenCalledWith("trend-1", DRAFT.payload);
   });
 });
