@@ -3,12 +3,35 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View } from "react-native";
 
 const GLOW_SOURCE = require("@/assets/images/glow.png");
+const VIGNETTE_SOURCE = require("@/assets/images/feed-vignette.png");
+
+/** Base colour of the vignette variant; screens that use it paint this behind it. */
+export const VIGNETTE_BASE_COLOR = "#030504";
+
+type GlassBackgroundProps = Readonly<{
+  /** "glass" (default) is the green glass; "vignette" is the darker Feed background. */
+  variant?: "glass" | "vignette";
+}>;
 
 /**
- * The redesign's glass background, shared by the Feed and the camera: a deep green diagonal
- * gradient with two soft glows (top left and lower right) and a faint sheen.
+ * The redesign's backgrounds. "glass", used by the camera, is a deep green diagonal gradient
+ * with two soft glows (top left and lower right) and a faint sheen. "vignette", used by the
+ * Feed, is a near-black base with one soft green-grey light centred slightly above the middle.
  */
-export function GlassBackground() {
+export function GlassBackground({ variant = "glass" }: GlassBackgroundProps) {
+  if (variant === "vignette") {
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, styles.vignetteBase]}
+      >
+        <Image contentFit="fill" source={VIGNETTE_SOURCE} style={styles.vignetteLight} />
+      </View>
+    );
+  }
+
   return (
     <View
       accessibilityElementsHidden
@@ -52,5 +75,17 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -300,
     width: 520
+  },
+  vignetteBase: {
+    backgroundColor: VIGNETTE_BASE_COLOR
+  },
+  // Ellipse sized against a 390 x 844 pt screen (720 x 1040 pt, centred at 50% / 40%),
+  // in percentages so it scales with any device.
+  vignetteLight: {
+    height: "123.2%",
+    left: "-42.3%",
+    position: "absolute",
+    top: "-21.6%",
+    width: "184.6%"
   }
 });

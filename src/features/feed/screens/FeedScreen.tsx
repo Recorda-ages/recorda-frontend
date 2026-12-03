@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { MainTabParamList, RootStackParamList } from "@/app/navigation/RootNavigator";
-import { Button, ErrorState, GlassBackground, Loading } from "@/components/ui";
+import { Button, ErrorState, GlassBackground, Loading, VIGNETTE_BASE_COLOR } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
@@ -535,7 +535,7 @@ export function FeedScreen() {
   return (
     <View style={styles.screen} testID="feed-screen">
       <StatusBar style="light" />
-      <GlassBackground />
+      <GlassBackground variant="vignette" />
       <SafeAreaView edges={["top"]} style={styles.content}>
         <FeedHeader
           onNotificationsPress={() => navigation.navigate("Notifications")}
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
   screen: {
-    backgroundColor: "#101A17",
+    backgroundColor: VIGNETTE_BASE_COLOR,
     flex: 1,
     overflow: "hidden"
   }
