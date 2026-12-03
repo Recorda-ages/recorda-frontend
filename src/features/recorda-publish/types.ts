@@ -17,6 +17,8 @@ export type RecordaSongSnapshot = {
 
 export type PublishRecordaDraft = {
   mentionedUserIds?: string[];
+  /** The daily theme the Recorda answers; left out when unchecked. */
+  themeId?: string;
   description?: string;
   media: RecordaMediaDraft;
   song: RecordaSongSnapshot;
@@ -28,6 +30,7 @@ export type UploadRecordaMediaResult = {
 
 export type CreateRecordaPayload = {
   mentionedUserIds?: string[];
+  themeId?: string;
   description?: string;
   mediaType: MediaType;
   mediaUrl: string;

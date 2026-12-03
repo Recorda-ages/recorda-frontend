@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -17,7 +17,16 @@ import {
 import { CameraScreen } from "@/features/recorda-creation/screens/CameraScreen";
 import { NewRecordaScreen } from "@/features/recorda-creation/screens/NewRecordaScreen";
 import { ShareCardScreen } from "@/features/share/screens/ShareCardScreen";
+import { usePushNotifications } from "@/features/push";
 import { SplashScreen } from "@/features/splash";
+import {
+  TrendBuildScreen,
+  TrendPageScreen,
+  TrendResponseScreen,
+  TrendZoomScreen,
+  useWeeklyTrendGate,
+  WeeklyTrendScreen
+} from "@/features/trends";
 import { clearSession } from "@/features/auth/session";
 import { onInvalidSession } from "@/services/api/sessionLifecycle";
 import { navigationTheme } from "@/theme";
@@ -68,7 +77,23 @@ export function RootNavigator() {
   );
   // A prévia só toca no Feed e nos Detalhes; sair para qualquer outra tela
   // silencia. `onReady` cobre a rota inicial, que `onStateChange` não emite.
-  const syncActiveRoute = () => setActiveRoute(navigationRef.getCurrentRoute()?.name);
+  const [currentRoute, setCurrentRoute] = useState<string | undefined>();
+  const syncActiveRoute = () => {
+    const name = navigationRef.getCurrentRoute()?.name;
+    setActiveRoute(name);
+    setCurrentRoute(name);
+  };
+  // The trend of the week opens over the Feed the first time it's seen.
+  useWeeklyTrendGate(currentRoute, () => {
+    if (navigationRef.isReady()) navigationRef.navigate("WeeklyTrend");
+  });
+  // Tapping a push opens today's theme (the camera) or the trend of the week.
+  usePushNotifications(currentRoute, (data) => {
+    if (!navigationRef.isReady()) return;
+    if (data.type === "WEEKLY_TREND")
+      navigationRef.navigate("TrendPage", { trendId: data.trend_id });
+    else navigationRef.navigate("Creation");
+  });
   const handleStateChange = () => {
     syncActiveRoute();
     // Leaving the creation flow by any path (close button, back gesture, Android back,
@@ -106,6 +131,19 @@ export function RootNavigator() {
           })}
         />
         <Stack.Screen name="ShareCard" component={ShareCardScreen} />
+        <Stack.Screen name="TrendPage" component={TrendPageScreen} />
+        <Stack.Screen name="TrendResponse" component={TrendResponseScreen} />
+        <Stack.Screen name="TrendBuild" component={TrendBuildScreen} />
+        <Stack.Screen
+          name="TrendZoom"
+          component={TrendZoomScreen}
+          options={{ animation: "fade", presentation: "transparentModal" }}
+        />
+        <Stack.Screen
+          name="WeeklyTrend"
+          component={WeeklyTrendScreen}
+          options={{ animation: "slide_from_bottom", presentation: "fullScreenModal" }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

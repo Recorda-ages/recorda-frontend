@@ -58,6 +58,22 @@ function NotificationIndicator({
 }
 
 function RecordaThumbnail({ item }: Readonly<{ item: NotificationItem }>) {
+  if (item.trend_image_url) {
+    return (
+      <View style={styles.thumbnail} testID={`notification-thumbnail-${item.notification_id}`}>
+        <Image
+          contentFit="cover"
+          source={{ uri: item.trend_image_url }}
+          style={StyleSheet.absoluteFill}
+          transition={150}
+        />
+      </View>
+    );
+  }
+  return <RecordaMediaThumbnail item={item} />;
+}
+
+function RecordaMediaThumbnail({ item }: Readonly<{ item: NotificationItem }>) {
   const isVideo = item.recorda_media_type === "VIDEO";
   const photoSource = useAuthImageSource(
     !isVideo && item.recorda_media_url ? resolveApiAssetUrl(item.recorda_media_url) : null
@@ -163,7 +179,9 @@ export function NotificationRow({
                   {username}{" "}
                 </AppText>
               ) : null}
-              {t(`notifications.types.${item.type}`)}
+              {t(`notifications.types.${item.type}`, {
+                trend: item.trend_title?.trim() || t("trends.label")
+              })}
             </>
           )}
         </AppText>

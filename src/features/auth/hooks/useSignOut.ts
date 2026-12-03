@@ -4,6 +4,7 @@ import { useCallback } from "react";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { useFeedAudioActions } from "@/features/feed/state/FeedAudioContext";
+import { unregisterPushDevice } from "@/features/push";
 import { useOnboarding } from "@/features/onboarding/state/OnboardingContext";
 import { useRecordaDraft } from "@/features/recorda-creation/context/RecordaDraftContext";
 
@@ -18,6 +19,8 @@ export function useSignOut() {
   return useCallback(async () => {
     setActiveRoute("Login");
     setActivePreview("", null);
+    // Before the session is cleared: the request still needs the token.
+    await unregisterPushDevice();
     await clearSession();
     resetOnboarding();
     resetRecordaDraft();

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { StatusBar } from "expo-status-bar";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -22,7 +22,7 @@ import { AUTH_TOKEN_KEY } from "@/services/api/authClient";
 import { AUTH_TOKEN_QUERY_KEY } from "@/services/api/useAuthImageSource";
 import { ApiError } from "@/services/api/errors";
 import { secureStorage } from "@/services/storage/secureStorage";
-import { baseColors, colors } from "@/theme/colors";
+import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Splash">;
@@ -137,21 +137,17 @@ export function SplashScreen() {
   return (
     <View testID="splash-screen-container" style={styles.container}>
       <StatusBar style="light" />
-      <Image
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        resizeMode="contain"
-        source={require("@/assets/images/glow.png")}
-        style={styles.radialGlowTop}
-      />
-      <Image
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        resizeMode="contain"
-        source={require("@/assets/images/glow.png")}
-        style={styles.radialGlowBottom}
-      />
-      <Text style={styles.logoText}>{t("splash.logo")}</Text>
+      <View style={styles.brandLockup}>
+        <Text style={styles.logoText}>{t("splash.logo")}</Text>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.playbackTrack}
+        >
+          <View style={styles.playbackProgress} />
+          <View style={styles.playbackThumb} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -159,33 +155,42 @@ export function SplashScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: baseColors.black,
+    backgroundColor: colors.neutrals[900],
     justifyContent: "center",
     alignItems: "center"
   },
-  radialGlowTop: {
-    position: "absolute",
-    top: -190,
-    left: -210,
-    width: 520,
-    height: 520,
-    opacity: 0.48,
-    pointerEvents: "none"
-  },
-  radialGlowBottom: {
-    position: "absolute",
-    bottom: -190,
-    right: -210,
-    width: 520,
-    height: 520,
-    opacity: 0.42,
-    pointerEvents: "none",
-    transform: [{ rotate: "180deg" }]
+  brandLockup: {
+    alignItems: "center",
+    transform: [{ translateY: -8 }]
   },
   logoText: {
     color: colors.primary[500],
     fontSize: 54,
     fontFamily: fontFamily.display.boldItalic,
-    letterSpacing: 0
+    letterSpacing: -1.5,
+    lineHeight: 62
+  },
+  playbackTrack: {
+    width: 82,
+    height: 2,
+    marginTop: 18,
+    borderRadius: 1,
+    backgroundColor: colors.neutrals[700],
+    position: "relative"
+  },
+  playbackProgress: {
+    width: 34,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: colors.primary[500]
+  },
+  playbackThumb: {
+    position: "absolute",
+    left: 31,
+    top: -2,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.primary[500]
   }
 });

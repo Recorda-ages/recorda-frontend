@@ -384,6 +384,7 @@
     },
     "tabs": {
       "recordas": "Recordas",
+      "trends": "Trends",
       "metrics": "Métricas",
       "calendar": "Calendário"
     },
@@ -688,6 +689,9 @@
       "LIKE": "curtiu sua publicação",
       "COMMENT": "comentou em sua publicação",
       "MENTION": "marcou você em uma publicação",
+      "TREND_RESPONSE": "fez a trend \"{{trend}}\" a partir do seu post",
+      "TREND_LIKE": "curtiu seu post na trend \"{{trend}}\"",
+      "TREND_COMMENT": "comentou no seu post na trend \"{{trend}}\"",
       "CONTENT_REMOVED": "Sua Recorda \"{{song}}\" foi removida pela moderação. Motivo: {{reason}}"
     },
     "removedSongFallback": "Música não informada",
@@ -1034,5 +1038,99 @@
     "title": "Seus recordas",
     "titleOf": "Recordas de @{{username}}",
     "titleOther": "Recordas"
+  },
+  "trends": {
+    "label": "Trend",
+    "back": "Voltar",
+    "close": "Fechar",
+    "loading": "Carregando trend...",
+    "loadError": "Não foi possível carregar. Tente novamente.",
+    "unavailable": "Esta trend não está disponível.",
+    "responseUnavailable": "Este post não está mais disponível.",
+    "openTrendA11y": "Abrir a trend {{title}}",
+    "openResponseA11y": "Post de @{{username}} na trend {{title}}",
+    "zoomHint": "Amplia o card",
+    "closeZoomHint": "Toque para fechar",
+    "join": "Clique para fazer o seu",
+    "delete": "Excluir post da trend",
+    "deleteTitle": "Excluir seu post da trend?",
+    "deleteMessage": "Você poderá fazer outro enquanto a trend estiver ativa.",
+    "deleteError": "Não foi possível excluir o post. Tente novamente.",
+    "makeMine": "Fazer a minha",
+    "seeMine": "Ver a minha",
+    "peopleMade_one": "{{count}} pessoa fez",
+    "peopleMade_other": "{{count}} pessoas fizeram",
+    "followingResponses": "Respostas de quem você segue",
+    "allResponses": "Todas as respostas",
+    "noResponses": "Ninguém respondeu ainda. Seja a primeira pessoa.",
+    "posted": "Seu post da trend foi publicado.",
+    "kindCount": {
+      "ALBUM_one": "{{count}} álbum",
+      "ALBUM_other": "{{count}} álbuns",
+      "ARTIST_one": "{{count}} artista",
+      "ARTIST_other": "{{count}} artistas",
+      "TRACK_one": "{{count}} música",
+      "TRACK_other": "{{count}} músicas",
+      "MIXED_one": "{{count}} escolha",
+      "MIXED_other": "{{count}} escolhas"
+    },
+    "itemTypes": {
+      "ALBUM": "Álbuns",
+      "ARTIST": "Artistas",
+      "TRACK": "Músicas"
+    },
+    "themes": {
+      "DARK": "Escuro",
+      "COVER": "Capa",
+      "PAPER": "Papel"
+    },
+    "layouts": {
+      "HERO": "Destaque",
+      "LIST": "Lista",
+      "GRID": "Grade"
+    },
+    "build": {
+      "pickTitle": "Suas escolhas",
+      "styleTitle": "Seu card",
+      "counter": "{{filled}} de {{count}} escolhidos",
+      "emptySlotA11y": "Posição {{position}}, vazia",
+      "removeA11y": "Remover {{title}}",
+      "searchPlaceholder": {
+        "ALBUM": "Buscar álbum",
+        "ARTIST": "Buscar artista",
+        "TRACK": "Buscar música"
+      },
+      "noResults": "Nada encontrado. Tente outro nome.",
+      "next": "Continuar",
+      "theme": "Tema",
+      "layout": "Composição",
+      "post": "Postar",
+      "replyingTo": "Respondendo à trend que @{{username}} postou"
+    },
+    "errors": {
+      "alreadyAnswered": "Você já fez a sua nesta trend.",
+      "musicUnavailable": "O catálogo de músicas está fora do ar. Tente de novo em instantes.",
+      "invalid": "Confira suas escolhas e tente de novo.",
+      "generic": "Não foi possível postar. Tente novamente.",
+      "search": "Não foi possível buscar agora."
+    },
+    "weekly": {
+      "kicker": "Trend da semana",
+      "endsOn": "até {{date}}",
+      "seeResponses": "Ver respostas",
+      "later": "Agora não"
+    },
+    "profile": {
+      "emptyOwnTitle": "Suas trends aparecem aqui",
+      "emptyOwn": "Cada trend que você responder fica guardada nesta aba.",
+      "emptyTitle": "Nenhuma trend por aqui ainda",
+      "loadError": "Não foi possível carregar as trends.",
+      "loadMore": "Ver mais"
+    }
+  },
+  "themes": {
+    "today": "Tema do dia",
+    "chipA11y": "Tema do dia: {{title}}",
+    "toggleHint": "Marca ou desmarca o tema do dia neste Recorda"
   }
 }

@@ -74,6 +74,12 @@ export function NotificationsScreen() {
       return () => navigation.navigate("PublishedRecorda", { postId: recordaId }, { pop: true });
     }
 
+    if (item.trend_response_id && item.type.startsWith("TREND_")) {
+      const responseId = item.trend_response_id;
+
+      return () => navigation.navigate("TrendResponse", { responseId });
+    }
+
     if (item.type === "NEW_FOLLOWER" || item.type === "FOLLOW_ACCEPTED") {
       const userId = item.sender?.user_id;
 

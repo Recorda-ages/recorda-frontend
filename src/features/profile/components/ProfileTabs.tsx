@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AppText } from "@/components/ui";
 import { colors, fontFamily, spacing } from "@/theme";
 
-export type ProfileTab = "recordas" | "metrics" | "calendar";
+export type ProfileTab = "recordas" | "trends" | "metrics" | "calendar";
 
 type ProfileTabsProps = Readonly<{
   activeTab: ProfileTab;
@@ -16,13 +16,16 @@ type ProfileTabsProps = Readonly<{
   metricsContent?: ReactNode;
   /** Content of the Calendar tab. Left out, the tab shows a translated "coming soon". */
   calendarContent?: ReactNode;
+  /** Content of the Trends tab. Left out, the tab isn't shown at all. */
+  trendsContent?: ReactNode;
 }>;
 
 const SLIDE_DISTANCE = 48;
 const SLIDE_DURATION = 260;
 
-const TABS: { key: ProfileTab; labelKey: `profile.tabs.${ProfileTab}` }[] = [
+const ALL_TABS: { key: ProfileTab; labelKey: `profile.tabs.${ProfileTab}` }[] = [
   { key: "recordas", labelKey: "profile.tabs.recordas" },
+  { key: "trends", labelKey: "profile.tabs.trends" },
   { key: "metrics", labelKey: "profile.tabs.metrics" },
   { key: "calendar", labelKey: "profile.tabs.calendar" }
 ];
@@ -36,9 +39,13 @@ export function ProfileTabs({
   calendarContent,
   metricsContent,
   onChange,
-  recordasContent
+  recordasContent,
+  trendsContent
 }: ProfileTabsProps) {
   const { t } = useTranslation();
+  const hasTrends = trendsContent !== undefined;
+  const TABS = ALL_TABS.filter((tab) => tab.key !== "trends" || hasTrends);
+  const lastIndex = TABS.length - 1;
   const activeIndex = TABS.findIndex((tab) => tab.key === activeTab);
   const [progress] = useState(() => new Animated.Value(activeIndex));
   const [slide] = useState(() => new Animated.Value(1));
@@ -70,12 +77,13 @@ export function ProfileTabs({
     }).start();
   }, [activeIndex, direction, progress, slide]);
 
-  const slot =
-    activeTab === "recordas"
-      ? recordasContent
-      : activeTab === "metrics"
-        ? metricsContent
-        : calendarContent;
+  const slots: Record<ProfileTab, ReactNode> = {
+    calendar: calendarContent,
+    metrics: metricsContent,
+    recordas: recordasContent,
+    trends: trendsContent
+  };
+  const slot = slots[activeTab];
 
   return (
     <>
@@ -104,7 +112,10 @@ export function ProfileTabs({
                 <Animated.View
                   style={[
                     styles.fill,
-                    { transformOrigin: index === 0 ? "right" : index === 2 ? "left" : "center" },
+                    {
+                      transformOrigin:
+                        index === 0 ? "right" : index === lastIndex ? "left" : "center"
+                    },
                     { transform: [{ scaleX: fill }] }
                   ]}
                   testID={`profile-tabfill-${tab.key}`}

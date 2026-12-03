@@ -130,3 +130,70 @@ it("rolls optimistic likes back in both feeds after a network failure", async ()
   client.clear();
   jest.restoreAllMocks();
 });
+
+describe("useRecordaLikeMutation on the timeline (Recordas and trend posts)", () => {
+  afterEach(() => {
+    queryClient?.clear();
+    queryClient = undefined;
+    jest.restoreAllMocks();
+  });
+
+  function setup() {
+    queryClient = new QueryClient({
+      defaultOptions: {
+        mutations: { gcTime: Infinity },
+        queries: { gcTime: Infinity, retry: false }
+      }
+    });
+    const trendEntry = { kind: "TREND_RESPONSE", trend_response: { response_id: "t" } };
+    const other = { kind: "RECORDA", recorda: { ...FEED_ITEM, recorda_id: "other" } };
+    queryClient.setQueryData(["feed", "timeline", "general"], {
+      pageParams: [null],
+      pages: [
+        {
+          items: [{ kind: "RECORDA", recorda: FEED_ITEM }, trendEntry, other],
+          next_cursor: null
+        }
+      ]
+    });
+    const client = queryClient;
+    const read = () =>
+      (
+        client.getQueryData(["feed", "timeline", "general"]) as {
+          pages: { items: { kind: string; recorda?: FeedItem }[] }[];
+        }
+      ).pages[0].items;
+    const { result } = renderHook(() => useRecordaLikeMutation(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      )
+    });
+    return { read, result, trendEntry, other };
+  }
+
+  it("updates the Recorda entry and leaves trend posts and other Recordas alone", async () => {
+    jest.spyOn(feedService, "setRecordaLike").mockResolvedValue({ is_liked: true, likes_count: 9 });
+    const { read, result, trendEntry, other } = setup();
+
+    await act(async () => {
+      await result.current.mutateAsync({ isLiked: true, recordaId });
+    });
+
+    expect(read()[0].recorda).toMatchObject({ is_liked: true, likes_count: 9 });
+    expect(read()[1]).toBe(trendEntry);
+    expect(read()[2]).toBe(other);
+  });
+
+  it("rolls the Recorda entry back when the like fails", async () => {
+    jest.spyOn(feedService, "setRecordaLike").mockRejectedValue(new Error("offline"));
+    const { read, result } = setup();
+
+    await act(async () => {
+      await result.current.mutateAsync({ isLiked: true, recordaId }).catch(() => undefined);
+    });
+
+    await waitFor(() =>
+      expect(read()[0].recorda).toMatchObject({ is_liked: false, likes_count: 4 })
+    );
+  });
+});

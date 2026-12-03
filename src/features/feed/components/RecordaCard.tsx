@@ -25,6 +25,7 @@ import {
 } from "@/hooks/useAppLayout";
 import { useAppForeground } from "@/hooks/useAppForeground";
 import { resolveApiAssetUrl, useAuthImageSource, type AuthImageSource } from "@/services/api";
+import { ThemeChip } from "@/features/daily-theme";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
 import { RecordaSoundControl } from "./RecordaSoundControl";
@@ -208,6 +209,11 @@ export function RecordaCard({
             recordaId={item.recorda_id}
             variant="disc"
           />
+          {item.theme ? (
+            <View pointerEvents="none" style={styles.themeBadge}>
+              <ThemeChip testID={`recorda-theme-${item.recorda_id}`} title={item.theme.title} />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.actions}>
@@ -275,19 +281,20 @@ export function RecordaCard({
                 {item.description}
               </AppText>
             </ScrollView>
-          ) : (
-            // Two lines at most, and the space is kept without a caption, so every page
-            // lines up. A tap shows the whole text.
+          ) : item.description ? (
+            // Two lines at most; a tap shows the whole text. Without a caption nothing is
+            // reserved, so the date sits right under the actions.
             <AppText
-              accessibilityHint={item.description ? t("feed.caption.expand") : undefined}
+              accessibilityHint={t("feed.caption.expand")}
               ellipsizeMode="tail"
               numberOfLines={2}
-              onPress={item.description ? () => setIsCaptionOpen(true) : undefined}
+              onPress={() => setIsCaptionOpen(true)}
               style={styles.description}
+              testID="recorda-caption"
             >
-              {item.description ?? ""}
+              {item.description}
             </AppText>
-          )}
+          ) : null}
 
           {isCaptionOpen || !firstComment ? null : (
             <Pressable
@@ -684,6 +691,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 11,
     marginTop: 2
+  },
+  themeBadge: {
+    backgroundColor: "rgba(0,0,0,0.45)",
+    borderRadius: 999,
+    left: 12,
+    maxWidth: "70%",
+    position: "absolute",
+    top: 12
   },
   description: {
     color: "#F2F8F5",

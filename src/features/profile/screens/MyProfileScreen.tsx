@@ -25,6 +25,7 @@ import { RetrospectiveFlow } from "@/features/memories-retrospective/components/
 import { useRetrospectivePeriods } from "@/features/memories-retrospective/hooks/useRetrospectivePeriods";
 import { getMusicPreferences } from "@/features/onboarding/api/music";
 import { MUSIC_PREFERENCES_QUERY_KEY } from "@/features/onboarding/queryKeys";
+import { ProfileTrendsTab } from "@/features/trends";
 import { colors, fontFamily, spacing } from "@/theme";
 
 import { AvatarPickerMenu } from "../components/AvatarPickerMenu";
@@ -209,6 +210,7 @@ export function MyProfileScreen() {
                   />
                 }
                 onChange={setActiveTab}
+                trendsContent={<ProfileTrendsTab isOwn userId={myUserId} />}
                 recordasContent={
                   <RecordaGrid
                     hasNextPage={recordas.hasNextPage}

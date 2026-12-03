@@ -14,6 +14,7 @@ import { i18n } from "@/i18n";
 import { authApiClient } from "@/services/api";
 
 import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
+import { buildResponse as buildTrendResponse } from "../trends/trendFixtures";
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
@@ -50,6 +51,41 @@ jest.mock("@/features/feed/hooks/useFollowingFeed", () => ({
 jest.mock("@/features/feed/hooks/useGeneralFeed", () => ({
   useGeneralFeed: jest.fn()
 }));
+
+// The Feed reads the timeline (Recordas and trend posts). These tests drive it through the
+// old per-tab mocks, with each Recorda wrapped as a timeline entry.
+type MockTimelineResult = { data?: { pageParams: unknown[]; pages: { items: unknown[] }[] } };
+
+jest.mock("@/features/trends/hooks/useTrendQueries", () => {
+  const wrap = (result: MockTimelineResult | undefined) =>
+    result?.data
+      ? {
+          ...result,
+          data: {
+            ...result.data,
+            pages: result.data.pages.map((page) => ({
+              ...page,
+              // Entries already shaped as timeline entries (trend posts) pass through.
+              items: page.items.map((item) =>
+                (item as { kind?: string }).kind ? item : { kind: "RECORDA", recorda: item }
+              )
+            }))
+          }
+        }
+      : result;
+  return {
+    ...jest.requireActual("@/features/trends/hooks/useTrendQueries"),
+    useTimeline: (scope: string, enabled: boolean) => {
+      const general = jest.requireMock("@/features/feed/hooks/useGeneralFeed");
+      const following = jest.requireMock("@/features/feed/hooks/useFollowingFeed");
+      return wrap(
+        scope === "general" ? general.useGeneralFeed(enabled) : following.useFollowingFeed(enabled)
+      );
+    }
+  };
+});
+
+const asEntry = (recorda: FeedItem) => ({ kind: "RECORDA" as const, recorda });
 
 const mockedUseFollowingFeed = jest.mocked(useFollowingFeed);
 const mockedUseGeneralFeed = jest.mocked(useGeneralFeed);
@@ -563,7 +599,7 @@ describe("FeedScreen", () => {
       const focus = (listId: string, item: FeedItem) =>
         fireEvent(screen.getByTestId(listId), "viewableItemsChanged", {
           changed: [],
-          viewableItems: [{ index: 0, isViewable: true, item, key: item.recorda_id }]
+          viewableItems: [{ index: 0, isViewable: true, item: asEntry(item), key: item.recorda_id }]
         });
 
       const generalList = screen.getByTestId("general-feed-list");
@@ -611,7 +647,9 @@ describe("FeedScreen", () => {
           "viewableItemsChanged",
           {
             changed: [],
-            viewableItems: [{ index: 0, isViewable: true, item: video, key: video.recorda_id }]
+            viewableItems: [
+              { index: 0, isViewable: true, item: asEntry(video), key: video.recorda_id }
+            ]
           }
         );
       const videoIn = (panelId: string) =>
@@ -861,7 +899,7 @@ describe("FeedScreen", () => {
     function viewable(item: FeedItem, index: number) {
       return {
         changed: [],
-        viewableItems: [{ index, isViewable: true, item, key: item.recorda_id }]
+        viewableItems: [{ index, isViewable: true, item: asEntry(item), key: item.recorda_id }]
       };
     }
 
@@ -978,6 +1016,38 @@ describe("FeedScreen", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    it("shows a trend post in the timeline and silences the song when it takes focus", () => {
+      const trendEntry = {
+        kind: "TREND_RESPONSE" as const,
+        trend_response: buildTrendResponse()
+      };
+      mockGeneral(
+        successResult(
+          { items: [withPreview[0], trendEntry] as unknown as FeedItem[], next_cursor: null },
+          false,
+          generalHandlers
+        )
+      );
+      renderScreen();
+      const list = screen.getByTestId("general-feed-list");
+
+      expect(screen.getByTestId("trend-post-resp-1")).toBeTruthy();
+      fireEvent(list, "viewableItemsChanged", viewable(withPreview[0], 0));
+      expect(mockAudioPlayer.play).toHaveBeenCalled();
+
+      fireEvent(list, "viewableItemsChanged", {
+        changed: [],
+        viewableItems: [{ index: 1, isViewable: true, item: trendEntry, key: "trend:resp-1" }]
+      });
+      expect(mockAudioPlayer.pause).toHaveBeenCalled();
+
+      fireEvent.press(screen.getByTestId("trend-post-join"));
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "TrendBuild",
+        expect.objectContaining({ trendId: "trend-1", viaResponseId: "resp-1" })
+      );
     });
 
     it("stays silent when the focused card has no preview", () => {
@@ -1110,7 +1180,7 @@ describe("FeedScreen", () => {
       fireEvent(screen.getByTestId("general-feed-list"), "viewableItemsChanged", {
         changed: [],
         viewableItems: [
-          { index: 1, isViewable: true, item: GENERAL_PAGE.items[1], key: "general-2" }
+          { index: 1, isViewable: true, item: asEntry(GENERAL_PAGE.items[1]), key: "general-2" }
         ]
       });
 

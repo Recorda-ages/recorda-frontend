@@ -108,6 +108,14 @@ describe("RecordaCard", () => {
     renderCard({ ...BASE_ITEM, description: null });
 
     expect(screen.queryByText(/Show I-N-C-R-I-V-E-L!/)).toBeNull();
+    // No empty two-line block is reserved: the date follows the actions directly.
+    expect(screen.queryByTestId("recorda-caption")).toBeNull();
+  });
+
+  it("keeps the caption block when there is a description", () => {
+    renderCard(BASE_ITEM);
+
+    expect(screen.getByTestId("recorda-caption")).toBeTruthy();
   });
 
   it("shows the likes count when greater than zero", () => {
@@ -470,5 +478,18 @@ describe("RecordaCard", () => {
       expect(screen.getByText("12")).toBeTruthy();
       expect(likeButton).not.toBeSelected();
     });
+  });
+});
+
+describe("RecordaCard daily theme", () => {
+  it("labels a Recorda that answered the daily theme", () => {
+    renderCard({ ...BASE_ITEM, theme: { theme_id: "th-1", title: "Música de viagem" } });
+    expect(screen.getByTestId(`recorda-theme-${BASE_ITEM.recorda_id}`)).toBeTruthy();
+    expect(screen.getByLabelText("Tema do dia: Música de viagem")).toBeTruthy();
+  });
+
+  it("shows no label without a theme", () => {
+    renderCard({ ...BASE_ITEM, theme: null });
+    expect(screen.queryByTestId(`recorda-theme-${BASE_ITEM.recorda_id}`)).toBeNull();
   });
 });

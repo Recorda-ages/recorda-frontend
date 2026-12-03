@@ -192,6 +192,36 @@ describe("NotificationsScreen", () => {
     expect(screen.queryByTestId("notification-thumbnail-n-follower")).toBeNull();
   });
 
+  it("shows trend notifications with the trend's card and opens the trend post", async () => {
+    serverPage = {
+      items: [
+        notification({
+          notification_id: "n-trend",
+          trend_image_url: "https://cdn.example.com/trend.jpg",
+          trend_response_id: "resp-1",
+          trend_title: "3 álbuns que contam",
+          type: "TREND_LIKE"
+        }),
+        notification({
+          notification_id: "n-trend-comment",
+          trend_response_id: "resp-2",
+          trend_title: null,
+          type: "TREND_COMMENT"
+        })
+      ],
+      unread_count: 2
+    };
+    renderScreen();
+
+    expect(await screen.findByTestId("notification-thumbnail-n-trend")).toBeTruthy();
+    expect(screen.getByText(/curtiu seu post na trend "3 álbuns que contam"/)).toBeTruthy();
+    // Without the trend's name the copy says just "Trend".
+    expect(screen.getByText(/comentou no seu post na trend "Trend"/)).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("notification-n-trend"));
+    expect(mockNavigate).toHaveBeenCalledWith("TrendResponse", { responseId: "resp-1" });
+  });
+
   it("does not show a Recorda photo on a removal notification", async () => {
     serverPage = {
       items: [

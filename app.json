@@ -33,7 +33,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#151515"
         }
       ],
       "expo-secure-store",
@@ -58,7 +58,13 @@
       "expo-audio",
       "expo-localization",
       "expo-sharing",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "color": "#00E2A9"
+        }
+      ]
     ],
     "scheme": "recorda",
     "extra": {

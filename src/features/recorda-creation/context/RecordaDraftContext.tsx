@@ -11,6 +11,8 @@ export type DraftMedia = RecordaDraftMedia;
 type RecordaDraftContextValue = RecordaDraft & {
   clearMedia: () => void;
   isSongMuted: boolean;
+  /** The user unchecked today's theme: the Recorda goes out without it. */
+  isThemeDeselected: boolean;
   reset: () => void;
   setMentions: (mentions: FriendProfile[]) => void;
   setDescription: (description: string) => void;
@@ -20,6 +22,7 @@ type RecordaDraftContextValue = RecordaDraft & {
   /** Last music search, kept while the flow is open so reopening the sheet shows it again. */
   songQuery: string;
   toggleSongMuted: () => void;
+  toggleThemeDeselected: () => void;
 };
 
 const EMPTY_DRAFT: RecordaDraft = { description: "", media: null, song: null };
@@ -30,6 +33,7 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
   const [draft, setDraft] = useState<RecordaDraft>(EMPTY_DRAFT);
   const [isSongMuted, setIsSongMuted] = useState(false);
   const [songQuery, setSongQuery] = useState("");
+  const [isThemeDeselected, setIsThemeDeselected] = useState(false);
 
   const setMedia = useCallback((media: RecordaDraftMedia) => {
     setDraft((current) =>
@@ -56,11 +60,13 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
   }, []);
 
   const toggleSongMuted = useCallback(() => setIsSongMuted((current) => !current), []);
+  const toggleThemeDeselected = useCallback(() => setIsThemeDeselected((current) => !current), []);
 
   const reset = useCallback(() => {
     setDraft(EMPTY_DRAFT);
     setIsSongMuted(false);
     setSongQuery("");
+    setIsThemeDeselected(false);
   }, []);
 
   useEffect(() => onPrivateStateReset(reset), [reset]);
@@ -70,6 +76,7 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
       ...draft,
       clearMedia,
       isSongMuted,
+      isThemeDeselected,
       reset,
       setDescription,
       setMedia,
@@ -77,19 +84,22 @@ export function RecordaDraftProvider({ children }: PropsWithChildren) {
       setSong,
       setSongQuery,
       songQuery,
-      toggleSongMuted
+      toggleSongMuted,
+      toggleThemeDeselected
     }),
     [
       clearMedia,
       draft,
       isSongMuted,
+      isThemeDeselected,
       reset,
       setDescription,
       setMedia,
       setMentions,
       setSong,
       songQuery,
-      toggleSongMuted
+      toggleSongMuted,
+      toggleThemeDeselected
     ]
   );
 

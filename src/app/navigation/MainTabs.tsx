@@ -1,6 +1,7 @@
 import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
+import { VIGNETTE_BASE_COLOR } from "@/components/ui";
 import { AccountScreen } from "@/features/account";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { FeedScreen, PublishedRecordaScreen, RecordaIntegrationScreen } from "@/features/feed";
@@ -68,7 +69,8 @@ function useTabStackScreenOptions() {
  * The Feed, and the profile Recordas shown as a Feed, paint their background down to the
  * bottom edge, under the tab bar, and lay themselves out around the bar.
  */
-const FEED_LIKE_OPTIONS = { contentStyle: { backgroundColor: "#101A17" } };
+// The Feed paints its background down to the bottom edge, under the tab bar.
+const FEED_LIKE_OPTIONS = { contentStyle: { backgroundColor: VIGNETTE_BASE_COLOR } };
 
 function FeedStackNavigator() {
   const screenOptions = useTabStackScreenOptions();

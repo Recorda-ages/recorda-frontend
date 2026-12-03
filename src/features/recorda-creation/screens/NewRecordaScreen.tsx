@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, useToast } from "@/components/ui";
 import type { FriendProfile } from "@/features/friends/types";
+import { ThemeChip, useTodayTheme } from "@/features/daily-theme";
 import { usePublishRecorda } from "@/features/recorda-publish";
 import { saveCardToGallery } from "@/features/share/services/cardExport";
 import { useAppForeground } from "@/hooks/useAppForeground";
@@ -50,6 +51,9 @@ export function NewRecordaScreen() {
   const insets = useSafeAreaInsets();
   const draft = useRecordaDraft();
   const publishFlow = usePublishRecorda();
+  // Today's theme is checked by default; unchecking it posts the Recorda without a theme.
+  const { data: todayTheme } = useTodayTheme();
+  const themeId = todayTheme && !draft.isThemeDeselected ? todayTheme.theme_id : null;
   const { showToast } = useToast();
   const isFocused = useScreenFocused(navigation);
   const isForeground = useAppForeground();
@@ -80,7 +84,7 @@ export function NewRecordaScreen() {
   }, [draft, navigation, publishFlow.status]);
 
   async function handlePublish() {
-    const publishDraft = toPublishRecordaDraft(draft);
+    const publishDraft = toPublishRecordaDraft({ ...draft, themeId });
     if (!publishDraft) return;
 
     if (publishFlow.status === "error") await publishFlow.retry(publishDraft);
@@ -246,6 +250,17 @@ export function NewRecordaScreen() {
               </View>
             }
           />
+
+          {todayTheme ? (
+            <View style={styles.themeRow}>
+              <ThemeChip
+                onToggle={isPublishing ? undefined : draft.toggleThemeDeselected}
+                selected={!draft.isThemeDeselected}
+                testID="new-recorda-theme-chip"
+                title={todayTheme.title}
+              />
+            </View>
+          ) : null}
         </ScrollView>
 
         {publishFlow.error ? (
@@ -376,6 +391,10 @@ const SLEEVE_HEIGHT = 222;
 const VINYL_SIZE = 185;
 
 const styles = StyleSheet.create({
+  themeRow: {
+    paddingHorizontal: 4,
+    paddingTop: 16
+  },
   body: { flex: 1 },
   cover: {
     backgroundColor: colors.neutrals[900],
