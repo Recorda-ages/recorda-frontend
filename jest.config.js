@@ -16,6 +16,7 @@ module.exports = {
     "^expo-video$": "<rootDir>/tests/mocks/expoVideo.tsx",
     "^react-native-safe-area-context$": "<rootDir>/tests/mocks/safeAreaContext.tsx",
     "^react-native-screens$": "<rootDir>/tests/mocks/reactNativeScreens.tsx",
+    "^@shopify/react-native-skia$": "<rootDir>/tests/mocks/reactNativeSkia.tsx",
     "^@/(.*)$": "<rootDir>/src/$1"
   },
   setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"],

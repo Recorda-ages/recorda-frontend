@@ -1029,6 +1029,17 @@
     }
   },
   "newRecorda": {
+    "filterError": "Couldn't apply the filter. Try again or use the original photo.",
+    "filters": {
+      "original": "Original",
+      "vivid": "Vivid",
+      "warm": "Warm",
+      "cool": "Cool",
+      "fade": "Fade",
+      "mono": "B&W",
+      "noir": "Noir",
+      "sepia": "Sepia"
+    },
     "media": "Media",
     "photo": "Photo",
     "video": "Video",
