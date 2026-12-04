@@ -1117,6 +1117,23 @@
       "generic": "No se pudo publicar. Inténtalo de nuevo.",
       "search": "No se pudo buscar ahora."
     },
+    "countdown": {
+      "label": "Nueva en {{time}}",
+      "arriving": "Nueva trend en camino",
+      "daysHours": "{{days}}d {{hours}}h",
+      "hoursMinutes": "{{hours}}h {{minutes}}min",
+      "minutes": "{{minutes}}min",
+      "a11y": "La próxima trend sale en {{time}}",
+      "unit": {
+        "day_one": "{{count}} día",
+        "day_other": "{{count}} días",
+        "hour_one": "{{count}} hora",
+        "hour_other": "{{count}} horas",
+        "minute_one": "{{count}} minuto",
+        "minute_other": "{{count}} minutos",
+        "join": "{{first}} y {{last}}"
+      }
+    },
     "weekly": {
       "kicker": "Trend de la semana",
       "endsOn": "hasta el {{date}}",

@@ -22,6 +22,7 @@ import { useWelcomeCovers } from "@/features/get-started/hooks/useWelcomeCovers"
 import { colors, fontFamily } from "@/theme";
 
 import { AuthorAvatar } from "../components/AuthorAvatar";
+import { TrendCountdown } from "../components/TrendCountdown";
 import { type TemplateItem, TrendTemplate } from "../components/TrendTemplate";
 import { useCurrentTrend, useTrendResponses } from "../hooks/useTrendQueries";
 import type { CurrentTrend, TrendResponse } from "../types";
@@ -97,6 +98,7 @@ export function TrendsScreen() {
               ? openResponse(trend.my_response_id)
               : navigation.navigate("TrendBuild", { trendId: trend.trend_id })
           }
+          onNextTrend={() => void current.refetch()}
           onOpenTrend={() => openTrend(trend.trend_id)}
           recent={recent}
           trend={trend}
@@ -181,12 +183,13 @@ export function TrendsScreen() {
 
 type WeeklyCardProps = Readonly<{
   onMake: () => void;
+  onNextTrend: () => void;
   onOpenTrend: () => void;
   recent: TrendResponse[];
   trend: CurrentTrend;
 }>;
 
-function WeeklyCard({ onMake, onOpenTrend, recent, trend }: WeeklyCardProps) {
+function WeeklyCard({ onMake, onNextTrend, onOpenTrend, recent, trend }: WeeklyCardProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   // People you follow first, then anyone; three cards make the fan.
@@ -208,7 +211,14 @@ function WeeklyCard({ onMake, onOpenTrend, recent, trend }: WeeklyCardProps) {
 
   return (
     <View style={styles.weekly} testID="trends-weekly-card">
-      <AppText style={styles.kicker}>{t("trends.weekly.kicker")}</AppText>
+      <View style={styles.kickerRow}>
+        <AppText style={styles.kicker}>{t("trends.weekly.kicker")}</AppText>
+        <TrendCountdown
+          onElapsed={onNextTrend}
+          target={trend.next_trend_at}
+          testID="trends-countdown"
+        />
+      </View>
 
       <Pressable
         accessibilityLabel={t("trends.openTrendA11y", { title: trend.title })}
@@ -434,6 +444,11 @@ const styles = StyleSheet.create({
     color: colors.primary[300],
     fontFamily: fontFamily.primary.semiBold,
     fontSize: 13
+  },
+  kickerRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between"
   },
   make: {
     flex: 1

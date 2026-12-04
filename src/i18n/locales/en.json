@@ -1117,6 +1117,23 @@
       "generic": "Couldn't post. Try again.",
       "search": "Couldn't search right now."
     },
+    "countdown": {
+      "label": "New in {{time}}",
+      "arriving": "New trend on its way",
+      "daysHours": "{{days}}d {{hours}}h",
+      "hoursMinutes": "{{hours}}h {{minutes}}m",
+      "minutes": "{{minutes}}m",
+      "a11y": "The next trend comes out in {{time}}",
+      "unit": {
+        "day_one": "{{count}} day",
+        "day_other": "{{count}} days",
+        "hour_one": "{{count}} hour",
+        "hour_other": "{{count}} hours",
+        "minute_one": "{{count}} minute",
+        "minute_other": "{{count}} minutes",
+        "join": "{{first}} and {{last}}"
+      }
+    },
     "weekly": {
       "kicker": "Trend of the week",
       "endsOn": "until {{date}}",
