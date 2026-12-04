@@ -164,6 +164,7 @@ export function PublishedRecordaScreen() {
             navigation.navigate("ShareCard", {
               artistName: remoteItem.song_artist_name,
               coverUrl: remoteItem.song_cover_url || null,
+              description: remoteItem.description,
               mediaUri: resolveApiAssetUrl(remoteItem.media_url),
               mediaType: remoteItem.media_type === "VIDEO" ? "video" : "photo",
               songTitle: remoteItem.song_title
@@ -226,6 +227,7 @@ export function PublishedRecordaScreen() {
                 navigation.navigate("ShareCard", {
                   artistName: post.song.artistName,
                   coverUrl: post.song.coverUrl || remoteItem?.song_cover_url || null,
+                  description: post.description,
                   mediaUri: post.mediaUrl,
                   mediaType: post.mediaType === "VIDEO" ? "video" : "photo",
                   songTitle: post.song.title

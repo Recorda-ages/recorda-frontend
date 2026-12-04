@@ -656,7 +656,22 @@
     "shareDialogTitle": "Share Recorda",
     "shareErrorTitle": "Share error",
     "shareErrorMessage": "Could not share. Please try again.",
-    "logo": "recorda."
+    "logo": "recorda.",
+    "background": "Background",
+    "caption": "Caption",
+    "styles": {
+      "blur": "Blur",
+      "glow": "Glow",
+      "disc": "Disc"
+    },
+    "backgrounds": {
+      "photo": "Blurred photo",
+      "album": "Album cover",
+      "light": "Light",
+      "mint": "Mint",
+      "teal": "Green",
+      "dark": "Dark"
+    }
   },
   "retrospectiveSummary": {
     "posterTitle": "{{period}} Retrospective",

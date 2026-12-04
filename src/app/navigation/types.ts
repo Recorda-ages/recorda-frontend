@@ -40,6 +40,8 @@ type ShareCardParams = {
   songTitle: string;
   artistName: string;
   coverUrl: string | null;
+  /** The recorda's description; the card can show it as a caption. */
+  description?: string | null;
 };
 
 /** Screens pushed from either tab, so each tab stack registers them. */

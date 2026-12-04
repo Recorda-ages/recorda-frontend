@@ -520,6 +520,7 @@ describe("PublishedRecordaScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("ShareCard", {
       artistName: "Artist",
       coverUrl: "https://cdn.example.com/own-cover.jpg",
+      description: "Minha lembrança",
       mediaUri: "https://cdn.example.com/own.jpg",
       mediaType: "photo",
       songTitle: "Song"
@@ -532,6 +533,7 @@ describe("PublishedRecordaScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("ShareCard", {
       artistName: "The American Dawn",
       coverUrl: null,
+      description: "Show I-N-C-R-I-V-E-L!",
       mediaUri: expect.any(String),
       mediaType: "photo",
       songTitle: "The Edge"
