@@ -1241,7 +1241,8 @@
     "signInPosted": "Welcome back. Card posted."
   },
   "trendExport": {
-    "invite": "Make yours on",
+    "inviteAfter": "and make yours",
+    "inviteBefore": "Get",
     "share": "Share",
     "save": "Save",
     "saved": "Card saved to your photos.",

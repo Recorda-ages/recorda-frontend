@@ -1241,7 +1241,8 @@
     "signInPosted": "Bienvenido de nuevo. Tarjeta publicada."
   },
   "trendExport": {
-    "invite": "Haz el tuyo en",
+    "inviteAfter": "y haz el tuyo",
+    "inviteBefore": "Descarga",
     "share": "Compartir",
     "save": "Guardar",
     "saved": "Tarjeta guardada en la galería.",

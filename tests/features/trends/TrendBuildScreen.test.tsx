@@ -91,7 +91,7 @@ describe("TrendBuildScreen", () => {
     // The exported image, and only it, invites whoever sees it to make theirs.
     const exportCard = screen.getByTestId("trend-build-export-card");
     expect(within(exportCard).getByTestId("trend-template-invite")).toBeTruthy();
-    expect(within(exportCard).getByText(/Faça o seu no/)).toBeTruthy();
+    expect(within(exportCard).getByText(/Baixe o.*e faça o seu/)).toBeTruthy();
     expect(screen.getAllByTestId("trend-template-invite")).toHaveLength(1);
     fireEvent.press(screen.getByTestId("trend-build-post"));
 

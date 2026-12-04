@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View } from "react-native";
+import { Icon } from "react-native-paper";
 
 import { AppText } from "@/components/ui";
 import { fontFamily } from "@/theme";
@@ -21,12 +22,15 @@ export type TemplateItem = {
   title: string;
 } | null;
 
+/** The invite's copy around the wordmark: "Baixe o" recorda. "e faça o seu". */
+export type TrendInvite = Readonly<{ after: string; before: string }>;
+
 type TrendTemplateProps = Readonly<{
   /**
    * Only on the exported image: a small line at the bottom inviting whoever sees it to make
    * their own ("Faça o seu no" + the wordmark). Never on the cards inside the app.
    */
-  invite?: string;
+  invite?: TrendInvite;
   itemCount: number;
   itemType: TrendKind;
   /** One entry per position; null leaves the slot empty (while building). */
@@ -126,28 +130,30 @@ export function TrendTemplate({
             </View>
           </View>
         )}
-        {invite ? <Invite text={invite} theme={theme} /> : null}
+        {invite ? <Invite invite={invite} theme={theme} /> : null}
       </View>
     </View>
   );
 }
 
-/** The exported image's invite: discreet, but legible over covers and on every theme. */
-function Invite({ text, theme }: Readonly<{ text: string; theme: TrendTheme }>) {
+/** The exported image's invite: loose text with the Apple logo, discreet but legible. */
+function Invite({ invite, theme }: Readonly<{ invite: TrendInvite; theme: TrendTheme }>) {
   const paper = theme === "PAPER";
+  const strong = paper ? "#141414" : "#FFFFFF";
   return (
     <View pointerEvents="none" style={styles.inviteWrap} testID="trend-template-invite">
-      <View style={[styles.invite, paper ? styles.invitePaper : styles.inviteDark]}>
+      <View style={[styles.invite, paper ? null : styles.inviteShadow]}>
+        <Icon color={strong} size={11} source="apple" />
         <AppText
           style={[
             styles.inviteText,
-            { color: paper ? "rgba(20,20,20,0.62)" : "rgba(255,255,255,0.76)" }
+            paper ? null : styles.inviteTextShadow,
+            { color: paper ? "rgba(20,20,20,0.62)" : "rgba(255,255,255,0.8)" }
           ]}
         >
-          {text}{" "}
-          <AppText style={[styles.inviteMark, { color: paper ? "#141414" : "#FFFFFF" }]}>
-            {BRAND_MARK}
-          </AppText>
+          {invite.before}{" "}
+          <AppText style={[styles.inviteMark, { color: strong }]}>{BRAND_MARK}</AppText>{" "}
+          {invite.after}
         </AppText>
       </View>
     </View>
@@ -403,24 +409,29 @@ const styles = StyleSheet.create({
     flexWrap: "wrap"
   },
   invite: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4
   },
-  inviteDark: {
-    backgroundColor: "rgba(0,0,0,0.5)"
+  inviteShadow: {
+    shadowColor: "#000000",
+    shadowOffset: { height: 1, width: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 4
   },
   inviteMark: {
     fontFamily: fontFamily.display.bold,
     fontSize: 10.5
   },
-  invitePaper: {
-    backgroundColor: "rgba(20,20,20,0.06)"
-  },
   inviteText: {
     fontFamily: fontFamily.primary.semiBold,
-    fontSize: 9.5,
+    fontSize: 10,
     letterSpacing: 0.2
+  },
+  inviteTextShadow: {
+    textShadowColor: "rgba(0,0,0,0.6)",
+    textShadowOffset: { height: 1, width: 0 },
+    textShadowRadius: 6
   },
   inviteWrap: {
     alignItems: "center",

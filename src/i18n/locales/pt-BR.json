@@ -1244,7 +1244,8 @@
     "signInPosted": "Bem-vindo de volta. Card postado."
   },
   "trendExport": {
-    "invite": "Faça o seu no",
+    "inviteAfter": "e faça o seu",
+    "inviteBefore": "Baixe o",
     "share": "Compartilhar",
     "save": "Salvar",
     "saved": "Card salvo na galeria.",
