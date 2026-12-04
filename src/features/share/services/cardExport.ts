@@ -1,8 +1,11 @@
+import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Linking, Platform } from "react-native";
 import type { Social } from "react-native-share";
 
 import { i18n } from "@/i18n";
+import { AUTH_TOKEN_KEY, isApiUrl } from "@/services/api";
+import { secureStorage } from "@/services/storage";
 
 const INSTAGRAM_ANDROID_PACKAGE = "com.instagram.android";
 const INSTAGRAM_STORIES_SCHEME = "instagram-stories://share";
@@ -106,4 +109,47 @@ export async function saveCardToGallery(
 
   await MediaLibrary.Asset.create(uri);
   return "saved";
+}
+
+// Native image/video tools can't send auth headers, so protected media is downloaded first.
+// The token is read from storage directly: the cached query may not be loaded yet on first render.
+// Only our API gets the token; local files and other hosts are handed to the native tools as-is.
+// `downloaded` marks a temporary copy a screen created, to be deleted after use.
+export async function resolveLocalMediaUri(
+  uri: string
+): Promise<{ downloaded: boolean; uri: string }> {
+  if (!/^https?:\/\//.test(uri) || !isApiUrl(uri)) return { downloaded: false, uri };
+  const token = await secureStorage.getItem(AUTH_TOKEN_KEY);
+  if (!token) return { downloaded: false, uri };
+  const file = await File.downloadFileAsync(uri, Paths.cache, {
+    headers: { Authorization: `Bearer ${token}` },
+    idempotent: true
+  });
+  return { downloaded: true, uri: file.uri };
+}
+
+/** Deletes a temporary file a screen created (downloads, crops, captures). */
+export function deleteTemporaryFile(uri: string | null | undefined) {
+  if (!uri?.startsWith("file://")) return;
+  try {
+    new File(uri).delete();
+  } catch {
+    // Already gone, or never written: nothing to clean up.
+  }
+}
+
+/**
+ * Saves a Recorda's own photo or video, served by the API, to the device gallery: it is
+ * downloaded with the user's token first, since the gallery can't send auth headers.
+ */
+export async function saveMediaToGallery(
+  uri: string,
+  mediaType: "photo" | "video"
+): Promise<"saved" | "permission-denied"> {
+  const local = await resolveLocalMediaUri(uri);
+  try {
+    return await saveCardToGallery(local.uri, mediaType);
+  } finally {
+    if (local.downloaded) deleteTemporaryFile(local.uri);
+  }
 }

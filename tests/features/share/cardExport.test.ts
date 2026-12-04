@@ -3,10 +3,17 @@ import * as Sharing from "expo-sharing";
 import { Linking } from "react-native";
 import Share from "react-native-share";
 
+import { File } from "expo-file-system";
+
 import {
   saveCardToGallery,
+  saveMediaToGallery,
   shareCardToInstagramStories
 } from "@/features/share/services/cardExport";
+import { AUTH_TOKEN_KEY } from "@/services/api";
+import { secureStorage } from "@/services/storage";
+
+import { mockDeleteFile } from "../../mocks/expoFileSystem";
 
 jest.mock("expo-media-library", () => ({
   requestPermissionsAsync: jest.fn(),
@@ -98,5 +105,30 @@ describe("Instagram Stories on iOS", () => {
       expect.objectContaining({ appId: "123", backgroundImage: "file://card.png" })
     );
     expect(shareAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveMediaToGallery", () => {
+  it("downloads the API's media with the user's token, saves it and deletes the copy", async () => {
+    jest
+      .spyOn(secureStorage, "getItem")
+      .mockImplementation(async (key) => (key === AUTH_TOKEN_KEY ? "token-1" : null));
+    const download = jest
+      .mocked(File.downloadFileAsync)
+      .mockResolvedValueOnce(new File("file:///cache/r1.mp4") as never);
+    requestPermissions.mockResolvedValueOnce({ granted: true });
+
+    await expect(
+      saveMediaToGallery("http://localhost:8000/api/v1/recordas/media/r1.mp4", "video")
+    ).resolves.toBe("saved");
+
+    expect(download).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/recordas/media/r1.mp4",
+      expect.anything(),
+      expect.objectContaining({ headers: { Authorization: "Bearer token-1" } })
+    );
+    expect(requestPermissions).toHaveBeenCalledWith(true, ["video"]);
+    expect(createAsset).toHaveBeenCalledWith("file:///cache/r1.mp4");
+    expect(mockDeleteFile).toHaveBeenCalledWith("file:///cache/r1.mp4");
   });
 });

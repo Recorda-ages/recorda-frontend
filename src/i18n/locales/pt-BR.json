@@ -517,6 +517,10 @@
     "empty": "Nenhuma música encontrada. Tente outro nome ou artista."
   },
   "publishedRecorda": {
+    "saveToGallery": "Salvar na galeria",
+    "savedToGallery": "Salvo na galeria",
+    "saveToGalleryError": "Não foi possível salvar na galeria. Tente novamente.",
+    "saveToGalleryPermission": "Permita o acesso à galeria nas configurações para salvar.",
     "title": "Seu recorda",
     "back": "Voltar",
     "open": "Ver detalhes da Recorda",

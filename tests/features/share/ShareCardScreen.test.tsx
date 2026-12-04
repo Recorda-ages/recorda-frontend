@@ -42,6 +42,7 @@ jest.mock("@react-navigation/native", () => {
 });
 
 jest.mock("@/features/share/services/cardExport", () => ({
+  ...jest.requireActual("@/features/share/services/cardExport"),
   shareCardToInstagramStories: jest.fn(),
   saveCardToGallery: jest.fn()
 }));

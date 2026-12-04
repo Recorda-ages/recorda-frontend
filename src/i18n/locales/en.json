@@ -516,6 +516,10 @@
     "empty": "No songs found. Try another name or artist."
   },
   "publishedRecorda": {
+    "saveToGallery": "Save to gallery",
+    "savedToGallery": "Saved to gallery",
+    "saveToGalleryError": "Couldn't save to the gallery. Try again.",
+    "saveToGalleryPermission": "Allow gallery access in Settings to save.",
     "title": "Your recorda",
     "back": "Back",
     "open": "View Recorda details",

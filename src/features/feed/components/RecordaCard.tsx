@@ -52,6 +52,8 @@ type RecordaCardProps = Readonly<{
   onComment: () => void;
   onDelete?: () => void;
   onReport: () => void;
+  /** Only the profile's own Recordas feed offers it; without it the menu has no such item. */
+  onSaveToGallery?: () => void;
   onToggleLike: (liked: boolean) => Promise<void>;
   /** Only the author's own Recorda can be shared; without it the card has no share button. */
   onShare?: () => void;
@@ -88,6 +90,7 @@ export function RecordaCard({
   onComment,
   onDelete,
   onReport,
+  onSaveToGallery,
   onToggleLike,
   onShare,
   ownership
@@ -429,6 +432,14 @@ export function RecordaCard({
             closeMenu();
             onReport();
           }}
+          onSaveToGallery={
+            onSaveToGallery
+              ? () => {
+                  closeMenu();
+                  onSaveToGallery();
+                }
+              : undefined
+          }
           ownership={ownership}
         />
       ) : null}
@@ -475,12 +486,14 @@ function RecordaCardMenu({
   onClose,
   onDelete,
   onReport,
+  onSaveToGallery,
   ownership
 }: Readonly<{
   anchor: MenuAnchor | null;
   onClose: () => void;
   onDelete?: () => void;
   onReport: () => void;
+  onSaveToGallery?: () => void;
   ownership: "own" | "other";
 }>) {
   const { t } = useTranslation();
@@ -515,6 +528,17 @@ function RecordaCardMenu({
         style={[styles.menu, position, !isPlaced && styles.menuHidden]}
         testID="recorda-card-menu"
       >
+        {ownership === "own" && onSaveToGallery ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onSaveToGallery}
+            style={styles.menuItem}
+            testID="recorda-card-menu-save"
+          >
+            <Icon color={colors.neutrals[200]} size={MENU_ICON_SIZE} source="download-outline" />
+            <AppText style={styles.menuLabel}>{t("publishedRecorda.saveToGallery")}</AppText>
+          </Pressable>
+        ) : null}
         {ownership === "own" ? (
           <Pressable
             accessibilityRole="button"

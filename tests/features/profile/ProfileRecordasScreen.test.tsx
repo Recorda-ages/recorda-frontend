@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { I18nextProvider } from "react-i18next";
 
+import { ToastProvider } from "@/components/ui";
 import { FeedProvider } from "@/features/feed";
+import * as CardExport from "@/features/share/services/cardExport";
 import { feedService } from "@/features/feed/services/feedService";
 import { FeedAudioProvider } from "@/features/feed/state/FeedAudioContext";
 import type { RecordaDetailResponse } from "@/features/feed/types";
@@ -66,7 +68,9 @@ function renderScreen() {
       <QueryClientProvider client={client}>
         <FeedProvider>
           <FeedAudioProvider>
-            <ProfileRecordasScreen />
+            <ToastProvider>
+              <ProfileRecordasScreen />
+            </ToastProvider>
           </FeedAudioProvider>
         </FeedProvider>
       </QueryClientProvider>
@@ -164,4 +168,43 @@ it("offers to try again when a Recorda fails to load", async () => {
   expect(
     await screen.findByRole("button", { name: "Tentar novamente" }, { timeout: 4000 })
   ).toBeTruthy();
+});
+
+it("saves the user's own photo to the gallery from the menu, with a toast", async () => {
+  const save = jest.spyOn(CardExport, "saveMediaToGallery").mockResolvedValue("saved");
+  renderScreen();
+  await screen.findByTestId("feed-post-r2");
+
+  fireEvent.press(
+    within(screen.getByTestId("feed-post-r2")).getByRole("button", { name: "Mais opções" })
+  );
+  fireEvent.press(screen.getByRole("button", { name: "Salvar na galeria" }));
+
+  expect(save).toHaveBeenCalledWith("https://cdn.example.com/r2.jpg", "photo");
+  expect(await screen.findByText("Salvo na galeria")).toBeTruthy();
+});
+
+it("says so when the gallery can't be written to", async () => {
+  jest.spyOn(CardExport, "saveMediaToGallery").mockRejectedValue(new Error("disk"));
+  renderScreen();
+  await screen.findByTestId("feed-post-r2");
+
+  fireEvent.press(
+    within(screen.getByTestId("feed-post-r2")).getByRole("button", { name: "Mais opções" })
+  );
+  fireEvent.press(screen.getByRole("button", { name: "Salvar na galeria" }));
+
+  expect(
+    await screen.findByText("Não foi possível salvar na galeria. Tente novamente.")
+  ).toBeTruthy();
+});
+
+it("offers no gallery save on someone else's Recordas", async () => {
+  mockParams = { recordaId: "r2", userId: "lucas", username: "lucas_almeida" };
+  renderScreen();
+  await screen.findByTestId("feed-post-r2");
+
+  fireEvent.press(screen.getAllByRole("button", { name: "Mais opções" })[0]);
+
+  expect(screen.queryByRole("button", { name: "Salvar na galeria" })).toBeNull();
 });

@@ -516,6 +516,10 @@
     "empty": "No se encontraron canciones. Prueba otro nombre o artista."
   },
   "publishedRecorda": {
+    "saveToGallery": "Guardar en la galería",
+    "savedToGallery": "Guardado en la galería",
+    "saveToGalleryError": "No se pudo guardar en la galería. Inténtalo de nuevo.",
+    "saveToGalleryPermission": "Permite el acceso a la galería en Ajustes para guardar.",
     "title": "Tu recorda",
     "back": "Volver",
     "open": "Ver detalles de la Recorda",
