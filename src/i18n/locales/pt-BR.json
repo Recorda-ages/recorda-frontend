@@ -1206,7 +1206,14 @@
   "themes": {
     "today": "Tema do dia",
     "chipA11y": "Tema do dia: {{title}}",
-    "toggleHint": "Marca ou desmarca o tema do dia neste Recorda"
+    "toggleHint": "Marca ou desmarca o tema do dia neste Recorda",
+    "todayLabel": "Tema de hoje:",
+    "record": "Registrar",
+    "barHint": "Abre a câmera para registrar um recorda com o tema",
+    "removed": "Tema removido deste recorda.",
+    "undo": "Desfazer",
+    "removeA11y": "Remover o tema {{title}} deste recorda",
+    "restoreA11y": "Usar de novo o tema {{title}}"
   },
   "getStarted": {
     "welcome": {

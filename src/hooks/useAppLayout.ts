@@ -27,6 +27,17 @@ const TAB_BAR_MIN_BOTTOM_GAP = 12;
 
 /** Top bar of the Feed and of the camera ("Para você · Seguindo" / "Novo recorda"). */
 export const SCREEN_TOP_BAR_HEIGHT = 54;
+/**
+ * Row under that bar with today's theme, on the Feed and on the camera alike, so the camera
+ * frame keeps lining up with the Feed's media. Only there when the day has a theme.
+ */
+export const THEME_ROW_HEIGHT = 40;
+
+/**
+ * Extra height above the media that a screen adds under its top bar (the theme row). The Feed
+ * provides it to its cards, which size their media with `useMediaFrame`.
+ */
+export const MediaFrameExtraTopContext = createContext(0);
 /** Author and compact song metadata shown immediately above the media. */
 export const MEDIA_AUTHOR_HEIGHT = 54;
 /** Under the media in the Feed: caption and comment preview. */
@@ -60,9 +71,11 @@ export type MediaFrame = Readonly<{
 
 export function computeMediaFrame(
   window: Readonly<{ height: number; width: number }>,
-  insets: Pick<EdgeInsets, "bottom" | "top">
+  insets: Pick<EdgeInsets, "bottom" | "top">,
+  extraTop = 0
 ): MediaFrame {
-  const pageHeight = window.height - insets.top - SCREEN_TOP_BAR_HEIGHT - tabBarBandHeight(insets);
+  const pageHeight =
+    window.height - insets.top - SCREEN_TOP_BAR_HEIGHT - extraTop - tabBarBandHeight(insets);
   const height = Math.max(
     pageHeight - MEDIA_AUTHOR_HEIGHT - MEDIA_CAPTION_HEIGHT - MEDIA_ACTIONS_HEIGHT,
     180
@@ -72,7 +85,7 @@ export function computeMediaFrame(
     height: Math.round(height),
     pageHeight: Math.round(pageHeight),
     radius: MEDIA_RADIUS,
-    top: Math.round(insets.top + SCREEN_TOP_BAR_HEIGHT + MEDIA_AUTHOR_HEIGHT),
+    top: Math.round(insets.top + SCREEN_TOP_BAR_HEIGHT + extraTop + MEDIA_AUTHOR_HEIGHT),
     width: Math.round(window.width - MEDIA_HORIZONTAL_MARGIN * 2)
   };
 }
@@ -81,15 +94,17 @@ export function computeMediaFrame(
  * The rectangle a Recorda's media takes on screen. The Feed shows every post in it and the
  * camera frames the shot in the same one, so what is framed is exactly what is posted.
  */
-export function useMediaFrame(): MediaFrame {
+export function useMediaFrame(extraTop?: number): MediaFrame {
   const window = useWindowDimensions();
   const insets = useDeviceInsets();
+  const providedExtraTop = useContext(MediaFrameExtraTopContext);
+  const offset = extraTop ?? providedExtraTop;
 
   return useMemo(
-    () => computeMediaFrame(window, insets),
+    () => computeMediaFrame(window, insets, offset),
     // Only these values change the frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [window.height, window.width, insets.top, insets.bottom]
+    [window.height, window.width, insets.top, insets.bottom, offset]
   );
 }
 

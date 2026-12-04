@@ -22,7 +22,8 @@ import { Button, ErrorState, GlassBackground, Loading, VIGNETTE_BASE_COLOR } fro
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
-import { useMediaFrame } from "@/hooks/useAppLayout";
+import { TodayThemeBar, useTodayTheme } from "@/features/daily-theme";
+import { MediaFrameExtraTopContext, THEME_ROW_HEIGHT, useMediaFrame } from "@/hooks/useAppLayout";
 import { useReportDialog } from "@/features/moderation";
 import { useNotifications } from "@/features/notifications";
 import {
@@ -143,7 +144,10 @@ export function FeedScreen() {
   const { t } = useTranslation();
   const { width: pageWidth } = useWindowDimensions();
   // One post per page, its media in the rectangle the camera frames shots in.
-  const frame = useMediaFrame();
+  const { data: todayTheme } = useTodayTheme();
+  // The theme row sits under the tabs; the camera has the same one, so both frames line up.
+  const themeRowHeight = todayTheme ? THEME_ROW_HEIGHT : 0;
+  const frame = useMediaFrame(themeRowHeight);
   const [commentsFor, setCommentsFor] = useState<FeedItem | null>(null);
   const { deletedIds } = useFeed();
   const { setActivePreview } = useFeedAudioActions();
@@ -562,6 +566,9 @@ export function FeedScreen() {
           tabs={<FeedTabs activeTab={activeTab} onChange={selectTab} position={pagerPosition} />}
           unreadCount={unreadCount}
         />
+        {todayTheme ? (
+          <TodayThemeBar onPress={() => navigation.navigate("Creation")} title={todayTheme.title} />
+        ) : null}
         <Animated.ScrollView
           bounces={false}
           decelerationRate="fast"
@@ -581,8 +588,10 @@ export function FeedScreen() {
           testID="feed-pager"
         >
           <ScreenVisibilityProvider visible={isScreenFocused}>
-            {generalFeed}
-            {followingFeed}
+            <MediaFrameExtraTopContext.Provider value={themeRowHeight}>
+              {generalFeed}
+              {followingFeed}
+            </MediaFrameExtraTopContext.Provider>
           </ScreenVisibilityProvider>
         </Animated.ScrollView>
       </SafeAreaView>
