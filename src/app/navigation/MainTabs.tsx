@@ -10,7 +10,12 @@ import { FriendsScreen } from "@/features/friends";
 import { LanguageSettingsScreen } from "@/features/language";
 import { NotificationsScreen } from "@/features/notifications";
 import { EditMusicPreferencesRoute } from "@/features/onboarding/screens/EditMusicPreferencesRoute";
-import { MyProfileScreen, ProfileRecordasScreen, UserProfileScreen } from "@/features/profile";
+import {
+  MyProfileScreen,
+  ProfileCoverEditScreen,
+  ProfileRecordasScreen,
+  UserProfileScreen
+} from "@/features/profile";
 import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
 import { TrendsScreen } from "@/features/trends";
@@ -163,6 +168,7 @@ function ProfileStackNavigator() {
         component={ProfileRecordasScreen}
         options={FEED_LIKE_OPTIONS}
       />
+      <ProfileStack.Screen name="ProfileCoverEdit" component={ProfileCoverEditScreen} />
       <ProfileStack.Screen name="Settings" component={SettingsRoute} />
       <ProfileStack.Screen name="SettingsPending" component={SettingsPendingScreen} />
       <ProfileStack.Screen name="EditMusicPreferences" component={EditMusicPreferencesRoute} />

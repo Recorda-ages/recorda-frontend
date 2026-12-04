@@ -8,6 +8,8 @@ import type { FollowStatus } from "@/features/follow";
  */
 export type ProfileRead = {
   can_view_content: boolean;
+  /** The chosen cover. Absent on a backend without the cover routes: treated as AUTO. */
+  cover?: ProfileCover;
   /** `null` quando o backend não expõe os contadores (perfil privado, segundo a #109). */
   counts: ProfileCounts | null;
   favorite_song: ProfileFavoriteSong | null;
@@ -19,6 +21,18 @@ export type ProfileRead = {
   streak: ProfileStreak | null;
   user_id: string;
   username: string;
+};
+
+/**
+ * Profile cover (`PUT /users/me/cover`). AUTO: built by the app from the profile's music.
+ * MUSIC: 1 to 4 images picked from the person's music. PHOTO: an uploaded photo.
+ */
+export type ProfileCoverMode = "AUTO" | "MUSIC" | "PHOTO";
+
+export type ProfileCover = {
+  image_urls: string[];
+  mode: ProfileCoverMode;
+  photo_url: string | null;
 };
 
 export type ProfileCounts = {
