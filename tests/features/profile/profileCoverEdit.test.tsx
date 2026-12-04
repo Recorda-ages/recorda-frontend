@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import { I18nextProvider } from "react-i18next";
 import { PaperProvider } from "react-native-paper";
 
@@ -14,6 +15,13 @@ import { coverImagesFor } from "@/features/profile/utils/profileCoverImages";
 import { i18n } from "@/i18n";
 import { AUTH_TOKEN_QUERY_KEY } from "@/services/api";
 import { paperTheme } from "@/theme";
+
+import { mockSaveAsync, resetImageManipulatorMock } from "../../mocks/expoImageManipulator";
+import {
+  mockLaunchImageLibraryAsync,
+  mockRequestMediaLibraryPermissionsAsync,
+  resetImagePickerMock
+} from "../../mocks/expoImagePicker";
 
 jest.mock("@/features/profile/services/profileService", () => ({
   profileService: {
@@ -38,6 +46,7 @@ jest.mock("@react-navigation/native", () => ({
 const mockGetMyProfile = profileService.getMyProfile as jest.Mock;
 const mockGetUserRecordas = profileService.getUserRecordas as jest.Mock;
 const mockUpdateCover = profileService.updateCover as jest.Mock;
+const mockUploadCoverPhoto = profileService.uploadCoverPhoto as jest.Mock;
 
 const ME: CurrentUser = {
   name: "Natalia Yuk",
@@ -102,6 +111,8 @@ function renderEditor() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  resetImagePickerMock();
+  resetImageManipulatorMock();
   void i18n.changeLanguage("pt-BR");
   (getMusicPreferences as jest.Mock).mockResolvedValue({ artists: [], genres: [], track: null });
   mockGetUserRecordas.mockResolvedValue({
@@ -210,5 +221,66 @@ describe("ProfileCoverEditScreen", () => {
     fireEvent.press(await screen.findByTestId("profile-cover-mode-PHOTO"));
     expect(screen.getByText("Escolher da galeria")).toBeTruthy();
     expect(screen.getByTestId("profile-cover-save")).toBeDisabled();
+  });
+
+  it("uploads a gallery photo, resized, as the cover", async () => {
+    mockGetMyProfile.mockResolvedValue(profileWith());
+    mockLaunchImageLibraryAsync.mockResolvedValue({
+      assets: [{ height: 3000, uri: "file://original.jpg", width: 4000 }],
+      canceled: false
+    });
+    mockUploadCoverPhoto.mockResolvedValue({
+      image_urls: [],
+      mode: "PHOTO",
+      photo_url: "/api/v1/recordas/media/cover-1.jpg"
+    });
+    renderEditor();
+
+    fireEvent.press(await screen.findByTestId("profile-cover-mode-PHOTO"));
+    fireEvent.press(screen.getByTestId("profile-cover-photo-pick"));
+    expect(await screen.findByText("Trocar foto")).toBeTruthy();
+    expect(mockSaveAsync).toHaveBeenCalledWith({ compress: 0.8, format: "jpeg" });
+
+    fireEvent.press(screen.getByTestId("profile-cover-save"));
+    await waitFor(() => expect(mockUploadCoverPhoto).toHaveBeenCalledWith("file://compressed.jpg"));
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalled());
+  });
+
+  it("asks to open the settings when the photos are not allowed", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    mockGetMyProfile.mockResolvedValue(profileWith());
+    mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({
+      canAskAgain: false,
+      granted: false,
+      status: "denied"
+    });
+    renderEditor();
+
+    fireEvent.press(await screen.findByTestId("profile-cover-mode-PHOTO"));
+    fireEvent.press(screen.getByTestId("profile-cover-photo-pick"));
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        "Permita o acesso às fotos para escolher a capa.",
+        undefined,
+        expect.any(Array)
+      )
+    );
+    expect(mockLaunchImageLibraryAsync).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it("says so when the cover can't be saved, and stays on the screen", async () => {
+    mockGetMyProfile.mockResolvedValue(profileWith());
+    mockUpdateCover.mockRejectedValue(new Error("offline"));
+    renderEditor();
+
+    fireEvent.press(await screen.findByTestId("profile-cover-mode-MUSIC"));
+    fireEvent.press((await screen.findAllByTestId("profile-cover-candidate"))[0]);
+    fireEvent.press(screen.getByTestId("profile-cover-save"));
+
+    expect(
+      await screen.findByText("Não foi possível salvar a capa. Tente novamente.")
+    ).toBeTruthy();
+    expect(mockGoBack).not.toHaveBeenCalled();
   });
 });
