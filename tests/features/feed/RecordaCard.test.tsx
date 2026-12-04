@@ -488,6 +488,66 @@ describe("RecordaCard", () => {
     await waitFor(() => expect(onToggleLike).toHaveBeenCalledWith(true));
   });
 
+  it("likes on a double tap on the media and pops the big heart", async () => {
+    const onToggleLike = jest.fn().mockResolvedValue(undefined);
+    renderCard(BASE_ITEM, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    expect(onToggleLike).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("recorda-like-burst")).toBeNull();
+
+    fireEvent.press(media);
+
+    expect(screen.getByTestId("recorda-like-burst")).toBeTruthy();
+    expect(screen.getByText("13")).toBeTruthy();
+    expect(screen.getByTestId("like-button-recorda-1")).toBeSelected();
+    await waitFor(() => expect(onToggleLike).toHaveBeenCalledWith(true));
+  });
+
+  it("never unlikes on a double tap on a post already liked", () => {
+    const onToggleLike = jest.fn().mockResolvedValue(undefined);
+    renderCard({ ...BASE_ITEM, is_liked: true }, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    fireEvent.press(media);
+
+    expect(screen.getByTestId("recorda-like-burst")).toBeTruthy();
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByTestId("like-button-recorda-1")).toBeSelected();
+    expect(onToggleLike).not.toHaveBeenCalled();
+  });
+
+  it("treats two taps far apart as two single taps", () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_000);
+    const onToggleLike = jest.fn().mockResolvedValue(undefined);
+    renderCard(BASE_ITEM, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    now.mockReturnValue(1_400);
+    fireEvent.press(media);
+
+    expect(onToggleLike).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("recorda-like-burst")).toBeNull();
+    now.mockRestore();
+  });
+
+  it("undoes a double-tap like the server refuses", async () => {
+    const onToggleLike = jest.fn().mockRejectedValue(new Error("offline"));
+    renderCard(BASE_ITEM, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    fireEvent.press(media);
+
+    await waitFor(() => {
+      expect(screen.getByText("12")).toBeTruthy();
+      expect(screen.getByTestId("like-button-recorda-1")).not.toBeSelected();
+    });
+  });
+
   it("reverts the optimistic like when the server request fails", async () => {
     const onToggleLike = jest.fn().mockRejectedValue(new Error("offline"));
     renderCard(

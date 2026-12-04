@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppText, LikeButton, MarqueeText } from "@/components/ui";
+import { AnimatedHeart, AppText, LikeButton, MarqueeText } from "@/components/ui";
 import { FEED_ICON_SIZE } from "@/components/ui/LikeButton";
 import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
 import {
@@ -77,6 +77,9 @@ export const recordaCommentsQuery = (recordaId: string) =>
   });
 
 const COMMENTS_FADE_MS = 180;
+/** Two taps on the media closer than this are a double tap. */
+const DOUBLE_TAP_MS = 250;
+const BURST_HEART_SIZE = 96;
 
 export function RecordaCard({
   focusKey,
@@ -115,6 +118,27 @@ export function RecordaCard({
       useNativeDriver: true
     }).start();
   }, [comments.isSuccess, commentsOpacity]);
+
+  // Double tap on the media likes it, as on Instagram; on a post already liked it only
+  // shows the heart again, never unlikes. The like button stays the accessible way in.
+  const lastMediaTap = useRef(0);
+  const [likeBurst, setLikeBurst] = useState(0);
+  const handleMediaPress = () => {
+    const now = Date.now();
+    if (now - lastMediaTap.current > DOUBLE_TAP_MS) {
+      lastMediaTap.current = now;
+      return;
+    }
+    lastMediaTap.current = 0;
+    setLikeBurst((current) => current + 1);
+    if (isLiked) return;
+    setIsLiked(true);
+    setLikesCount((current) => current + 1);
+    onToggleLike(true).catch(() => {
+      setIsLiked(false);
+      setLikesCount((current) => current - 1);
+    });
+  };
 
   if (item !== prevItem) {
     setPrevItem(item);
@@ -228,13 +252,21 @@ export function RecordaCard({
           ]}
           testID="recorda-media-frame"
         >
-          <RecordaCardMedia
-            accessibilityLabel={item.description ?? item.song_title}
-            focusKey={focusKey ?? item.recorda_id}
-            mediaType={item.media_type}
-            mediaUrl={mediaUrl}
-            recordaId={item.recorda_id}
-          />
+          <Pressable
+            accessible={false}
+            onPress={handleMediaPress}
+            style={styles.media}
+            testID="recorda-media-press"
+          >
+            <RecordaCardMedia
+              accessibilityLabel={item.description ?? item.song_title}
+              focusKey={focusKey ?? item.recorda_id}
+              mediaType={item.media_type}
+              mediaUrl={mediaUrl}
+              recordaId={item.recorda_id}
+            />
+          </Pressable>
+          {likeBurst > 0 ? <LikeBurst key={likeBurst} /> : null}
           <RecordaSoundControl
             coverUrl={item.song_cover_url}
             hasPreview={Boolean(item.song_preview_url)}
@@ -401,6 +433,36 @@ export function RecordaCard({
         />
       ) : null}
     </>
+  );
+}
+
+/** The big heart a double tap pops over the media, then fades. */
+function LikeBurst() {
+  const [progress] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(progress, { friction: 4, tension: 160, toValue: 1, useNativeDriver: true }),
+      Animated.delay(350),
+      Animated.timing(progress, { duration: 200, toValue: 2, useNativeDriver: true })
+    ]).start();
+  }, [progress]);
+
+  return (
+    <View pointerEvents="none" style={styles.burst} testID="recorda-like-burst">
+      <Animated.View
+        style={{
+          opacity: progress.interpolate({ inputRange: [0, 0.2, 1, 2], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            {
+              scale: progress.interpolate({ inputRange: [0, 1, 2], outputRange: [0.4, 1, 1.15] })
+            }
+          ]
+        }}
+      >
+        <AnimatedHeart color={colors.neutrals[100]} liked size={BURST_HEART_SIZE} />
+      </Animated.View>
+    </View>
   );
 }
 
@@ -732,6 +794,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.neutrals[800],
     justifyContent: "center"
+  },
+  burst: {
+    alignItems: "center",
+    bottom: 0,
+    justifyContent: "center",
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: 0
   },
   caption: {
     height: MEDIA_CAPTION_HEIGHT,
