@@ -44,6 +44,8 @@ describe("TrendsScreen", () => {
     expect(await screen.findByText("Seu gosto. Mil jeitos de contar.")).toBeTruthy();
     const card = await screen.findByTestId("trends-weekly-card");
     expect(within(card).getByText("Trend da semana")).toBeTruthy();
+    // The next trend's countdown sits next to the kicker.
+    expect(within(card).getByTestId("trends-countdown")).toBeTruthy();
     expect(within(card).getByRole("header", { name: "3 álbuns que contam" })).toBeTruthy();
     expect(within(card).getByText("Os discos que contam sua história")).toBeTruthy();
 
