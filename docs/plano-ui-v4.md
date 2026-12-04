@@ -64,6 +64,7 @@ Depois de cada tela: `npm run typecheck`, `npm run lint`, `npm test` e revisão 
    Hoje o perfil mostra só 1 artista e 1 gênero (`MyProfileScreen.tsx:164`, `slice(0, 1)`).
    - Tocar nos chips abre um sheet com **todos** os artistas e gêneros (dados já vêm de `GET /users/me/music-preferences` e `/{id}/music-preferences`).
    - No próprio perfil, no sheet, "Mostrar no perfil" em um artista/gênero. Caminho só-front: regravar as preferências com o escolhido em primeiro (`POST /me/music-preferences`) — **funciona só se o backend preserva a ordem**; verificar. Se não preservar, precisa de coluna `position`/`featured` (backend).
+   - **Verificado em 04/12/2026: o backend não preserva a ordem.** O `POST` apaga e regrava as linhas (`user_favorite_repository.replace_for_user`), mas `get_genres`/`get_artists` fazem `SELECT` sem `ORDER BY` e as tabelas não têm coluna de posição: o Postgres devolve em ordem indefinida. Então "escolher o destaque" **precisa de backend** (coluna `position` ou `featured` + `ORDER BY`) e não foi implementado; o sheet com todos os itens foi.
 
 10. **Filtros na câmera (estilo Instagram)** — `recorda-creation`
     Caminho mais curto: filtros **depois da captura**, na revisão (`CapturedMedia`), não no preview ao vivo. `@shopify/react-native-skia` com `ColorMatrix` (5–8 filtros prontos, carrossel deslizante), exportando a imagem filtrada antes do upload. Foto primeiro; vídeo depois (bem mais caro). Filtro ao vivo no preview exigiria trocar `expo-camera` por `vision-camera` + frame processors — não recomendo agora.

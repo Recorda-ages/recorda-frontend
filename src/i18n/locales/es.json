@@ -358,6 +358,12 @@
     }
   },
   "profile": {
+    "musicTastes": {
+      "title": "Gusto musical",
+      "artists": "Artistas",
+      "genres": "Géneros",
+      "close": "Cerrar"
+    },
     "title": "Perfil",
     "openA11y": "Abrir el perfil de {{username}}",
     "avatarA11y": "Foto de perfil de {{name}}",

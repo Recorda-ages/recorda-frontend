@@ -51,6 +51,8 @@ type ProfileCoverHeaderProps = Readonly<{
   /** First chip of the row, e.g. a compact StreakBadge. */
   streakSlot?: ReactNode;
   username: string;
+  /** Opens every favorite artist and genre; the artist and genre chips become buttons. */
+  onOpenMusicTastes?: () => void;
 }>;
 
 /**
@@ -71,6 +73,7 @@ export function ProfileCoverHeader({
   favoriteSong,
   name,
   onEditAvatar,
+  onOpenMusicTastes,
   onPressFollowers,
   onPressFollowing,
   songStopToken = 0,
@@ -146,7 +149,9 @@ export function ProfileCoverHeader({
                 imageUrl={artist.pictureUrl || null}
                 key={`artist-${artist.id}`}
                 label={artist.name}
+                onPress={onOpenMusicTastes}
                 testID={`profile-favorite-artist-${artist.id}`}
+                vinyl={false}
               />
             ))}
             {favoriteGenres.map((genre) => (
@@ -157,7 +162,9 @@ export function ProfileCoverHeader({
                 imageUrl={null}
                 key={`genre-${genre.id}`}
                 label={genre.name}
+                onPress={onOpenMusicTastes}
                 testID={`profile-favorite-genre-${genre.id}`}
+                vinyl={false}
               />
             ))}
           </ScrollView>

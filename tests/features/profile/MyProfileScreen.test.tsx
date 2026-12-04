@@ -628,3 +628,19 @@ describe("MyProfileScreen avatar and streak integration", () => {
     expect(screen.getByText("Publique hoje para manter")).toBeTruthy();
   });
 });
+
+it("opens every favorite artist and genre from the chips of the own profile", async () => {
+  await renderLoaded();
+
+  expect(screen.queryByTestId("profile-favorite-artist-7")).toBeNull();
+  fireEvent.press(await screen.findByTestId("profile-favorite-genre-85"));
+
+  const sheet = within(screen.getByTestId("music-tastes-sheet"));
+  for (const id of ["music-tastes-artist-412", "music-tastes-artist-7"]) {
+    expect(sheet.getByTestId(id)).toBeTruthy();
+  }
+  for (const id of ["music-tastes-genre-85", "music-tastes-genre-152"]) {
+    expect(sheet.getByTestId(id)).toBeTruthy();
+  }
+  expect(sheet.getByText("Gosto musical")).toBeTruthy();
+});

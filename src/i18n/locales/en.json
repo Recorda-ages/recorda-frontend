@@ -358,6 +358,12 @@
     }
   },
   "profile": {
+    "musicTastes": {
+      "title": "Music taste",
+      "artists": "Artists",
+      "genres": "Genres",
+      "close": "Close"
+    },
     "title": "Profile",
     "openA11y": "Open {{username}}'s profile",
     "avatarA11y": "{{name}}'s profile picture",

@@ -368,6 +368,27 @@ describe("UserProfileScreen", () => {
       expect(screen.queryByTestId("profile-favorite-artist-13")).toBeNull();
     });
 
+    it("opens every favorite artist and genre from a chip", async () => {
+      mockGetTastes.mockResolvedValue({
+        artists: [
+          { deezer_id: 27, name: "Daft Punk", picture_url: null },
+          { deezer_id: 13, name: "Eminem", picture_url: null }
+        ],
+        genres: [{ deezer_id: 132, name: "Pop", picture_url: null }]
+      });
+      await renderProfile(makeProfile());
+
+      fireEvent.press(await screen.findByTestId("profile-favorite-artist-27"));
+
+      const sheet = within(screen.getByTestId("music-tastes-sheet"));
+      expect(sheet.getByTestId("music-tastes-artist-27")).toBeTruthy();
+      expect(sheet.getByTestId("music-tastes-artist-13")).toBeTruthy();
+      expect(sheet.getByTestId("music-tastes-genre-132")).toBeTruthy();
+
+      fireEvent.press(sheet.getByRole("button", { name: "Fechar" }));
+      expect(screen.queryByTestId("music-tastes-sheet")).toBeNull();
+    });
+
     it("keeps the header when the chips fail to load", async () => {
       mockGetTastes.mockRejectedValue(new ApiError("SERVER", "Boom", 500, null));
       await renderProfile(makeProfile());
