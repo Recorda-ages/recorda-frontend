@@ -637,7 +637,21 @@
     "shareDialogTitle": "Compartilhar Recorda",
     "shareErrorTitle": "Erro ao compartilhar",
     "shareErrorMessage": "Não foi possível compartilhar. Tente novamente.",
-    "logo": "recorda."
+    "logo": "recorda.",
+    "background": "Fundo",
+    "caption": "Legenda",
+    "styles": {
+      "blur": "Desfoque",
+      "glow": "Brilho",
+      "polaroid": "Polaroid"
+    },
+    "backgrounds": {
+      "photo": "Foto desfocada",
+      "light": "Claro",
+      "mint": "Menta",
+      "teal": "Verde",
+      "dark": "Escuro"
+    }
   },
   "retrospectiveSummary": {
     "posterTitle": "Retrospectiva {{period}}",

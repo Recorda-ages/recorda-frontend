@@ -218,6 +218,7 @@ export function FeedScreen() {
       navigation.navigate("ShareCard", {
         artistName: item.song_artist_name,
         coverUrl: item.song_cover_url || null,
+        description: item.description,
         mediaType: item.media_type === "VIDEO" ? "video" : "photo",
         mediaUri: resolveApiAssetUrl(item.media_url),
         songTitle: item.song_title

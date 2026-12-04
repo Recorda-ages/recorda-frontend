@@ -111,6 +111,7 @@ it("can share the user's own Recorda from its page", async () => {
   expect(mockNavigate).toHaveBeenCalledWith("ShareCard", {
     artistName: "Artist",
     coverUrl: "https://cdn.example.com/cover.jpg",
+    description: "Lembrança r2",
     mediaUri: "https://cdn.example.com/r2.jpg",
     mediaType: "photo",
     songTitle: "Song r2"
