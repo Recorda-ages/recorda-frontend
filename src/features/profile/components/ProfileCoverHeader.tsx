@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
-import { AppText } from "@/components/ui";
+import { AppText, MarqueeText } from "@/components/ui";
 import { resolveApiAssetUrl, useAuthImageSource } from "@/services/api";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
@@ -310,10 +310,10 @@ function FavoriteSongPlayer({ song, stopToken }: FavoriteSongPlayerProps) {
       )}
       <View style={styles.playerText}>
         <AppText style={styles.playerEyebrow}>{t("profile.favoriteSongLabel")}</AppText>
-        <AppText numberOfLines={1} style={styles.playerTitle}>
+        <MarqueeText style={styles.playerTitle}>
           {song.title}
           <AppText style={styles.playerArtist}>{` · ${song.artistName}`}</AppText>
-        </AppText>
+        </MarqueeText>
         {preview.canPlay ? (
           <View style={styles.progressTrack}>
             <View

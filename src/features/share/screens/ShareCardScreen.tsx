@@ -26,7 +26,7 @@ import ViewShot, { type ViewShotRef } from "react-native-view-shot";
 import { Icon } from "react-native-paper";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText } from "@/components/ui";
+import { AppText, MarqueeText } from "@/components/ui";
 import {
   saveCardToGallery,
   shareCardToInstagramStories
@@ -483,9 +483,7 @@ export function ShareCardScreen() {
                   </View>
                 )}
                 <View style={styles.songText}>
-                  <AppText numberOfLines={1} style={styles.songTitle}>
-                    {songTitle}
-                  </AppText>
+                  <MarqueeText style={styles.songTitle}>{songTitle}</MarqueeText>
                   <AppText numberOfLines={1} style={styles.artistName}>
                     {artistName}
                   </AppText>

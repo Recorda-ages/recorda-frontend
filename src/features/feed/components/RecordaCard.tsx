@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppText, LikeButton } from "@/components/ui";
+import { AppText, LikeButton, MarqueeText } from "@/components/ui";
 import { FEED_ICON_SIZE } from "@/components/ui/LikeButton";
 import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
 import {
@@ -192,9 +192,9 @@ export function RecordaCard({
               </Pressable>
             </View>
             <View style={styles.songMetadata}>
-              <AppText numberOfLines={1} style={styles.songTitle}>
+              <MarqueeText style={styles.songTitle} testID="recorda-song-title">
                 {item.song_title}
-              </AppText>
+              </MarqueeText>
               <AppText numberOfLines={1} style={styles.songArtist}>
                 · {item.song_artist_name}
               </AppText>
@@ -821,9 +821,11 @@ const styles = StyleSheet.create({
   share: {
     marginLeft: "auto"
   },
+  // The title scrolls when it doesn't fit; the artist keeps its room, up to a cap.
   songArtist: {
     color: "#8EA99B",
-    flexShrink: 1,
+    flexShrink: 0,
+    maxWidth: "45%",
     fontSize: 10
   },
   songMetadata: {
@@ -835,7 +837,6 @@ const styles = StyleSheet.create({
   },
   songTitle: {
     color: "#B4CDC0",
-    flexShrink: 1,
     fontFamily: fontFamily.primary.semiBold,
     fontSize: 10
   },

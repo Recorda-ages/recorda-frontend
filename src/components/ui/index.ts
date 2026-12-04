@@ -4,6 +4,7 @@ export { ErrorState } from "./ErrorState";
 export { Input } from "./Input";
 export { AnimatedHeart } from "./AnimatedHeart";
 export { LikeButton } from "./LikeButton";
+export { MarqueeText } from "./MarqueeText";
 export { Loading } from "./Loading";
 export { PermissionRequestView } from "./PermissionRequestView";
 export { Screen } from "./Screen";
