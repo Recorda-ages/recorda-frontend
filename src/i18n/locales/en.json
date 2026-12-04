@@ -357,6 +357,28 @@
     }
   },
   "profile": {
+    "cover": {
+      "edit": "Edit cover",
+      "title": "Profile cover",
+      "back": "Back",
+      "modes": {
+        "AUTO": "Automatic",
+        "MUSIC": "My music",
+        "PHOTO": "Photo"
+      },
+      "autoHint": "Built from your favorite song, your artists and your latest Recordas. It changes when they change.",
+      "musicHint": "Pick up to {{max}} images from your music. The order you tap is the order on the cover. {{count}} of {{max}}.",
+      "musicEmpty": "Add favorite music or post Recordas to have images to pick from.",
+      "photoHint": "A photo from your gallery fills the whole cover.",
+      "photoPick": "Choose from gallery",
+      "photoChange": "Change photo",
+      "photoPermissionTitle": "Allow access to photos to choose the cover.",
+      "save": "Save cover",
+      "saved": "Cover updated.",
+      "error": "We couldn't save the cover. Try again.",
+      "pickA11y": "Use on the cover",
+      "pickedA11y": "On the cover, position {{order}}"
+    },
     "title": "Profile",
     "openA11y": "Open {{username}}'s profile",
     "avatarA11y": "{{name}}'s profile picture",

@@ -358,6 +358,28 @@
     }
   },
   "profile": {
+    "cover": {
+      "edit": "Editar capa",
+      "title": "Capa do perfil",
+      "back": "Voltar",
+      "modes": {
+        "AUTO": "Automática",
+        "MUSIC": "Minhas músicas",
+        "PHOTO": "Foto"
+      },
+      "autoHint": "Montada com sua música favorita, seus artistas e seus Recordas mais recentes. Muda sozinha quando eles mudam.",
+      "musicHint": "Escolha até {{max}} imagens das suas músicas. A ordem do toque é a ordem na capa. {{count}} de {{max}}.",
+      "musicEmpty": "Adicione músicas favoritas ou publique Recordas para ter imagens para escolher.",
+      "photoHint": "Uma foto da sua galeria ocupa a capa inteira.",
+      "photoPick": "Escolher da galeria",
+      "photoChange": "Trocar foto",
+      "photoPermissionTitle": "Permita o acesso às fotos para escolher a capa.",
+      "save": "Salvar capa",
+      "saved": "Capa atualizada.",
+      "error": "Não foi possível salvar a capa. Tente novamente.",
+      "pickA11y": "Usar na capa",
+      "pickedA11y": "Na capa, posição {{order}}"
+    },
     "title": "Perfil",
     "openA11y": "Abrir perfil de {{username}}",
     "avatarA11y": "Foto de perfil de {{name}}",

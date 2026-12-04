@@ -64,6 +64,7 @@ export type ProfileStackParamList = SharedTabScreens & {
   EditMusicPreferences: undefined;
   LanguageSettings: undefined;
   Profile: undefined;
+  ProfileCoverEdit: undefined;
   Settings: { notice?: string } | undefined;
   SettingsPending: { destination: "account" | "music" | "language" };
 };
