@@ -640,10 +640,11 @@
     "styles": {
       "blur": "Blur",
       "glow": "Glow",
-      "polaroid": "Polaroid"
+      "disc": "Disc"
     },
     "backgrounds": {
       "photo": "Blurred photo",
+      "album": "Album cover",
       "light": "Light",
       "mint": "Mint",
       "teal": "Green",

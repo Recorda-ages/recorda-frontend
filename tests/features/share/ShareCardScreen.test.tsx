@@ -175,14 +175,30 @@ describe("ShareCardScreen", () => {
     expect(screen.getByTestId("share-card-presets").props.horizontal).toBe(true);
   });
 
-  it("offers only the four colors on the glow and polaroid styles", () => {
+  it("offers only the four colors on the glow style", () => {
     renderScreen();
 
-    for (const style of ["glow", "polaroid"]) {
-      fireEvent.press(screen.getByTestId(`share-card-style-${style}`));
-      expect(screen.getAllByRole("radio")).toHaveLength(4);
-      expect(screen.queryByTestId("share-card-preset-photo")).toBeNull();
-    }
+    fireEvent.press(screen.getByTestId("share-card-style-glow"));
+
+    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    expect(screen.queryByTestId("share-card-preset-photo")).toBeNull();
+  });
+
+  it("offers the blurred album cover and the four colors on the disc style", () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId("share-card-style-disc"));
+
+    expect(screen.getAllByRole("radio").map((radio) => radio.props.accessibilityLabel)).toEqual([
+      "Capa do álbum",
+      "Claro",
+      "Menta",
+      "Verde",
+      "Escuro"
+    ]);
+    expect(screen.getByTestId("share-card-preset-album").props.accessibilityState.checked).toBe(
+      true
+    );
   });
 
   it("switches between the three styles, starting with blur", () => {
@@ -192,9 +208,9 @@ describe("ShareCardScreen", () => {
     expect(tabs.map((tab) => tab.props.accessibilityState.selected)).toEqual([true, false, false]);
     expect(screen.getByText("Desfoque")).toBeTruthy();
 
-    fireEvent.press(screen.getByText("Polaroid"));
+    fireEvent.press(screen.getByText("Disco"));
 
-    expect(screen.getByTestId("share-card-style-polaroid").props.accessibilityState).toEqual({
+    expect(screen.getByTestId("share-card-style-disc").props.accessibilityState).toEqual({
       selected: true
     });
   });
@@ -233,7 +249,7 @@ describe("ShareCardScreen", () => {
     mockRouteParams.description = "Viagem incrível";
     renderScreen();
 
-    for (const style of ["glow", "polaroid"]) {
+    for (const style of ["glow", "disc"]) {
       fireEvent.press(screen.getByTestId(`share-card-style-${style}`));
       expect(screen.getByText("Viagem incrível")).toBeTruthy();
     }
@@ -249,7 +265,7 @@ describe("ShareCardScreen", () => {
     );
 
     expect(screen.queryByTestId("export-cover", { includeHiddenElements: true })).toBeNull();
-    for (const style of ["blur", "glow", "polaroid"]) {
+    for (const style of ["blur", "glow", "disc"]) {
       fireEvent.press(screen.getByTestId(`share-card-style-${style}`));
       for (const radio of screen.getAllByRole("radio")) {
         fireEvent.press(radio);
@@ -454,18 +470,18 @@ describe("ShareCardScreen", () => {
     expect(crop).toEqual({ height: 375, originX: 0, originY: 113, width: 300 });
   });
 
-  it("crops the photo square for the polaroid style", async () => {
+  it("crops the photo to 3:4 for the disc style", async () => {
     renderScreen();
-    fireEvent.press(screen.getByTestId("share-card-style-polaroid"));
+    fireEvent.press(screen.getByTestId("share-card-style-disc"));
 
     await act(async () => {
       fireEvent.press(screen.getByRole("button", { name: "Instagram Stories" }));
     });
 
     await waitFor(() => expect(mockShareStories).toHaveBeenCalled());
-    // 800×600 is wider than the square: full height, centered horizontally.
+    // 800×600 is wider than 3:4: full height, centered horizontally.
     const [crop] = mockCrop.mock.calls.at(-1);
-    expect(crop).toEqual({ height: 600, originX: 100, originY: 0, width: 600 });
+    expect(crop).toEqual({ height: 600, originX: 175, originY: 0, width: 450 });
   });
 
   // The recorda-test-suite E2E flow FL-06 relies on these selectors: renaming one breaks it.

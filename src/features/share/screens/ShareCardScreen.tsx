@@ -488,16 +488,20 @@ export function ShareCardScreen() {
                 style={[styles.presetItem, selected && styles.presetItemSelected]}
                 testID={`share-card-preset-${id}`}
               >
-                {id === "photo" ? (
-                  previewMediaSource ? (
+                {id === "photo" || id === "album" ? (
+                  (id === "album" ? coverUrl : previewMediaSource) ? (
                     <Image
                       blurRadius={6}
                       contentFit="cover"
-                      source={previewMediaSource}
+                      source={id === "album" ? coverUrl : previewMediaSource}
                       style={styles.presetFill}
                     />
                   ) : (
-                    <Icon color={colors.neutrals[100]} size={18} source="image-outline" />
+                    <Icon
+                      color={colors.neutrals[100]}
+                      size={18}
+                      source={id === "album" ? "album" : "image-outline"}
+                    />
                   )
                 ) : (
                   <View style={[styles.presetFill, { backgroundColor: BACKGROUND_COLORS[id] }]} />

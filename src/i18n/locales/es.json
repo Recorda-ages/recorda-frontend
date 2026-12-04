@@ -640,10 +640,11 @@
     "styles": {
       "blur": "Desenfoque",
       "glow": "Brillo",
-      "polaroid": "Polaroid"
+      "disc": "Disco"
     },
     "backgrounds": {
       "photo": "Foto desenfocada",
+      "album": "Portada del álbum",
       "light": "Claro",
       "mint": "Menta",
       "teal": "Verde",

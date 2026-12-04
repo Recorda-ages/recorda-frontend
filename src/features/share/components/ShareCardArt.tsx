@@ -4,7 +4,6 @@ import type { VideoThumbnail } from "expo-video";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Platform,
   Image as RNImage,
   StyleSheet,
   View,
@@ -48,8 +47,6 @@ type ShareCardArtProps = {
 };
 
 const GLOW_SOURCE = require("@/assets/images/glow.png");
-const SERIF = Platform.select({ android: "serif", default: "Georgia" });
-const PAPER = "#FBF9F4";
 const INK = "#141414";
 
 /** The share card, drawn at any scale: the preview and the 1080×1920 export use it alike. */
@@ -123,13 +120,13 @@ export function ShareCardArt({
   );
 
   const backdrop =
-    background === "photo" ? (
+    background === "photo" || background === "album" ? (
       <>
-        {mediaSource ? (
+        {(background === "album" ? coverUrl : mediaSource) ? (
           <Image
             blurRadius={s(22)}
             contentFit="cover"
-            source={mediaSource}
+            source={background === "album" ? coverUrl : mediaSource}
             style={StyleSheet.absoluteFill}
           />
         ) : null}
@@ -256,47 +253,78 @@ export function ShareCardArt({
     );
   }
 
-  const paperWidth = CARD_BASE_W - 2 * 30;
-  const photoSize = paperWidth - 2 * 10;
+  // Disc: the photo, tilted, with the record sliding out from behind it.
+  const photoW = 158;
+  const photoH = photoW / PHOTO_ASPECT.disc;
+  // Slides past the right edge, like a record half out of its sleeve.
+  const discSize = 184;
+  const ink = isLightBackground(background) ? INK : baseColors.white;
   return (
-    <View style={[frame, styles.center]}>
+    <View style={frame}>
       {backdrop}
       <View
         style={[
-          styles.paper,
+          styles.disc,
           styles.shadow,
           {
-            borderRadius: s(3),
-            padding: s(10),
-            paddingBottom: s(14),
-            shadowOffset: { height: s(10), width: 0 },
-            shadowRadius: s(18),
-            transform: [{ rotate: "-2deg" }],
-            width: s(paperWidth)
+            borderRadius: s(discSize / 2),
+            height: s(discSize),
+            left: s(118),
+            shadowOffset: { height: s(8), width: 0 },
+            shadowRadius: s(16),
+            top: s(86),
+            width: s(discSize)
           }
         ]}
       >
-        {photo({ height: s(photoSize / PHOTO_ASPECT.polaroid), width: s(photoSize) }, false)}
+        {[160, 140, 120, 100].map((ring) => (
+          <View
+            key={ring}
+            style={[
+              styles.groove,
+              { borderRadius: s(ring / 2), borderWidth: s(1), height: s(ring), width: s(ring) }
+            ]}
+          />
+        ))}
+        {cover(74, 37)}
+        <View style={[styles.spindle, { borderRadius: s(4), height: s(8), width: s(8) }]} />
+      </View>
+      <View
+        style={[
+          styles.shadow,
+          styles.absolute,
+          {
+            borderRadius: s(10),
+            left: s(26),
+            shadowOffset: { height: s(12), width: 0 },
+            shadowRadius: s(20),
+            top: s(70),
+            transform: [{ rotate: "-4deg" }]
+          }
+        ]}
+      >
+        {photo({ borderRadius: s(10), height: s(photoH), width: s(photoW) }, false)}
+      </View>
+      <View style={[styles.absolute, { left: s(24), right: s(24), top: s(328) }]}>
+        <AppText numberOfLines={2} style={[styles.title, { color: ink, fontSize: s(20) }]}>
+          {songTitle}
+        </AppText>
+        <AppText numberOfLines={1} style={[styles.artist, { color: ink, fontSize: s(12) }]}>
+          {artistName}
+        </AppText>
         {text ? (
           <AppText
             numberOfLines={2}
-            style={[styles.serif, { fontSize: s(14), lineHeight: s(18), marginTop: s(12) }]}
+            style={[
+              styles.caption,
+              { color: ink, fontSize: s(12), lineHeight: s(16), marginTop: s(10) }
+            ]}
           >
             {text}
           </AppText>
         ) : null}
-        <View style={[styles.row, { gap: s(7), marginTop: s(text ? 10 : 14) }]}>
-          {cover(20, 3)}
-          <AppText numberOfLines={1} style={[styles.paperSong, { fontSize: s(10) }]}>
-            <AppText style={[styles.paperTitle, { fontSize: s(10) }]}>{songTitle}</AppText>
-            {` · ${artistName}`}
-          </AppText>
-        </View>
       </View>
-      {wordmark([
-        styles.centeredWordmark,
-        { bottom: s(26), color: isLightBackground(background) ? INK : baseColors.white }
-      ])}
+      {wordmark([styles.absolute, { bottom: s(20), color: ink, left: s(24) }])}
     </View>
   );
 }
@@ -311,7 +339,6 @@ const styles = StyleSheet.create({
     color: withOpacity(baseColors.white, 0.9),
     fontFamily: fontFamily.primary.regular
   },
-  centeredWordmark: { left: 0, position: "absolute", right: 0, textAlign: "center" },
   center: { alignItems: "center", justifyContent: "center" },
   chip: {
     alignItems: "center",
@@ -319,6 +346,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     position: "absolute"
   },
+  disc: {
+    alignItems: "center",
+    backgroundColor: "#111111",
+    justifyContent: "center",
+    position: "absolute"
+  },
+  groove: { borderColor: withOpacity(baseColors.white, 0.07), position: "absolute" },
+  spindle: { backgroundColor: "#111111", position: "absolute" },
   coverFallback: {
     alignItems: "center",
     backgroundColor: withOpacity(baseColors.black, 0.35),
@@ -337,14 +372,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     textShadowColor: withOpacity(baseColors.black, 0.6)
   },
-  paper: { backgroundColor: PAPER },
-  paperSong: { color: "#4A4A4A", flex: 1, fontFamily: fontFamily.primary.regular },
-  paperTitle: { color: INK, fontFamily: fontFamily.primary.bold },
   photoBackdropShade: { backgroundColor: withOpacity(baseColors.black, 0.4) },
   photoFallback: { backgroundColor: withOpacity(baseColors.black, 0.35) },
   progress: { alignSelf: "center", position: "absolute", top: "45%" },
   row: { alignItems: "center", flexDirection: "row" },
-  serif: { color: "#222222", fontFamily: SERIF, fontStyle: "italic" },
   shadow: {
     elevation: 16,
     shadowColor: baseColors.black,
