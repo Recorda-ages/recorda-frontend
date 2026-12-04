@@ -358,13 +358,21 @@ export function RecordaCard({
                 style={styles.commentPreview}
                 testID={`feed-comment-preview-${item.recorda_id}`}
               >
-                <AppText numberOfLines={1} style={styles.commentAuthor}>
-                  @{firstComment.username}
-                </AppText>
-                <AppText numberOfLines={1} style={styles.commentText}>
-                  {firstComment.content}
-                </AppText>
-                <Icon color="#7B9D8B" size={14} source="chevron-right" />
+                <View style={styles.commentLine}>
+                  <AppText numberOfLines={1} style={styles.commentAuthor}>
+                    @{firstComment.username}
+                  </AppText>
+                  <AppText numberOfLines={1} style={styles.commentText}>
+                    {firstComment.content}
+                  </AppText>
+                </View>
+                {/* Words rather than an arrow: the comments open in a sheet from below,
+                    not on a screen to the side. */}
+                {commentCount ? (
+                  <AppText numberOfLines={1} style={styles.commentViewAll}>
+                    {t("feed.commentPreview.open", { count: commentCount })}
+                  </AppText>
+                ) : null}
               </Pressable>
             </Animated.View>
           )}
@@ -751,11 +759,19 @@ const styles = StyleSheet.create({
     color: "#9EB6A8",
     fontSize: 11
   },
-  commentPreview: {
+  commentLine: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 5,
+    gap: 5
+  },
+  commentPreview: {
+    gap: 2,
+    justifyContent: "center",
     minHeight: COMMENT_PREVIEW_HEIGHT
+  },
+  commentViewAll: {
+    color: "#7B9D8B",
+    fontSize: 11
   },
   commentText: {
     color: "#9EB6A8",

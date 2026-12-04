@@ -386,6 +386,10 @@ describe("RecordaCard", () => {
     expect(screen.getByText("@brunokato")).toBeTruthy();
     // The count shows next to the comment button.
     expect(within(screen.getByTestId("feed-comment-button-recorda-1")).getByText("1")).toBeTruthy();
+    // Opens the sheet with words, not a sideways arrow.
+    expect(
+      within(screen.getByTestId("feed-comment-preview-recorda-1")).getByText("Ver 1 comentário")
+    ).toBeTruthy();
 
     renderCard({ ...BASE_ITEM, recorda_id: "recorda-2" }, jest.fn(), undefined, jest.fn(), true);
     expect(await screen.findByText("Seja o primeiro a comentar")).toBeTruthy();

@@ -593,7 +593,7 @@
     "commentPreview": {
       "empty": "Be the first to comment",
       "open_one": "View {{count}} comment",
-      "open_other": "View {{count}} comments"
+      "open_other": "View all {{count}} comments"
     },
     "caption": {
       "expand": "Tap to read the whole caption",

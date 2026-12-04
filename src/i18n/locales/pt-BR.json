@@ -596,7 +596,7 @@
     "commentPreview": {
       "empty": "Seja o primeiro a comentar",
       "open_one": "Ver {{count}} comentário",
-      "open_other": "Ver {{count}} comentários"
+      "open_other": "Ver os {{count}} comentários"
     },
     "caption": {
       "expand": "Toque para ler a legenda inteira",

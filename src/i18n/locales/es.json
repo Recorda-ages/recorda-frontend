@@ -593,7 +593,7 @@
     "commentPreview": {
       "empty": "Sé el primero en comentar",
       "open_one": "Ver {{count}} comentario",
-      "open_other": "Ver {{count}} comentarios"
+      "open_other": "Ver los {{count}} comentarios"
     },
     "caption": {
       "expand": "Toca para leer la descripción completa",
