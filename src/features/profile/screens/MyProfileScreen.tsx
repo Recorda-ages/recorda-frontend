@@ -41,7 +41,7 @@ import { useUploadAvatarMutation } from "../hooks/useUploadAvatarMutation";
 import { useProfileRecordas } from "../hooks/useProfileRecordas";
 import { useBlurCount } from "../hooks/useBlurCount";
 import type { ProfileRead } from "../types";
-import { profileCoverImages } from "../utils/profileCoverImages";
+import { coverImagesFor, profileCoverImages } from "../utils/profileCoverImages";
 
 const BAR_ICON_SIZE = 22;
 const BAR_BUTTON_SIZE = 40;
@@ -135,10 +135,13 @@ export function MyProfileScreen() {
                 avatarUploadingOverlay={uploadAvatar.isPending}
                 counts={data.counts}
                 coverHeight={coverHeight}
-                coverImageUrls={profileCoverImages(
-                  data.favorite_song,
-                  preferences.data?.artists ?? [],
-                  recordaItems
+                coverImageUrls={coverImagesFor(
+                  data.cover,
+                  profileCoverImages(
+                    data.favorite_song,
+                    preferences.data?.artists ?? [],
+                    recordaItems
+                  )
                 )}
                 // First item of each; tapping one opens them all (MusicTastesSheet).
                 favoriteArtists={preferences.data?.artists.slice(0, 1)}
@@ -146,6 +149,7 @@ export function MyProfileScreen() {
                 favoriteSong={toHeaderSong(data.favorite_song)}
                 name={data.name}
                 onOpenMusicTastes={() => setIsMusicTastesOpen(true)}
+                onEditCover={() => navigation.navigate("ProfileCoverEdit")}
                 onEditAvatar={() => {
                   // One avatar operation at a time, so a DELETE can't land after a newer PUT.
                   if (!uploadAvatar.isPending && !removeAvatar.isPending) {

@@ -84,6 +84,7 @@ jest.mock("@/features/profile", () => ({
     "Open settings": (nav: Nav) => nav.navigate("Settings"),
     "Create recorda": (nav: Nav) => nav.navigate("Creation")
   }),
+  ProfileCoverEditScreen: mockStubScreen("profile-cover-edit"),
   ProfileRecordasScreen: mockStubScreen("profile-recordas"),
   UserProfileScreen: mockStubScreen("user-profile", {
     "Show own profile": (_nav: Nav, showTab: ShowTab) => showTab("profile")

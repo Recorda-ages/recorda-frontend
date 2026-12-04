@@ -88,6 +88,11 @@ describe("TrendBuildScreen", () => {
     expect(screen.queryByTestId("trend-layout-GRID")).toBeNull();
 
     fireEvent.press(screen.getByTestId("trend-theme-PAPER"));
+    // The exported image, and only it, invites whoever sees it to make theirs.
+    const exportCard = screen.getByTestId("trend-build-export-card");
+    expect(within(exportCard).getByTestId("trend-template-invite")).toBeTruthy();
+    expect(within(exportCard).getByText(/Baixe o.*e faça o seu/)).toBeTruthy();
+    expect(screen.getAllByTestId("trend-template-invite")).toHaveLength(1);
     fireEvent.press(screen.getByTestId("trend-build-post"));
 
     await waitFor(() =>

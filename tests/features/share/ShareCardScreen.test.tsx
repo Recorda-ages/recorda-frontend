@@ -18,6 +18,7 @@ const videoMock = ExpoVideo as unknown as typeof ExpoVideoMock;
 let mockRouteParams: {
   artistName: string;
   coverUrl: string;
+  description?: string | null;
   mediaUri: string;
   mediaType: "photo" | "video";
   songTitle: string;
@@ -162,11 +163,125 @@ describe("ShareCardScreen", () => {
     expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 
-  it("renders all 4 preset selectors", () => {
+  it("offers the blurred photo and four colors as backgrounds of the blur style", () => {
     renderScreen();
 
-    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    expect(screen.getAllByRole("radio").map((radio) => radio.props.accessibilityLabel)).toEqual([
+      "Foto desfocada",
+      "Claro",
+      "Menta",
+      "Verde",
+      "Escuro"
+    ]);
     expect(screen.getByTestId("share-card-presets").props.horizontal).toBe(true);
+  });
+
+  it("offers only the four colors on the glow style", () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId("share-card-style-glow"));
+
+    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    expect(screen.queryByTestId("share-card-preset-photo")).toBeNull();
+  });
+
+  it("offers the blurred album cover and the four colors on the disc style", () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId("share-card-style-disc"));
+
+    expect(screen.getAllByRole("radio").map((radio) => radio.props.accessibilityLabel)).toEqual([
+      "Capa do álbum",
+      "Claro",
+      "Menta",
+      "Verde",
+      "Escuro"
+    ]);
+    expect(screen.getByTestId("share-card-preset-album").props.accessibilityState.checked).toBe(
+      true
+    );
+  });
+
+  it("switches between the three styles, starting with blur", () => {
+    renderScreen();
+
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.props.accessibilityState.selected)).toEqual([true, false, false]);
+    expect(screen.getByText("Desfoque")).toBeTruthy();
+
+    fireEvent.press(screen.getByText("Disco"));
+
+    expect(screen.getByTestId("share-card-style-disc").props.accessibilityState).toEqual({
+      selected: true
+    });
+  });
+
+  it("keeps each style's background when switching styles", () => {
+    renderScreen();
+
+    fireEvent.press(screen.getByTestId("share-card-preset-mint"));
+    fireEvent.press(screen.getByTestId("share-card-style-glow"));
+    // The glow style starts dark.
+    expect(screen.getByTestId("share-card-preset-dark").props.accessibilityState.checked).toBe(
+      true
+    );
+
+    fireEvent.press(screen.getByTestId("share-card-style-blur"));
+    expect(screen.getByTestId("share-card-preset-mint").props.accessibilityState.checked).toBe(
+      true
+    );
+  });
+
+  it("shows the caption and lets the user hide it", () => {
+    mockRouteParams.description = "  Viagem incrível com meus amigos!  ";
+    renderScreen();
+
+    expect(screen.getByText("Viagem incrível com meus amigos!")).toBeTruthy();
+
+    fireEvent(screen.getByTestId("share-card-caption-toggle"), "valueChange", false);
+
+    expect(screen.queryByText("Viagem incrível com meus amigos!")).toBeNull();
+    expect(
+      screen.queryByText("Viagem incrível com meus amigos!", { includeHiddenElements: true })
+    ).toBeNull();
+  });
+
+  it("keeps the caption across styles", () => {
+    mockRouteParams.description = "Viagem incrível";
+    renderScreen();
+
+    for (const style of ["glow", "disc"]) {
+      fireEvent.press(screen.getByTestId(`share-card-style-${style}`));
+      expect(screen.getByText("Viagem incrível")).toBeTruthy();
+    }
+  });
+
+  it("draws every style and background, without an album cover", () => {
+    mockRouteParams.coverUrl = "";
+    mockRouteParams.description = "Viagem";
+    render(
+      <AppProviders>
+        <ShareCardScreen />
+      </AppProviders>
+    );
+
+    expect(screen.queryByTestId("export-cover", { includeHiddenElements: true })).toBeNull();
+    for (const style of ["blur", "glow", "disc"]) {
+      fireEvent.press(screen.getByTestId(`share-card-style-${style}`));
+      for (const radio of screen.getAllByRole("radio")) {
+        fireEvent.press(radio);
+        expect(radio.props.accessibilityState.checked).toBe(true);
+        expect(screen.getByText("Viagem")).toBeTruthy();
+      }
+    }
+  });
+
+  it("has no caption switch when the recorda has no description", () => {
+    mockRouteParams.description = "   ";
+    renderScreen();
+
+    expect(screen.queryByTestId("share-card-caption-toggle")).toBeNull();
+    expect(screen.queryByText("Legenda")).toBeNull();
   });
 
   it("uses the video's first frame for the preview", async () => {
@@ -259,12 +374,13 @@ describe("ShareCardScreen", () => {
     expect(download).not.toHaveBeenCalled();
   });
 
-  it("marks the teal preset as selected by default", () => {
+  it("marks the blurred photo background as selected by default", () => {
     renderScreen();
 
     const radios = screen.getAllByRole("radio");
     const checked = radios.filter((r) => r.props.accessibilityState?.checked === true);
     expect(checked).toHaveLength(1);
+    expect(checked[0].props.testID).toBe("share-card-preset-photo");
   });
 
   it("changes the selected preset when another swatch is pressed", () => {
@@ -350,9 +466,23 @@ describe("ShareCardScreen", () => {
       },
       { timeout: 3000 }
     );
-    // 300×600 is taller than the 262:380 frame: full width, centered vertically.
+    // 300×600 is taller than the blur style's 4:5 frame: full width, centered vertically.
     const [crop] = mockCrop.mock.calls.at(-1);
-    expect(crop).toEqual({ height: 435, originX: 0, originY: 83, width: 300 });
+    expect(crop).toEqual({ height: 375, originX: 0, originY: 113, width: 300 });
+  });
+
+  it("crops the photo to 3:4 for the disc style", async () => {
+    renderScreen();
+    fireEvent.press(screen.getByTestId("share-card-style-disc"));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Instagram Stories" }));
+    });
+
+    await waitFor(() => expect(mockShareStories).toHaveBeenCalled());
+    // 800×600 is wider than 3:4: full height, centered horizontally.
+    const [crop] = mockCrop.mock.calls.at(-1);
+    expect(crop).toEqual({ height: 600, originX: 175, originY: 0, width: 450 });
   });
 
   // The recorda-test-suite E2E flow FL-06 relies on these selectors: renaming one breaks it.
@@ -363,7 +493,7 @@ describe("ShareCardScreen", () => {
       expect(screen.getByTestId("share-card-card")).toBeTruthy();
       expect(await screen.findByTestId("share-card-media")).toBeTruthy();
       const presets = within(screen.getByTestId("share-card-presets"));
-      for (const id of ["light", "mint", "teal", "dark"]) {
+      for (const id of ["photo", "light", "mint", "teal", "dark"]) {
         expect(presets.getByTestId(`share-card-preset-${id}`)).toBeTruthy();
       }
       // Off-screen and hidden from accessibility; the suite captures it as the exported PNG.
@@ -386,13 +516,13 @@ describe("ShareCardScreen", () => {
     it("exposes the selected preset through aria-checked", () => {
       renderScreen();
 
-      expect(ariaChecked("share-card-preset-teal")).toBe(true);
+      expect(ariaChecked("share-card-preset-photo")).toBe(true);
       expect(ariaChecked("share-card-preset-light")).toBe(false);
 
       fireEvent.press(screen.getByTestId("share-card-preset-light"));
 
       expect(ariaChecked("share-card-preset-light")).toBe(true);
-      expect(ariaChecked("share-card-preset-teal")).toBe(false);
+      expect(ariaChecked("share-card-preset-photo")).toBe(false);
     });
 
     it("shows the first-frame progress and keeps the buttons' names while it loads", () => {

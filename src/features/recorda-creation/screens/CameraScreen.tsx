@@ -14,7 +14,8 @@ import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, GlassBackground, VIGNETTE_BASE_COLOR } from "@/components/ui";
 import { useBottomTabNavigation } from "@/features/feed/navigation/useBottomTabNavigation";
 import { useAppForeground } from "@/hooks/useAppForeground";
-import { SCREEN_TOP_BAR_HEIGHT, useMediaFrame } from "@/hooks/useAppLayout";
+import { CameraThemePill, useTodayTheme } from "@/features/daily-theme";
+import { SCREEN_TOP_BAR_HEIGHT, THEME_ROW_HEIGHT, useMediaFrame } from "@/hooks/useAppLayout";
 import { baseColors, colors, fontFamily, withOpacity } from "@/theme";
 
 import { CameraPermissionPanel } from "../components/CameraPermissionPanel";
@@ -50,7 +51,9 @@ export function CameraScreen() {
   // Continuar without a song opens the music sheet first, then goes on once one is picked.
   const continueAfterSongRef = useRef(false);
   const showTab = useBottomTabNavigation();
-  const frame = useMediaFrame();
+  const { data: todayTheme } = useTodayTheme();
+  // Same row as the Feed's, so the frame stays lined up with the Feed's media.
+  const frame = useMediaFrame(todayTheme ? THEME_ROW_HEIGHT : 0);
   const insets = useSafeAreaInsets();
   const [cameraMode, setCameraMode] = useState<CameraMode>("picture");
   const [isRecording, setIsRecording] = useState(false);
@@ -614,6 +617,18 @@ export function CameraScreen() {
         </Pressable>
       </View>
 
+      {todayTheme ? (
+        <CameraThemePill
+          onRemove={() => {
+            if (!draft.isThemeDeselected) draft.toggleThemeDeselected();
+          }}
+          onRestore={() => {
+            if (draft.isThemeDeselected) draft.toggleThemeDeselected();
+          }}
+          removed={draft.isThemeDeselected}
+          title={todayTheme.title}
+        />
+      ) : null}
       <View style={styles.cameraBody}>
         <Pressable
           accessibilityLabel={draft.song ? draft.song.title : t("camera.addMusic")}

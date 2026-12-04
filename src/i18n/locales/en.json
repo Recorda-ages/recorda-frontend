@@ -48,7 +48,6 @@
       "subtitle": "Log in to relive moments that keep playing.",
       "title": "Welcome back",
       "username": "Username",
-      "usernamePlaceholder": "your.username",
       "invalidCredentials": "Invalid username or password."
     },
     "signOut": "Sign out",
@@ -364,6 +363,28 @@
       "genres": "Genres",
       "close": "Close"
     },
+    "cover": {
+      "edit": "Edit cover",
+      "title": "Profile cover",
+      "back": "Back",
+      "modes": {
+        "AUTO": "Automatic",
+        "MUSIC": "My music",
+        "PHOTO": "Photo"
+      },
+      "autoHint": "Built from your favorite song, your artists and your latest Recordas. It changes when they change.",
+      "musicHint": "Pick up to {{max}} images from your music. The order you tap is the order on the cover. {{count}} of {{max}}.",
+      "musicEmpty": "Add favorite music or post Recordas to have images to pick from.",
+      "photoHint": "A photo from your gallery fills the whole cover.",
+      "photoPick": "Choose from gallery",
+      "photoChange": "Change photo",
+      "photoPermissionTitle": "Allow access to photos to choose the cover.",
+      "save": "Save cover",
+      "saved": "Cover updated.",
+      "error": "We couldn't save the cover. Try again.",
+      "pickA11y": "Use on the cover",
+      "pickedA11y": "On the cover, position {{order}}"
+    },
     "title": "Profile",
     "openA11y": "Open {{username}}'s profile",
     "avatarA11y": "{{name}}'s profile picture",
@@ -645,7 +666,22 @@
     "shareDialogTitle": "Share Recorda",
     "shareErrorTitle": "Share error",
     "shareErrorMessage": "Could not share. Please try again.",
-    "logo": "recorda."
+    "logo": "recorda.",
+    "background": "Background",
+    "caption": "Caption",
+    "styles": {
+      "blur": "Blur",
+      "glow": "Glow",
+      "disc": "Disc"
+    },
+    "backgrounds": {
+      "photo": "Blurred photo",
+      "album": "Album cover",
+      "light": "Light",
+      "mint": "Mint",
+      "teal": "Green",
+      "dark": "Dark"
+    }
   },
   "retrospectiveSummary": {
     "posterTitle": "{{period}} Retrospective",
@@ -1139,6 +1175,23 @@
       "generic": "Couldn't post. Try again.",
       "search": "Couldn't search right now."
     },
+    "countdown": {
+      "label": "New in {{time}}",
+      "arriving": "New trend on its way",
+      "daysHours": "{{days}}d {{hours}}h",
+      "hoursMinutes": "{{hours}}h {{minutes}}m",
+      "minutes": "{{minutes}}m",
+      "a11y": "The next trend comes out in {{time}}",
+      "unit": {
+        "day_one": "{{count}} day",
+        "day_other": "{{count}} days",
+        "hour_one": "{{count}} hour",
+        "hour_other": "{{count}} hours",
+        "minute_one": "{{count}} minute",
+        "minute_other": "{{count}} minutes",
+        "join": "{{first}} and {{last}}"
+      }
+    },
     "weekly": {
       "kicker": "Trend of the week",
       "endsOn": "until {{date}}",
@@ -1171,7 +1224,14 @@
   "themes": {
     "today": "Today's theme",
     "chipA11y": "Today's theme: {{title}}",
-    "toggleHint": "Adds or removes today's theme on this Recorda"
+    "toggleHint": "Adds or removes today's theme on this Recorda",
+    "todayLabel": "Today's theme:",
+    "record": "Capture",
+    "barHint": "Opens the camera to capture a Recorda with the theme",
+    "removed": "Theme removed from this Recorda.",
+    "undo": "Undo",
+    "removeA11y": "Remove the theme {{title}} from this Recorda",
+    "restoreA11y": "Use the theme {{title}} again"
   },
   "getStarted": {
     "welcome": {
@@ -1263,6 +1323,8 @@
     "signInPosted": "Welcome back. Card posted."
   },
   "trendExport": {
+    "inviteAfter": "and make yours",
+    "inviteBefore": "Get",
     "share": "Share",
     "save": "Save",
     "saved": "Card saved to your photos.",

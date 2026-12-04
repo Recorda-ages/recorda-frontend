@@ -18,10 +18,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, ErrorState, GlassBackground, Loading } from "@/components/ui";
 import { GetStartedButton } from "@/features/get-started/components/GetStartedButton";
+import { useWelcomeCovers } from "@/features/get-started/hooks/useWelcomeCovers";
 import { colors, fontFamily } from "@/theme";
 
 import { AuthorAvatar } from "../components/AuthorAvatar";
-import { TrendTemplate } from "../components/TrendTemplate";
+import { TrendCountdown } from "../components/TrendCountdown";
+import { type TemplateItem, TrendTemplate } from "../components/TrendTemplate";
 import { useCurrentTrend, useTrendResponses } from "../hooks/useTrendQueries";
 import type { CurrentTrend, TrendResponse } from "../types";
 import { toTemplateItems } from "../utils/toTemplateItems";
@@ -96,6 +98,7 @@ export function TrendsScreen() {
               ? openResponse(trend.my_response_id)
               : navigation.navigate("TrendBuild", { trendId: trend.trend_id })
           }
+          onNextTrend={() => void current.refetch()}
           onOpenTrend={() => openTrend(trend.trend_id)}
           recent={recent}
           trend={trend}
@@ -180,12 +183,13 @@ export function TrendsScreen() {
 
 type WeeklyCardProps = Readonly<{
   onMake: () => void;
+  onNextTrend: () => void;
   onOpenTrend: () => void;
   recent: TrendResponse[];
   trend: CurrentTrend;
 }>;
 
-function WeeklyCard({ onMake, onOpenTrend, recent, trend }: WeeklyCardProps) {
+function WeeklyCard({ onMake, onNextTrend, onOpenTrend, recent, trend }: WeeklyCardProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   // People you follow first, then anyone; three cards make the fan.
@@ -196,11 +200,25 @@ function WeeklyCard({ onMake, onOpenTrend, recent, trend }: WeeklyCardProps) {
       .slice(0, 3);
   }, [recent, trend.following_responses]);
   const faces = trend.following_responses.slice(0, 3);
+  const covers = useWelcomeCovers();
+  // Nobody has answered yet: the template shows filled with real covers, so it asks to be
+  // made rather than looking blank. Each week takes a different stretch of covers.
+  const sample = useMemo(
+    () => sampleItems(covers, trend.item_count, trend.item_type, trend.trend_id),
+    [covers, trend.item_count, trend.item_type, trend.trend_id]
+  );
   const cardWidth = Math.min(FAN_CARD_WIDTH, Math.floor((width - H_PADDING * 2) / 2.6));
 
   return (
     <View style={styles.weekly} testID="trends-weekly-card">
-      <AppText style={styles.kicker}>{t("trends.weekly.kicker")}</AppText>
+      <View style={styles.kickerRow}>
+        <AppText style={styles.kicker}>{t("trends.weekly.kicker")}</AppText>
+        <TrendCountdown
+          onElapsed={onNextTrend}
+          target={trend.next_trend_at}
+          testID="trends-countdown"
+        />
+      </View>
 
       <Pressable
         accessibilityLabel={t("trends.openTrendA11y", { title: trend.title })}
@@ -210,11 +228,11 @@ function WeeklyCard({ onMake, onOpenTrend, recent, trend }: WeeklyCardProps) {
         testID="trends-weekly-fan"
       >
         {fan.length === 0 ? (
-          <View style={styles.fanCard}>
+          <View style={styles.fanCard} testID="trends-weekly-sample">
             <TrendTemplate
               itemCount={trend.item_count}
               itemType={trend.item_type}
-              items={[]}
+              items={sample}
               layout="GRID"
               theme="DARK"
               title={trend.title}
@@ -284,6 +302,24 @@ function WeeklyCard({ onMake, onOpenTrend, recent, trend }: WeeklyCardProps) {
       </View>
     </View>
   );
+}
+
+/** Sample picks for the empty weekly card: covers only, no titles to read as someone's choice. */
+function sampleItems(
+  covers: string[],
+  count: number,
+  itemType: CurrentTrend["item_type"],
+  seed: string
+): TemplateItem[] {
+  if (covers.length < count) return [];
+  let offset = 0;
+  for (const char of seed) offset = (offset * 31 + char.charCodeAt(0)) % covers.length;
+  return Array.from({ length: count }, (_, index) => ({
+    imageUrl: covers[(offset + index) % covers.length],
+    itemType: itemType === "MIXED" ? "ALBUM" : itemType,
+    subtitle: null,
+    title: ""
+  }));
 }
 
 /** The fan's slots (0 left, 1 middle, 2 right), side cards first so the middle one is on top. */
@@ -408,6 +444,11 @@ const styles = StyleSheet.create({
     color: colors.primary[300],
     fontFamily: fontFamily.primary.semiBold,
     fontSize: 13
+  },
+  kickerRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between"
   },
   make: {
     flex: 1

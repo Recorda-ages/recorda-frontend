@@ -1,6 +1,5 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { LinearGradient } from "expo-linear-gradient";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Image } from "expo-image";
 import { createVideoPlayer, type VideoThumbnail } from "expo-video";
@@ -17,6 +16,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   View,
   useWindowDimensions
 } from "react-native";
@@ -25,7 +25,19 @@ import ViewShot, { type ViewShotRef } from "react-native-view-shot";
 import { Icon } from "react-native-paper";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, MarqueeText } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
+import { ShareCardArt } from "@/features/share/components/ShareCardArt";
+import {
+  BACKGROUND_COLORS,
+  CARD_BASE_H,
+  CARD_BASE_W,
+  DEFAULT_BACKGROUNDS,
+  PHOTO_ASPECT,
+  SHARE_CARD_STYLES,
+  STYLE_BACKGROUNDS,
+  type ShareCardBackgroundId,
+  type ShareCardStyleId
+} from "@/features/share/components/shareCardDesigns";
 import {
   deleteTemporaryFile,
   resolveLocalMediaUri,
@@ -35,44 +47,20 @@ import {
 import { useAuthImageSource } from "@/services/api";
 import { baseColors, colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
-type PresetId = "light" | "mint" | "teal" | "dark";
 type MediaSource = string | VideoThumbnail;
-
-type Preset = {
-  id: PresetId;
-  swatch: string;
-  card: [string, string, string];
-};
-
-const PRESETS: Preset[] = [
-  { id: "light", swatch: "#CCF9EE", card: ["#CCF9EE", "#66EECB", "#44C9A8"] },
-  { id: "mint", swatch: "#66EECB", card: ["#66EECB", "#00C896", "#00A07A"] },
-  { id: "teal", swatch: "#00E2A9", card: ["#00E2A9", "#00B587", "#008F6A"] },
-  { id: "dark", swatch: "#006B4F", card: ["#008865", "#004D39", "#003328"] }
-];
 
 const GLOW_SOURCE = require("@/assets/images/glow.png");
 const COVER_LOAD_TIMEOUT_MS = 4000;
 
-// Export canvas size (Full HD portrait)
+// Export canvas size (Full HD portrait). The card is drawn at CARD_BASE_W × CARD_BASE_H points
+// and scaled up to it, so the export is the preview, only bigger.
 const EXPORT_W = 1080;
 const EXPORT_H = 1920;
+const EXPORT_SCALE = EXPORT_W / CARD_BASE_W;
 
-// Photo dimensions in the preview (photoWrap)
-const PHOTO_PREVIEW_W = 262;
-const PHOTO_PREVIEW_H = 380;
-
-// Scale factor: how many export pixels per 1 preview pixel
-const EXPORT_SCALE = EXPORT_W / 375;
-
-// Photo dimensions in the export canvas, proportional to preview
-const EXPORT_PHOTO_W = Math.round(PHOTO_PREVIEW_W * EXPORT_SCALE * 1.2);
-const EXPORT_PHOTO_H = Math.round(PHOTO_PREVIEW_H * EXPORT_SCALE * 1.2);
-const CARD_PREVIEW_H = 480;
-const CARD_PREVIEW_W = 275;
-const PHOTO_PREVIEW_FIXED_H = PHOTO_PREVIEW_H;
-const PHOTO_PREVIEW_FIXED_W = PHOTO_PREVIEW_W;
-const NON_PREVIEW_CONTENT_H = 300;
+const CARD_PREVIEW_MAX_H = 440;
+// Header, subtitle, style tabs, background row and buttons.
+const NON_PREVIEW_CONTENT_H = 370;
 
 function showFeedback(title: string, message: string, buttons?: AlertButton[]) {
   if (Platform.OS === "web") {
@@ -155,12 +143,17 @@ export function ShareCardScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, "ShareCard">>();
-  const { mediaUri, mediaType, songTitle, artistName, coverUrl } = route.params;
+  const { mediaUri, mediaType, songTitle, artistName, coverUrl, description } = route.params;
+  const caption = description?.trim() || null;
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const authMediaSource = useAuthImageSource(mediaUri);
 
-  const [selectedPreset, setSelectedPreset] = useState<PresetId>("teal");
+  const [design, setDesign] = useState<ShareCardStyleId>("blur");
+  // Each style keeps its own background, so switching styles back and forth keeps the choice.
+  const [backgrounds, setBackgrounds] = useState(DEFAULT_BACKGROUNDS);
+  const background = backgrounds[design];
+  const [showCaption, setShowCaption] = useState(true);
   const [exportingAction, setExportingAction] = useState<"stories" | "save" | null>(null);
   const isExporting = exportingAction !== null;
   const [videoThumbnail, setVideoThumbnail] = useState<{
@@ -198,11 +191,10 @@ export function ShareCardScreen() {
   const exportInProgress = useRef(false);
 
   const previewHeight = Math.min(
-    CARD_PREVIEW_H,
+    CARD_PREVIEW_MAX_H,
     Math.max(280, height - insets.top - insets.bottom - NON_PREVIEW_CONTENT_H)
   );
-  const previewScale = previewHeight / CARD_PREVIEW_H;
-  const preset = PRESETS.find((p) => p.id === selectedPreset) ?? PRESETS[1];
+  const previewScale = previewHeight / CARD_BASE_H;
   const isMediaLoading =
     mediaType === "video" && videoThumbnail?.mediaUri !== mediaUri && failedVideoUri !== mediaUri;
   const previewMediaSource =
@@ -262,7 +254,7 @@ export function ShareCardScreen() {
           setFailedVideoUri(null);
         }
       } else if (mediaUri) {
-        // Crop the photo to match the preview's cover fit.
+        // Crop the photo to the selected style's frame, matching the preview's cover fit.
         const localPhoto = await resolveLocalMediaUri(mediaUri);
         if (localPhoto.downloaded) temporaryFiles.push(localPhoto.uri);
         const localPhotoUri = localPhoto.uri;
@@ -271,7 +263,7 @@ export function ShareCardScreen() {
             RNImage.getSize(localPhotoUri, (w, h) => resolve({ width: w, height: h }), reject)
         );
 
-        const targetAspect = PHOTO_PREVIEW_W / PHOTO_PREVIEW_H;
+        const targetAspect = PHOTO_ASPECT[design];
         const imgAspect = imgW / imgH;
 
         let cropX: number, cropY: number, cropW: number, cropH: number;
@@ -353,6 +345,16 @@ export function ShareCardScreen() {
     }
   }
 
+  const art = {
+    artistName,
+    background,
+    caption,
+    coverUrl,
+    design,
+    showCaption,
+    songTitle
+  };
+
   return (
     <SafeAreaView style={styles.screen} testID="share-card-screen">
       <StatusBar style="light" />
@@ -398,134 +400,115 @@ export function ShareCardScreen() {
         {t("shareCard.subtitle")}
       </AppText>
 
+      {/* Style tabs */}
+      <View accessibilityRole="tablist" style={styles.styleTabs} testID="share-card-styles">
+        {SHARE_CARD_STYLES.map((id) => {
+          const selected = design === id;
+          return (
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              aria-selected={selected}
+              key={id}
+              onPress={() => setDesign(id)}
+              style={[styles.styleTab, selected && styles.styleTabSelected]}
+              testID={`share-card-style-${id}`}
+            >
+              <AppText style={[styles.styleTabLabel, selected && styles.styleTabLabelSelected]}>
+                {t(`shareCard.styles.${id}`)}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* Preview area — visual only, not exported */}
       <View testID="share-card-preview" style={[styles.previewArea, { height: previewHeight }]}>
         <View
           testID="share-card-card"
-          style={[styles.card, { height: previewHeight, width: CARD_PREVIEW_W * previewScale }]}
+          style={[styles.card, { height: previewHeight, width: CARD_BASE_W * previewScale }]}
         >
-          <LinearGradient
-            colors={preset.card}
-            end={{ x: 1, y: 1 }}
-            start={{ x: 0, y: 0 }}
-            style={[StyleSheet.absoluteFill, { borderRadius: 28 }]}
+          <ShareCardArt
+            {...art}
+            loading={isMediaLoading}
+            mediaSource={previewMediaSource ?? null}
+            scale={previewScale}
+            testIDs={{ photo: "share-card-media", progress: "share-card-media-progress" }}
           />
-          <LinearGradient
-            colors={preset.card}
-            end={{ x: 0.5, y: 1 }}
-            locations={[0, 0.5, 1]}
-            start={{ x: 0.5, y: 0 }}
-            style={[styles.cardRect, { borderRadius: 24 }]}
-          />
-          <View
-            style={[
-              styles.photoShadow,
-              {
-                height: PHOTO_PREVIEW_FIXED_H * previewScale,
-                width: PHOTO_PREVIEW_FIXED_W * previewScale
-              }
-            ]}
-          >
-            <View style={styles.photoWrap}>
-              {previewMediaSource ? (
-                <Image
-                  testID="share-card-media"
-                  contentFit="cover"
-                  source={previewMediaSource}
-                  style={styles.photo}
-                />
-              ) : (
-                <View style={[styles.photo, styles.photoFallback]} />
-              )}
-              {isMediaLoading ? (
-                <ActivityIndicator
-                  testID="share-card-media-progress"
-                  color={colors.neutrals[100]}
-                  style={styles.mediaLoading}
-                />
-              ) : null}
-              <LinearGradient
-                colors={[withOpacity(baseColors.black, 0), withOpacity(baseColors.black, 0.85)]}
-                locations={[0.5, 1]}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.songRow}>
-                {coverUrl ? (
-                  <Image contentFit="cover" source={coverUrl} style={styles.cover} />
-                ) : (
-                  <View style={[styles.cover, styles.coverFallback]}>
-                    <Icon color={colors.neutrals[100]} size={20} source="music-note" />
-                  </View>
-                )}
-                <View style={styles.songText}>
-                  <MarqueeText style={styles.songTitle}>{songTitle}</MarqueeText>
-                  <AppText numberOfLines={1} style={styles.artistName}>
-                    {artistName}
-                  </AppText>
-                </View>
-              </View>
-              <AppText style={styles.logoText}>{t("shareCard.logo")}</AppText>
-            </View>
-          </View>
         </View>
       </View>
 
-      {/* Preset selectors */}
-      <ScrollView
-        contentContainerStyle={styles.presetsContent}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.presets}
-        testID="share-card-presets"
-      >
-        {PRESETS.map((p) => (
-          <View
-            key={p.id}
-            style={[
-              styles.presetGlow,
-              { backgroundColor: p.swatch },
-              selectedPreset === p.id && styles.presetGlowActive
-            ]}
-          >
-            <Pressable
-              testID={`share-card-preset-${p.id}`}
-              accessibilityRole="radio"
-              aria-checked={selectedPreset === p.id}
-              accessibilityState={{ checked: selectedPreset === p.id }}
-              onPress={() => setSelectedPreset(p.id)}
-              style={[styles.presetItem, selectedPreset === p.id && styles.presetItemSelected]}
-            >
-              <LinearGradient
-                colors={p.card}
-                end={{ x: 0.5, y: 1 }}
-                locations={[0, 0.5, 1]}
-                start={{ x: 0.5, y: 0 }}
-                style={StyleSheet.absoluteFill}
-              />
-            </Pressable>
+      {/* Background choices and the caption switch */}
+      <View style={styles.optionsRow}>
+        <ScrollView
+          accessibilityLabel={t("shareCard.background")}
+          accessibilityRole="radiogroup"
+          contentContainerStyle={styles.presetsContent}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.presets}
+          testID="share-card-presets"
+        >
+          {STYLE_BACKGROUNDS[design].map((id: ShareCardBackgroundId) => {
+            const selected = background === id;
+            return (
+              <Pressable
+                accessibilityLabel={t(`shareCard.backgrounds.${id}`)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                aria-checked={selected}
+                hitSlop={4}
+                key={id}
+                onPress={() => setBackgrounds((current) => ({ ...current, [design]: id }))}
+                style={[styles.presetItem, selected && styles.presetItemSelected]}
+                testID={`share-card-preset-${id}`}
+              >
+                {id === "photo" || id === "album" ? (
+                  (id === "album" ? coverUrl : previewMediaSource) ? (
+                    <Image
+                      blurRadius={6}
+                      contentFit="cover"
+                      source={id === "album" ? coverUrl : previewMediaSource}
+                      style={styles.presetFill}
+                    />
+                  ) : (
+                    <Icon
+                      color={colors.neutrals[100]}
+                      size={18}
+                      source={id === "album" ? "album" : "image-outline"}
+                    />
+                  )
+                ) : (
+                  <View style={[styles.presetFill, { backgroundColor: BACKGROUND_COLORS[id] }]} />
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {caption ? (
+          <View style={styles.captionToggle}>
+            <AppText style={styles.captionLabel}>{t("shareCard.caption")}</AppText>
+            <Switch
+              accessibilityLabel={t("shareCard.caption")}
+              accessibilityState={{ checked: showCaption }}
+              onValueChange={setShowCaption}
+              testID="share-card-caption-toggle"
+              thumbColor={colors.neutrals[100]}
+              trackColor={{ false: colors.neutrals[600], true: colors.primary[700] }}
+              value={showCaption}
+            />
           </View>
-        ))}
-      </ScrollView>
+        ) : null}
+      </View>
 
       <View style={styles.actionRow}>
-        <Pressable
-          accessibilityRole="button"
+        <Button
           disabled={isExporting || isMediaLoading}
-          accessibilityLabel={t("shareCard.instagramStories")}
+          label={t("shareCard.instagramStories")}
+          loading={exportingAction === "stories" || isMediaLoading}
           onPress={() => void handleExport("stories")}
-          style={[
-            styles.shareButton,
-            (isExporting || isMediaLoading) && styles.shareButtonDisabled
-          ]}
-        >
-          {exportingAction === "stories" || isMediaLoading ? (
-            <ActivityIndicator color={colors.neutrals[900]} size="small" />
-          ) : (
-            <AppText style={styles.shareButtonLabel} variant="buttonLarge">
-              {t("shareCard.instagramStories")}
-            </AppText>
-          )}
-        </Pressable>
+          style={styles.shareButton}
+        />
         <Pressable
           accessibilityRole="button"
           disabled={isExporting || isMediaLoading}
@@ -550,7 +533,8 @@ export function ShareCardScreen() {
         </Pressable>
       </View>
 
-      {/* Off-screen export canvas — 1080×1920 */}
+      {/* Off-screen export canvas — 1080×1920. Always mounted, so the (remote) album cover is
+          already loaded when the card is captured; only the photo waits for the export. */}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -567,61 +551,13 @@ export function ShareCardScreen() {
           }}
           style={styles.exportCanvas}
         >
-          <LinearGradient
-            colors={preset.card}
-            end={{ x: 0.5, y: 1 }}
-            locations={[0, 0.35, 1]}
-            start={{ x: 0.5, y: 0 }}
-            style={StyleSheet.absoluteFill}
+          <ShareCardArt
+            {...art}
+            mediaSource={capturedMediaSource}
+            onCoverSettled={markCoverSettled}
+            scale={EXPORT_SCALE}
+            testIDs={{ cover: "export-cover", media: "share-card-export-media" }}
           />
-          <LinearGradient
-            colors={[withOpacity(baseColors.black, 0), withOpacity(baseColors.black, 0.4)]}
-            end={{ x: 0.5, y: 1 }}
-            start={{ x: 0.5, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-
-          {/* Always mounted, so the (remote) album cover is already loaded when the card is
-              captured; only the photo waits for the export. */}
-          <View style={styles.exportPhotoShadow}>
-            <View testID="share-card-export-media" style={styles.exportPhotoWrap}>
-              {capturedMediaSource ? (
-                <Image
-                  contentFit="cover"
-                  source={capturedMediaSource}
-                  style={StyleSheet.absoluteFill}
-                />
-              ) : null}
-              <LinearGradient
-                colors={[withOpacity(baseColors.black, 0), withOpacity(baseColors.black, 0.85)]}
-                locations={[0.5, 1]}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.exportSongRow}>
-                {coverUrl ? (
-                  <RNImage
-                    onError={markCoverSettled}
-                    onLoad={markCoverSettled}
-                    resizeMode="cover"
-                    source={{ uri: coverUrl }}
-                    style={styles.exportCover}
-                    testID="export-cover"
-                  />
-                ) : (
-                  <View style={[styles.exportCover, styles.exportCoverFallback]} />
-                )}
-                <View style={styles.exportSongText}>
-                  <AppText numberOfLines={1} style={styles.exportSongTitle}>
-                    {songTitle}
-                  </AppText>
-                  <AppText numberOfLines={1} style={styles.exportArtistName}>
-                    {artistName}
-                  </AppText>
-                </View>
-              </View>
-              <AppText style={styles.exportLogoText}>{t("shareCard.logo")}</AppText>
-            </View>
-          </View>
         </ViewShot>
       </View>
     </SafeAreaView>
@@ -634,12 +570,7 @@ const styles = StyleSheet.create({
     gap: spacing[3],
     marginBottom: spacing[3],
     marginHorizontal: spacing[4],
-    marginTop: spacing[12] - spacing[3]
-  },
-  artistName: {
-    color: withOpacity(baseColors.white, 0.85),
-    fontFamily: fontFamily.primary.regular,
-    fontSize: 9
+    marginTop: spacing[4]
   },
   background: {
     bottom: 0,
@@ -649,29 +580,20 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0
   },
+  captionLabel: {
+    color: colors.neutrals[100],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 13
+  },
+  captionToggle: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing[2],
+    paddingRight: spacing[4]
+  },
   card: {
-    alignItems: "center",
-    borderRadius: 28,
-    justifyContent: "center"
-  },
-  cardRect: {
-    borderRadius: radius.lg,
-    height: "100%",
-    left: "50%",
-    position: "absolute",
-    top: "50%",
-    transform: [{ translateX: "-50%" }, { translateY: "-50%" }],
-    width: "100%"
-  },
-  cover: {
-    borderRadius: radius.sm,
-    height: 44,
-    width: 44
-  },
-  coverFallback: {
-    alignItems: "center",
-    backgroundColor: withOpacity(baseColors.black, 0.3),
-    justifyContent: "center"
+    borderRadius: 20,
+    overflow: "hidden"
   },
   downloadButton: {
     alignItems: "center",
@@ -688,15 +610,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: "center"
   },
-  exportArtistName: {
-    color: withOpacity(baseColors.white, 0.85),
-    fontFamily: fontFamily.primary.regular,
-    fontSize: Math.round(9 * EXPORT_SCALE)
-  },
   exportCanvas: {
-    alignItems: "center",
     height: EXPORT_H,
-    justifyContent: "center",
     width: EXPORT_W
   },
   exportContainer: {
@@ -705,52 +620,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     width: EXPORT_W
-  },
-  exportCover: {
-    borderRadius: Math.round(radius.sm * EXPORT_SCALE),
-    height: Math.round(44 * EXPORT_SCALE),
-    width: Math.round(44 * EXPORT_SCALE)
-  },
-  exportCoverFallback: {
-    backgroundColor: withOpacity(baseColors.black, 0.3)
-  },
-  exportLogoText: {
-    bottom: Math.round(spacing[4] * EXPORT_SCALE),
-    color: colors.neutrals[200],
-    fontFamily: fontFamily.display.boldItalic,
-    fontSize: Math.round(12 * EXPORT_SCALE),
-    left: Math.round(spacing[4] * EXPORT_SCALE),
-    position: "absolute"
-  },
-  exportPhotoShadow: {
-    backgroundColor: baseColors.black,
-    borderRadius: Math.round(17 * EXPORT_SCALE),
-    elevation: 24,
-    height: EXPORT_PHOTO_H,
-    shadowColor: baseColors.black,
-    shadowOffset: { width: 0, height: Math.round(10 * EXPORT_SCALE) },
-    shadowOpacity: 0.55,
-    shadowRadius: Math.round(18 * EXPORT_SCALE),
-    width: EXPORT_PHOTO_W
-  },
-  exportPhotoWrap: {
-    borderRadius: Math.round(17 * EXPORT_SCALE),
-    flex: 1,
-    overflow: "hidden"
-  },
-  exportSongRow: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: Math.round(spacing[3] * EXPORT_SCALE),
-    padding: Math.round(spacing[3] * EXPORT_SCALE)
-  },
-  exportSongText: {
-    flex: 1
-  },
-  exportSongTitle: {
-    color: baseColors.white,
-    fontFamily: fontFamily.primary.bold,
-    fontSize: Math.round(11 * EXPORT_SCALE)
   },
   glow: {
     opacity: 0.75,
@@ -771,82 +640,47 @@ const styles = StyleSheet.create({
     color: colors.neutrals[100],
     fontFamily: fontFamily.primary.semiBold
   },
-  logoText: {
-    bottom: spacing[4],
-    color: colors.neutrals[200],
-    fontFamily: fontFamily.display.boldItalic,
-    fontSize: 12,
-    left: spacing[4],
-    position: "absolute"
+  optionsRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    marginTop: spacing[3]
   },
-  mediaLoading: {
-    alignSelf: "center",
-    position: "absolute",
-    top: "45%"
-  },
-  photo: {
+  presetFill: {
     bottom: 0,
     left: 0,
     position: "absolute",
     right: 0,
     top: 0
   },
-  photoFallback: {
-    backgroundColor: withOpacity(baseColors.black, 0.35)
-  },
-  photoShadow: {
-    backgroundColor: baseColors.black,
-    borderRadius: 17,
-    elevation: 16,
-    shadowColor: baseColors.black,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.55,
-    shadowRadius: 18
-  },
-  photoWrap: {
-    borderRadius: 17,
-    flex: 1,
-    overflow: "hidden",
-    position: "relative"
-  },
-  presetGlow: {
-    borderRadius: 11
-  },
-  presetGlowActive: {
-    shadowColor: baseColors.white,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.7,
-    shadowRadius: 6
-  },
   presetItem: {
-    borderRadius: 11,
-    height: 50,
+    alignItems: "center",
+    borderColor: withOpacity(baseColors.white, 0.25),
+    borderRadius: radius.full,
+    borderWidth: 1,
+    height: 36,
+    justifyContent: "center",
     overflow: "hidden",
-    width: 50
+    width: 36
   },
   presetItemSelected: {
     borderColor: baseColors.white,
-    borderWidth: 1.5
+    borderWidth: 2.5
   },
   presets: {
-    flexGrow: 0,
-    marginTop: spacing[6] - spacing[3]
+    flexGrow: 1
   },
   presetsContent: {
     alignItems: "center",
     flexDirection: "row",
-    flexGrow: 1,
     gap: spacing[3],
-    justifyContent: "center",
     paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3]
+    paddingVertical: spacing[2]
   },
   previewArea: {
     alignItems: "center",
     flexGrow: 0,
     flexShrink: 0,
     justifyContent: "center",
-    paddingHorizontal: spacing[6],
     position: "relative"
   },
   screen: {
@@ -854,35 +688,36 @@ const styles = StyleSheet.create({
     flex: 1
   },
   shareButton: {
-    alignItems: "center",
-    backgroundColor: colors.primary[500],
-    borderRadius: radius.full,
     flex: 1,
-    justifyContent: "center",
-    minHeight: 58,
     paddingHorizontal: spacing[2]
   },
   shareButtonDisabled: {
     opacity: 0.7
   },
-  shareButtonLabel: {
-    color: colors.neutrals[900],
-    fontSize: 14,
-    textAlign: "center"
+  styleTab: {
+    alignItems: "center",
+    borderRadius: radius.full,
+    flex: 1,
+    paddingVertical: spacing[2]
   },
-  songRow: {
-    alignItems: "flex-start",
+  styleTabLabel: {
+    color: colors.neutrals[300],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 13
+  },
+  styleTabLabelSelected: {
+    color: colors.neutrals[900]
+  },
+  styleTabSelected: {
+    backgroundColor: colors.primary[500]
+  },
+  styleTabs: {
+    backgroundColor: withOpacity(baseColors.white, 0.08),
+    borderRadius: radius.full,
     flexDirection: "row",
-    gap: spacing[3],
-    padding: spacing[3]
-  },
-  songText: {
-    flex: 1
-  },
-  songTitle: {
-    color: baseColors.white,
-    fontFamily: fontFamily.primary.bold,
-    fontSize: 11
+    marginBottom: spacing[3],
+    marginHorizontal: spacing[6],
+    padding: 3
   },
   subtitle: {
     color: colors.neutrals[100],

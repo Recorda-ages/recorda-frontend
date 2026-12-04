@@ -48,7 +48,6 @@
       "subtitle": "Inicia sesión para revivir momentos que siguen sonando.",
       "title": "Bienvenido de nuevo",
       "username": "Usuario",
-      "usernamePlaceholder": "tu.usuario",
       "invalidCredentials": "Usuario o contraseña inválidos."
     },
     "signOut": "Cerrar sesión",
@@ -364,6 +363,28 @@
       "genres": "Géneros",
       "close": "Cerrar"
     },
+    "cover": {
+      "edit": "Editar portada",
+      "title": "Portada del perfil",
+      "back": "Volver",
+      "modes": {
+        "AUTO": "Automática",
+        "MUSIC": "Mi música",
+        "PHOTO": "Foto"
+      },
+      "autoHint": "Se arma con tu canción favorita, tus artistas y tus Recordas más recientes. Cambia sola cuando ellos cambian.",
+      "musicHint": "Elige hasta {{max}} imágenes de tu música. El orden en que tocas es el orden en la portada. {{count}} de {{max}}.",
+      "musicEmpty": "Agrega música favorita o publica Recordas para tener imágenes para elegir.",
+      "photoHint": "Una foto de tu galería ocupa toda la portada.",
+      "photoPick": "Elegir de la galería",
+      "photoChange": "Cambiar foto",
+      "photoPermissionTitle": "Permite el acceso a las fotos para elegir la portada.",
+      "save": "Guardar portada",
+      "saved": "Portada actualizada.",
+      "error": "No pudimos guardar la portada. Inténtalo de nuevo.",
+      "pickA11y": "Usar en la portada",
+      "pickedA11y": "En la portada, posición {{order}}"
+    },
     "title": "Perfil",
     "openA11y": "Abrir el perfil de {{username}}",
     "avatarA11y": "Foto de perfil de {{name}}",
@@ -645,7 +666,22 @@
     "shareDialogTitle": "Compartir Recorda",
     "shareErrorTitle": "Error al compartir",
     "shareErrorMessage": "No fue posible compartir. Intenta nuevamente.",
-    "logo": "recorda."
+    "logo": "recorda.",
+    "background": "Fondo",
+    "caption": "Leyenda",
+    "styles": {
+      "blur": "Desenfoque",
+      "glow": "Brillo",
+      "disc": "Disco"
+    },
+    "backgrounds": {
+      "photo": "Foto desenfocada",
+      "album": "Portada del álbum",
+      "light": "Claro",
+      "mint": "Menta",
+      "teal": "Verde",
+      "dark": "Oscuro"
+    }
   },
   "retrospectiveSummary": {
     "posterTitle": "Retrospectiva {{period}}",
@@ -1139,6 +1175,23 @@
       "generic": "No se pudo publicar. Inténtalo de nuevo.",
       "search": "No se pudo buscar ahora."
     },
+    "countdown": {
+      "label": "Nueva en {{time}}",
+      "arriving": "Nueva trend en camino",
+      "daysHours": "{{days}}d {{hours}}h",
+      "hoursMinutes": "{{hours}}h {{minutes}}min",
+      "minutes": "{{minutes}}min",
+      "a11y": "La próxima trend sale en {{time}}",
+      "unit": {
+        "day_one": "{{count}} día",
+        "day_other": "{{count}} días",
+        "hour_one": "{{count}} hora",
+        "hour_other": "{{count}} horas",
+        "minute_one": "{{count}} minuto",
+        "minute_other": "{{count}} minutos",
+        "join": "{{first}} y {{last}}"
+      }
+    },
     "weekly": {
       "kicker": "Trend de la semana",
       "endsOn": "hasta el {{date}}",
@@ -1171,7 +1224,14 @@
   "themes": {
     "today": "Tema del día",
     "chipA11y": "Tema del día: {{title}}",
-    "toggleHint": "Agrega o quita el tema del día en este Recorda"
+    "toggleHint": "Agrega o quita el tema del día en este Recorda",
+    "todayLabel": "Tema de hoy:",
+    "record": "Registrar",
+    "barHint": "Abre la cámara para registrar un Recorda con el tema",
+    "removed": "Tema quitado de este Recorda.",
+    "undo": "Deshacer",
+    "removeA11y": "Quitar el tema {{title}} de este Recorda",
+    "restoreA11y": "Usar otra vez el tema {{title}}"
   },
   "getStarted": {
     "welcome": {
@@ -1263,6 +1323,8 @@
     "signInPosted": "Bienvenido de nuevo. Tarjeta publicada."
   },
   "trendExport": {
+    "inviteAfter": "y haz el tuyo",
+    "inviteBefore": "Descarga",
     "share": "Compartir",
     "save": "Guardar",
     "saved": "Tarjeta guardada en la galería.",

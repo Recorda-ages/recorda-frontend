@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, fontFamily, spacing, withOpacity } from "@/theme";
 
+import { Button } from "./Button";
 import { AppText } from "./Text";
 
 type PermissionRequestViewProps = Readonly<{
@@ -64,17 +65,11 @@ export function PermissionRequestView({
         </View>
 
         <View style={styles.actions}>
-          <Pressable
-            accessibilityLabel={primaryLabel}
-            accessibilityRole="button"
+          <Button
+            label={primaryLabel}
             onPress={onPrimary}
-            style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
             testID={testID ? `${testID}-primary` : undefined}
-          >
-            <AppText style={styles.primaryLabel} variant="buttonLarge">
-              {primaryLabel}
-            </AppText>
-          </Pressable>
+          />
           {secondaryLabel && onSecondary ? (
             <Pressable
               accessibilityLabel={secondaryLabel}
@@ -145,17 +140,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.82
-  },
-  primary: {
-    alignItems: "center",
-    backgroundColor: colors.primary[500],
-    borderRadius: 28,
-    justifyContent: "center",
-    minHeight: 56
-  },
-  primaryLabel: {
-    color: colors.neutrals[900],
-    fontFamily: fontFamily.primary.bold
   },
   screen: {
     backgroundColor: colors.neutrals[900],

@@ -2,7 +2,7 @@ import { File } from "expo-file-system";
 
 import { authApiClient } from "@/services/api";
 
-import type { ProfileMusicTastes, ProfileRead, RecordaGridPage } from "../types";
+import type { ProfileCover, ProfileMusicTastes, ProfileRead, RecordaGridPage } from "../types";
 
 function buildRecordasPath(userId: string, cursor: string | null) {
   const path = `/users/${encodeURIComponent(userId)}/recordas`;
@@ -51,6 +51,17 @@ export const profileService = {
     const formData = new FormData();
     formData.append("file", new File(uri) as unknown as Blob, "avatar.jpg");
     return authApiClient.put<UploadAvatarResponse>("/users/me/avatar", formData);
+  },
+
+  /** `PUT /users/me/cover`: the automatic cover, or 1 to 4 images of the person's music. */
+  updateCover: (payload: { image_urls?: string[]; mode: "AUTO" | "MUSIC" }) =>
+    authApiClient.put<ProfileCover>("/users/me/cover", payload),
+
+  /** `PUT /users/me/cover/photo`: upload a JPEG as the cover; the mode becomes PHOTO. */
+  uploadCoverPhoto: (uri: string) => {
+    const formData = new FormData();
+    formData.append("file", new File(uri) as unknown as Blob, "cover.jpg");
+    return authApiClient.put<ProfileCover>("/users/me/cover/photo", formData);
   },
 
   /** `DELETE /users/me/avatar`: remove the avatar and revert to the default icon. */

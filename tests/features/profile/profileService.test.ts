@@ -187,3 +187,32 @@ describe("profileService.getUserMusicTastes", () => {
     });
   });
 });
+
+describe("profileService cover", () => {
+  it("saves the automatic or music cover with PUT /users/me/cover", async () => {
+    const cover = {
+      image_urls: ["https://cdn-images.dzcdn.net/a.jpg"],
+      mode: "MUSIC",
+      photo_url: null
+    };
+    mockPut.mockResolvedValueOnce(cover);
+
+    await expect(
+      profileService.updateCover({ image_urls: cover.image_urls, mode: "MUSIC" })
+    ).resolves.toEqual(cover);
+    expect(mockPut).toHaveBeenCalledWith("/users/me/cover", {
+      image_urls: cover.image_urls,
+      mode: "MUSIC"
+    });
+  });
+
+  it("uploads the cover photo as multipart `file` to PUT /users/me/cover/photo", async () => {
+    mockPut.mockResolvedValueOnce({ image_urls: [], mode: "PHOTO", photo_url: "/media/c.jpg" });
+
+    await profileService.uploadCoverPhoto("file:///cover.jpg");
+
+    const [path, body] = mockPut.mock.calls.at(-1) as [string, FormData];
+    expect(path).toBe("/users/me/cover/photo");
+    expect(body.get("file")).toBeTruthy();
+  });
+});

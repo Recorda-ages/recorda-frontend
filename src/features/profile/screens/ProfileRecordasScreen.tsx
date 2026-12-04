@@ -114,6 +114,7 @@ export function ProfileRecordasScreen() {
               navigation.navigate("ShareCard", {
                 artistName: recorda.song_artist_name,
                 coverUrl: recorda.song_cover_url || null,
+                description: recorda.description,
                 mediaUri: resolveApiAssetUrl(recorda.media_url),
                 mediaType: recorda.media_type === "VIDEO" ? "video" : "photo",
                 songTitle: recorda.song_title

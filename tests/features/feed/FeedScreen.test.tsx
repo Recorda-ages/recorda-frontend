@@ -9,9 +9,10 @@ import { FeedAudioProvider } from "@/features/feed/state/FeedAudioContext";
 import { useFollowingFeed } from "@/features/feed/hooks/useFollowingFeed";
 import { useGeneralFeed } from "@/features/feed/hooks/useGeneralFeed";
 import { feedService } from "@/features/feed/services/feedService";
+import { dailyThemeService } from "@/features/daily-theme";
 import type { FeedItem, FeedPage } from "@/features/feed/types";
 import { i18n } from "@/i18n";
-import { authApiClient } from "@/services/api";
+import { ApiError, authApiClient } from "@/services/api";
 
 import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
 import { buildResponse as buildTrendResponse } from "../trends/trendFixtures";
@@ -843,6 +844,31 @@ describe("FeedScreen", () => {
       expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-1" }, { pop: true });
       expect(mockNavigate).not.toHaveBeenCalledWith("PublishedRecorda", expect.anything());
     });
+  });
+
+  it("shows today's theme under the tabs and opens the camera from it", async () => {
+    jest
+      .spyOn(dailyThemeService, "getToday")
+      .mockResolvedValue({ day: "2026-12-04", theme_id: "t-1", title: "Saudade" });
+    renderScreen();
+
+    const bar = await screen.findByTestId("feed-today-theme");
+    expect(bar).toHaveTextContent(/Tema de hoje: Saudade/);
+    expect(within(bar).getByText("Registrar")).toBeTruthy();
+
+    fireEvent.press(screen.getByRole("button", { name: "Tema do dia: Saudade" }));
+
+    expect(mockNavigate).toHaveBeenCalledWith("Creation");
+  });
+
+  it("has no theme row on a day without a theme", async () => {
+    const getToday = jest
+      .spyOn(dailyThemeService, "getToday")
+      .mockRejectedValue(new ApiError("not_found", "Not found", 404, null));
+    renderScreen();
+
+    await waitFor(() => expect(getToday).toHaveBeenCalled());
+    expect(screen.queryByTestId("feed-today-theme")).toBeNull();
   });
 
   it("leaves search to its own tab: the header has no search button", () => {
