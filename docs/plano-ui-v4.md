@@ -23,32 +23,34 @@ Confirmado no código: `POST /auth/reset-password` (`recorda-backend/app/api/rou
 
 ## Versão de amanhã — só UI, sem dependência nova
 
+> **Status (04/12/2026, branch `feat/ui-v4`):** itens 1–8 e 10 implementados, um commit por item; o 9 ficou só com o sheet (a escolha do destaque precisa de backend, ver abaixo). O item 10 adiciona `@shopify/react-native-skia` (dependência nativa) num commit próprio, que pode ser revertido sem afetar os outros.
+
 Ordem sugerida (do mais barato/visível ao mais arriscado). Cada item: onde mexer e como.
 
-1. **Label "Seja o primeiro a comentar" aparecendo atrasada** — `feed/components/RecordaCard.tsx`
+1. ✅ **Label "Seja o primeiro a comentar" aparecendo atrasada** — `feed/components/RecordaCard.tsx`
    Causa: os comentários só são buscados quando o card ganha foco (`enabled: isFocused`), então ao passar de card a contagem fica vazia e a label surge depois.
    Correção: no `onViewableItemsChanged` do `FeedScreen`, fazer `queryClient.prefetchQuery` dos comentários dos 2 próximos itens (mesma `recordaCommentsQueryKey`). Como reforço, enquanto a query não terminou, reservar o espaço e mostrar a label/contagem com fade-in curto em vez de "pular".
 
-2. **Descrição sem contexto** — `RecordaCard.tsx` (bloco `caption`)
+2. ✅ **Descrição sem contexto** — `RecordaCard.tsx` (bloco `caption`)
    Prefixar a descrição com `@usuario` em semibold, no mesmo `AppText` (texto aninhado), como no Instagram. Assim fica claro que é a legenda do autor.
 
-3. **Ícone da prévia de comentários** — `RecordaCard.tsx` (`commentPreview`)
+3. ✅ **Ícone da prévia de comentários** — `RecordaCard.tsx` (`commentPreview`)
    A seta `chevron-right` sugere navegação lateral, mas abre um sheet de baixo para cima. Trocar por texto "Ver os N comentários" (sem seta) ou `chevron-up`. Recomendação: o texto, padrão já conhecido de quem usa Instagram.
 
-4. **Nome de música longo estoura / trunca** — `RecordaCard.tsx` (`songMetadata`) e onde mais o título aparece
+4. ✅ **Nome de música longo estoura / trunca** — `RecordaCard.tsx` (`songMetadata`) e onde mais o título aparece
    Novo componente `MarqueeText` em `components/ui`: mede texto vs. container no `onLayout`; se couber, texto normal; se não, `Animated.loop` de `translateX` ida-e-volta com pausa nas pontas (estilo Spotify), `useNativeDriver: true`. Respeitar "Reduzir movimento" (`AccessibilityInfo.isReduceMotionEnabled`) → fica truncado. Corrigir também o padding do container que hoje deixa o texto passar.
 
-5. **Retrospectiva: barra de passos fora de sincronia** — `memories-retrospective/components/StoryProgressBar.tsx` + `screens/RetrospectiveScreen.tsx`
+5. ✅ **Retrospectiva: barra de passos fora de sincronia** — `memories-retrospective/components/StoryProgressBar.tsx` + `screens/RetrospectiveScreen.tsx`
    Hoje são 6 passos (5 slides + resumo) e um único `Animated.Value` compartilhado; cada segmento alterna entre largura animada (`interpolate`) e string estática (`"100%"`/`"0%"`). Essa troca de estilo animado→estático é a suspeita principal de segmento "preso" mostrando o passo errado.
    Correção: cada segmento sempre recebe um valor numérico (anteriores = 1, ativo = `progress`, seguintes = 0) via `transform: scaleX` com origem à esquerda e `useNativeDriver: true`; nada de alternar tipos de estilo. Antes de corrigir, reproduzir no aparelho (tocar rápido para avançar/voltar, segurar para pausar, ir para segundo plano e voltar) e escrever um teste que avança N vezes e checa `accessibilityState.selected` do segmento N.
 
-6. **Dois toques na foto para curtir** — `RecordaCard.tsx` + `components/ui/LikeButton.tsx`
+6. ✅ **Dois toques na foto para curtir** — `RecordaCard.tsx` + `components/ui/LikeButton.tsx`
    `Pressable` sobre a mídia com detecção de toque duplo por tempo (< 250 ms entre toques). No duplo: se ainda não curtiu, chama `onToggleLike(true)` e atualiza `likesCount`/`isLiked` (o `LikeButton` já ressincroniza por `initialLiked`); mostra um coração grande no centro com o `AnimatedHeart` que já existe. Duplo toque em post já curtido não descurte (igual Instagram).
 
-7. **Salvar a foto do próprio Recorda (só no perfil)** — `RecordaCard.tsx` (menu `RecordaCardMenu`, item só quando `ownership === "own"`) + `profile/screens/ProfileRecordasScreen.tsx`
+7. ✅ **Salvar a foto do próprio Recorda (só no perfil)** — `RecordaCard.tsx` (menu `RecordaCardMenu`, item só quando `ownership === "own"`) + `profile/screens/ProfileRecordasScreen.tsx`
    Nova prop `onSaveToGallery` passada **apenas** pelo feed do perfil próprio. Reaproveitar o fluxo de salvar na galeria que já existe na criação (`expo-media-library` em `CameraScreen`/`cardExport`): baixar a mídia com o header de auth (`useAuthImageSource`) para arquivo temporário e salvar. Vale para foto e vídeo. Toast "Salvo na galeria".
 
-8. **Zoom com pinça na foto do feed (dentro da moldura)** — `RecordaCard.tsx` (`RecordaCardMedia`, só imagem)
+8. ✅ **Zoom com pinça na foto do feed (dentro da moldura)** — `RecordaCard.tsx` (`RecordaCardMedia`, só imagem)
    Sem dependência nova: envolver a `Image` num `ScrollView` nativo com `maximumZoomScale={3}` e `minimumZoomScale={1}` (zoom nativo do iOS), recortado pela moldura. Ao soltar (`onScrollEndDrag`/fim do zoom), voltar para escala 1 com animação. Conferir que não briga com o scroll vertical do feed nem com o toque duplo.
    Limite: esse zoom nativo só existe no iOS. Se o Android entrar no ar, ou se o comportamento ficar ruim, vira item da próxima versão com `gesture-handler` + `reanimated` (zoom por cima da tela, estilo Instagram).
 
@@ -60,13 +62,13 @@ Depois de cada tela: `npm run typecheck`, `npm run lint`, `npm test` e revisão 
 
 ## Próxima versão — UI maior ou dependência nativa nova
 
-9. **Preferências musicais completas no perfil + escolher o destaque**
+9. 🟡 **Preferências musicais completas no perfil + escolher o destaque** (sheet feito; destaque depende de backend)
    Hoje o perfil mostra só 1 artista e 1 gênero (`MyProfileScreen.tsx:164`, `slice(0, 1)`).
    - Tocar nos chips abre um sheet com **todos** os artistas e gêneros (dados já vêm de `GET /users/me/music-preferences` e `/{id}/music-preferences`).
    - No próprio perfil, no sheet, "Mostrar no perfil" em um artista/gênero. Caminho só-front: regravar as preferências com o escolhido em primeiro (`POST /me/music-preferences`) — **funciona só se o backend preserva a ordem**; verificar. Se não preservar, precisa de coluna `position`/`featured` (backend).
    - **Verificado em 04/12/2026: o backend não preserva a ordem.** O `POST` apaga e regrava as linhas (`user_favorite_repository.replace_for_user`), mas `get_genres`/`get_artists` fazem `SELECT` sem `ORDER BY` e as tabelas não têm coluna de posição: o Postgres devolve em ordem indefinida. Então "escolher o destaque" **precisa de backend** (coluna `position` ou `featured` + `ORDER BY`) e não foi implementado; o sheet com todos os itens foi.
 
-10. **Filtros na câmera (estilo Instagram)** — `recorda-creation`
+10. ✅ **Filtros na câmera (estilo Instagram)** (só foto, na revisão; commit separado com o Skia) — `recorda-creation`
     Caminho mais curto: filtros **depois da captura**, na revisão (`CapturedMedia`), não no preview ao vivo. `@shopify/react-native-skia` com `ColorMatrix` (5–8 filtros prontos, carrossel deslizante), exportando a imagem filtrada antes do upload. Foto primeiro; vídeo depois (bem mais caro). Filtro ao vivo no preview exigiria trocar `expo-camera` por `vision-camera` + frame processors — não recomendo agora.
 
 11. **Zoom estilo Instagram (por cima da tela)** se o item 8 não bastar — adiciona `react-native-gesture-handler` + `react-native-reanimated`, que também servem para gestos melhores no feed todo.
