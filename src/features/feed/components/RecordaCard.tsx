@@ -30,7 +30,7 @@ import { resolveApiAssetUrl, useAuthImageSource, type AuthImageSource } from "@/
 import { ThemeChip } from "@/features/daily-theme";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
-import { FittedCaption } from "./FittedCaption";
+import { FittedCaption, Prefix } from "./FittedCaption";
 import { RecordaSoundControl } from "./RecordaSoundControl";
 import { VideoLoadingSpinner } from "./VideoLoadingSpinner";
 import { recordaCommentsQueryKey } from "../queryKeys";
@@ -322,6 +322,7 @@ export function RecordaCard({
                 onPress={() => setIsCaptionOpen(false)}
                 style={styles.description}
               >
+                <Prefix prefix={`@${item.author.username}`} style={styles.captionAuthor} />
                 {item.description}
               </AppText>
             </ScrollView>
@@ -332,6 +333,9 @@ export function RecordaCard({
               // never shrink under the reader's eyes.
               maxLines={captionLines(!(comments.isSuccess && !firstComment))}
               onExpand={() => setIsCaptionOpen(true)}
+              // Whose words these are, as on Instagram: the author's name opens the caption.
+              prefix={`@${item.author.username}`}
+              prefixStyle={styles.captionAuthor}
               style={styles.description}
               testID="recorda-caption"
               text={item.description ?? ""}
@@ -725,6 +729,10 @@ const styles = StyleSheet.create({
     height: MEDIA_CAPTION_HEIGHT,
     paddingHorizontal: 5,
     paddingTop: CAPTION_PADDING_TOP
+  },
+  captionAuthor: {
+    color: AUTHOR_COLOR,
+    fontFamily: fontFamily.primary.semiBold
   },
   captionCompact: {
     height: CAPTION_COMPACT_HEIGHT

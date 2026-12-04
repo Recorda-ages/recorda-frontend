@@ -96,6 +96,16 @@ describe("RecordaCard", () => {
     expect(screen.getByText(/Show I-N-C-R-I-V-E-L!/)).toBeTruthy();
   });
 
+  it("opens the caption with the author's @username, in their own style", () => {
+    renderCard(BASE_ITEM);
+
+    const caption = screen.getByTestId("recorda-caption");
+    expect(caption).toHaveTextContent("@lucas_almeida Show I-N-C-R-I-V-E-L!");
+    expect(within(caption).getByText("@lucas_almeida")).toHaveStyle({
+      fontFamily: fontFamily.primary.semiBold
+    });
+  });
+
   it("caps the caption at two lines", () => {
     renderCard(BASE_ITEM);
 
@@ -327,13 +337,13 @@ describe("RecordaCard", () => {
   it("opens a long caption in place over the comment row, and closes it", () => {
     renderCard(BASE_ITEM);
 
-    fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
+    fireEvent.press(screen.getByText(/Show I-N-C-R-I-V-E-L!/));
 
     expect(screen.getByTestId("recorda-caption-open")).toBeTruthy();
     expect(screen.getByText("The Edge")).toBeTruthy();
-    expect(screen.getByText("Show I-N-C-R-I-V-E-L!").props.numberOfLines).toBeUndefined();
+    expect(screen.getByText(/Show I-N-C-R-I-V-E-L!/).props.numberOfLines).toBeUndefined();
 
-    fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
+    fireEvent.press(screen.getByText(/Show I-N-C-R-I-V-E-L!/));
 
     expect(screen.queryByTestId("recorda-caption-open")).toBeNull();
     expect(screen.getByText("The Edge")).toBeTruthy();

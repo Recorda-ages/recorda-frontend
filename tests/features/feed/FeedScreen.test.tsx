@@ -777,7 +777,7 @@ describe("FeedScreen", () => {
       switchTab("Seguindo");
 
       const post = within(screen.getByTestId("feed-post-recorda-1"));
-      expect(post.getByText("@lucas_almeida")).toBeTruthy();
+      expect(post.getByLabelText("Abrir perfil de lucas_almeida")).toBeTruthy();
       expect(post.getByText("The Edge")).toBeTruthy();
     });
 

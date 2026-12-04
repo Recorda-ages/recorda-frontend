@@ -8,6 +8,9 @@ type FittedCaptionProps = Readonly<{
   /** Lines that fit in the space under the media. */
   maxLines: number;
   onExpand: () => void;
+  /** Written before the text in its own style, like the author's @username. */
+  prefix?: string;
+  prefixStyle?: StyleProp<TextStyle>;
   style: StyleProp<TextStyle>;
   testID?: string;
   text: string;
@@ -24,10 +27,21 @@ const SUFFIX_ROOM = 10;
  * that, ends in "… mais" so it is clear there is more to read. The whole text is measured
  * once off-screen; until then it is cut by line count alone.
  */
-export function FittedCaption({ maxLines, onExpand, style, testID, text }: FittedCaptionProps) {
+export function FittedCaption({
+  maxLines,
+  onExpand,
+  prefix,
+  prefixStyle,
+  style,
+  testID,
+  text
+}: FittedCaptionProps) {
   const { t } = useTranslation();
   const [measured, setMeasured] = useState<{ lines: string[]; text: string } | null>(null);
-  const lines = measured?.text === text ? measured.lines : null;
+  // Lines are measured with the prefix in them, as it takes room on the first line.
+  const lead = prefix ? `${prefix} ` : "";
+  const full = lead + text;
+  const lines = measured?.text === full ? measured.lines : null;
   const overflows = lines ? lines.length > maxLines : false;
   const more = t("feed.caption.more");
 
@@ -41,12 +55,14 @@ export function FittedCaption({ maxLines, onExpand, style, testID, text }: Fitte
         style={style}
         testID={testID}
       >
+        <Prefix prefix={prefix} style={prefixStyle} />
         {text}
       </AppText>
     );
   } else if (!overflows) {
     visible = (
       <AppText onPress={onExpand} style={style} testID={testID}>
+        <Prefix prefix={prefix} style={prefixStyle} />
         {text}
       </AppText>
     );
@@ -54,15 +70,16 @@ export function FittedCaption({ maxLines, onExpand, style, testID, text }: Fitte
     const kept = lines.slice(0, maxLines);
     const last = kept[kept.length - 1] ?? "";
     const cutLast = last.slice(0, Math.max(0, last.length - SUFFIX_ROOM)).trimEnd();
-    const head = [...kept.slice(0, -1), cutLast].join("").trimEnd();
+    const head = [...kept.slice(0, -1), cutLast].join("").slice(lead.length).trimEnd();
     visible = (
       <AppText
         accessibilityHint={t("feed.caption.expand")}
-        accessibilityLabel={text}
+        accessibilityLabel={full}
         onPress={onExpand}
         style={style}
         testID={testID}
       >
+        <Prefix prefix={prefix} style={prefixStyle} />
         {head}
         {"… "}
         <AppText style={[style, styles.more]}>{more}</AppText>
@@ -82,14 +99,28 @@ export function FittedCaption({ maxLines, onExpand, style, testID, text }: Fitte
       >
         <AppText
           onTextLayout={(event) =>
-            setMeasured({ lines: event.nativeEvent.lines.map((line) => line.text), text })
+            setMeasured({ lines: event.nativeEvent.lines.map((line) => line.text), text: full })
           }
           style={style}
         >
+          <Prefix prefix={prefix} style={prefixStyle} />
           {text}
         </AppText>
       </View>
     </View>
+  );
+}
+
+/** Nested in the caption's text, so it wraps with it; the space stays outside its style. */
+export function Prefix({
+  prefix,
+  style
+}: Readonly<{ prefix?: string; style?: StyleProp<TextStyle> }>) {
+  if (!prefix) return null;
+  return (
+    <>
+      <AppText style={style}>{prefix}</AppText>{" "}
+    </>
   );
 }
 
