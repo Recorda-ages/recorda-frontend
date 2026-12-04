@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { type ComponentRef, useEffect, useId, useRef, useState } from "react";
+import { type ComponentRef, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -605,7 +606,7 @@ function RecordaCardMedia({
     );
   }
 
-  return (
+  const image = (
     <Image
       accessibilityLabel={accessibilityLabel}
       contentFit="cover"
@@ -614,6 +615,49 @@ function RecordaCardMedia({
       testID="recorda-media-image"
       transition={150}
     />
+  );
+
+  return Platform.OS === "ios" ? <ZoomableMedia>{image}</ZoomableMedia> : image;
+}
+
+const MAX_ZOOM = 3;
+
+/**
+ * Pinch to zoom inside the frame, with iOS's own scroll view zoom (no gesture library), and
+ * back to 1x as soon as the fingers lift. At 1x nothing scrolls or bounces, so a vertical
+ * swipe still pages the feed, and a tap still reaches the card (double tap to like).
+ */
+function ZoomableMedia({ children }: Readonly<{ children: ReactNode }>) {
+  const zoom = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [size, setSize] = useState({ height: 0, width: 0 });
+
+  return (
+    <ScrollView
+      alwaysBounceHorizontal={false}
+      alwaysBounceVertical={false}
+      bounces={false}
+      bouncesZoom
+      contentContainerStyle={styles.media}
+      maximumZoomScale={MAX_ZOOM}
+      minimumZoomScale={1}
+      onLayout={(event) => setSize(event.nativeEvent.layout)}
+      // iOS reports the end of a pinch as the end of a drag.
+      onScrollEndDrag={(event) => {
+        if ((event.nativeEvent.zoomScale ?? 1) > 1) {
+          zoom.current?.scrollResponderZoomTo({ ...size, animated: true, x: 0, y: 0 });
+        }
+      }}
+      pinchGestureEnabled
+      ref={zoom}
+      // The feed keeps the status bar tap that scrolls back to the top.
+      scrollsToTop={false}
+      showsHorizontalScrollIndicator={false}
+      showsVerticalScrollIndicator={false}
+      style={styles.media}
+      testID="recorda-media-zoom"
+    >
+      {children}
+    </ScrollView>
   );
 }
 
