@@ -310,6 +310,10 @@ describe("SignInScreen", () => {
       screen.getByText("Eternize sua paixão pela música e os momentos inesquecíveis que ela cria.")
     ).toBeTruthy();
     expect(screen.queryByLabelText("Voltar")).toBeNull();
+    // Same format as the password field: its label as placeholder, no "@" prefix.
+    expect(screen.getByTestId("input-username").props.placeholder).toBe("Usuário");
+    expect(screen.getByTestId("input-password").props.placeholder).toBe("Senha");
+    expect(screen.queryByText("@")).toBeNull();
     fireEvent.changeText(screen.getByTestId("input-username"), "@Eduardo");
     expect(screen.getByTestId("input-username").props.value).toBe("eduardo");
   });

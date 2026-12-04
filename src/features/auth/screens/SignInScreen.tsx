@@ -37,7 +37,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Login">;
 /** The wordmark; a brand name, not copy to translate. */
 const WORDMARK = "recorda.";
 
-/** The username as typed, without a leading "@" and in lower case. */
+/** The username as typed, in lower case; a leading "@" some people type is dropped. */
 function normalizeUsername(text: string) {
   return text.replace(/^@+/, "").toLowerCase();
 }
@@ -150,10 +150,9 @@ export function SignInScreen() {
                       autoComplete="username"
                       autoCorrect={false}
                       error={errors.username?.message}
-                      leftAccessory={<AppText style={styles.at}>@</AppText>}
                       onBlur={onBlur}
                       onChangeText={(text) => onChange(normalizeUsername(text))}
-                      placeholder={t("auth.signIn.usernamePlaceholder")}
+                      placeholder={t("auth.signIn.username")}
                       testID="input-username"
                       textContentType="username"
                       value={value}
@@ -230,11 +229,6 @@ function isNetworkError(error: unknown) {
 }
 
 const styles = StyleSheet.create({
-  at: {
-    color: colors.neutrals[400],
-    fontFamily: fontFamily.primary.regular,
-    fontSize: 16
-  },
   content: {
     paddingBottom: 16,
     paddingHorizontal: 24

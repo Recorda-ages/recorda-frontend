@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 
+import { musicService } from "@/features/music/services/musicService";
 import { trendService } from "@/features/trends/api/trendService";
 import { TrendsScreen } from "@/features/trends/screens/TrendsScreen";
 
@@ -55,6 +56,30 @@ describe("TrendsScreen", () => {
 
     fireEvent.press(screen.getByTestId("trends-following"));
     expect(mockNavigate).toHaveBeenCalledWith("TrendPage", { trendId: "trend-1" });
+  });
+
+  it("fills the empty weekly card with album covers until someone posts", async () => {
+    const tracks = Array.from({ length: 8 }, (_, n) => ({
+      cover_url: `https://cdn.example.com/${n}.jpg`
+    })) as unknown as Awaited<ReturnType<typeof musicService.getPopularTracks>>;
+    jest.spyOn(musicService, "getPopularTracks").mockResolvedValue(tracks);
+    jest.spyOn(trendService, "getCurrentTrend").mockResolvedValue(buildCurrentTrend());
+    jest
+      .spyOn(trendService, "getTrendResponses")
+      .mockResolvedValue({ items: [], next_cursor: null });
+    renderWithProviders(<TrendsScreen />);
+
+    const sample = await screen.findByTestId("trends-weekly-sample");
+    // One distinct cover in each of the trend's three places.
+    await waitFor(() => {
+      const sources = within(sample)
+        .UNSAFE_queryAllByProps({ contentFit: "cover" })
+        .map((node) => node.props.source as unknown)
+        .filter((source): source is string => typeof source === "string");
+      expect(new Set(sources).size).toBe(3);
+    });
+    // The invite belongs to the exported image only.
+    expect(screen.queryByTestId("trend-template-invite")).toBeNull();
   });
 
   it("opens the editor to make yours, or your post once you made it", async () => {

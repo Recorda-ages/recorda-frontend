@@ -48,7 +48,6 @@
       "subtitle": "Entre para reviver momentos que continuam tocando.",
       "title": "Bem-vindo de volta",
       "username": "Usuário",
-      "usernamePlaceholder": "seu.usuario",
       "invalidCredentials": "Usuário ou senha inválidos."
     },
     "signOut": "Sair",
@@ -1245,6 +1244,8 @@
     "signInPosted": "Bem-vindo de volta. Card postado."
   },
   "trendExport": {
+    "inviteAfter": "e faça o seu",
+    "inviteBefore": "Baixe o",
     "share": "Compartilhar",
     "save": "Salvar",
     "saved": "Card salvo na galeria.",

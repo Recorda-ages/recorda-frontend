@@ -1,4 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
 import {
   ActivityIndicator,
   Pressable,
@@ -7,7 +6,7 @@ import {
   type ViewStyle
 } from "react-native";
 
-import { AppText } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 import { fontFamily } from "@/theme";
 
 type Variant = "ghost" | "primary" | "secondary";
@@ -23,9 +22,10 @@ type GetStartedButtonProps = Readonly<{
   variant?: Variant;
 }>;
 
-const PRIMARY_GRADIENT = ["#00D9A3", "#65F4D4", "#CAFFF1"] as const;
-
-/** The prototype's buttons for the welcome and sign-up screens. */
+/**
+ * The welcome and sign-up screens' buttons. The primary one is the app's Button, so every
+ * main action looks the same; secondary and ghost are particular to these screens.
+ */
 export function GetStartedButton({
   accessibilityHint,
   disabled = false,
@@ -36,8 +36,21 @@ export function GetStartedButton({
   testID,
   variant = "primary"
 }: GetStartedButtonProps) {
+  if (variant === "primary") {
+    return (
+      <Button
+        accessibilityHint={accessibilityHint}
+        disabled={disabled}
+        label={label}
+        loading={loading}
+        onPress={onPress}
+        style={style}
+        testID={testID}
+      />
+    );
+  }
+
   const inactive = disabled || loading;
-  const isPrimary = variant === "primary";
 
   return (
     <Pressable
@@ -50,31 +63,15 @@ export function GetStartedButton({
       style={({ pressed }) => [
         styles.base,
         styles[variant],
-        isPrimary && disabled ? styles.primaryDisabled : null,
         pressed && !inactive ? styles.pressed : null,
         style
       ]}
       testID={testID}
     >
-      {isPrimary && !disabled ? (
-        <LinearGradient
-          colors={PRIMARY_GRADIENT}
-          end={{ x: 1, y: 0.8 }}
-          locations={[0, 0.48, 1]}
-          start={{ x: 0, y: 0.2 }}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
       {loading ? (
-        <ActivityIndicator color={isPrimary ? "#001B14" : "#EAEAEA"} />
+        <ActivityIndicator color="#EAEAEA" />
       ) : (
-        <AppText
-          style={[
-            styles.label,
-            variant === "ghost" ? styles.ghostLabel : null,
-            isPrimary ? (disabled ? styles.disabledLabel : styles.primaryLabel) : null
-          ]}
-        >
+        <AppText style={[styles.label, variant === "ghost" ? styles.ghostLabel : null]}>
           {label}
         </AppText>
       )}
@@ -88,9 +85,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     paddingHorizontal: 20
-  },
-  disabledLabel: {
-    color: "#696969"
   },
   ghost: {
     minHeight: 44
@@ -107,18 +101,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85
-  },
-  primary: {
-    borderRadius: 16,
-    boxShadow: "0 4px 18px rgba(0, 226, 169, 0.13)",
-    minHeight: 52
-  },
-  primaryDisabled: {
-    backgroundColor: "#292929",
-    boxShadow: "none"
-  },
-  primaryLabel: {
-    color: "#001B14"
   },
   secondary: {
     backgroundColor: "#292929",

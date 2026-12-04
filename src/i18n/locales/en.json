@@ -48,7 +48,6 @@
       "subtitle": "Log in to relive moments that keep playing.",
       "title": "Welcome back",
       "username": "Username",
-      "usernamePlaceholder": "your.username",
       "invalidCredentials": "Invalid username or password."
     },
     "signOut": "Sign out",
@@ -1242,6 +1241,8 @@
     "signInPosted": "Welcome back. Card posted."
   },
   "trendExport": {
+    "inviteAfter": "and make yours",
+    "inviteBefore": "Get",
     "share": "Share",
     "save": "Save",
     "saved": "Card saved to your photos.",

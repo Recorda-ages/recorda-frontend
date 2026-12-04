@@ -26,7 +26,7 @@ import ViewShot, { type ViewShotRef } from "react-native-view-shot";
 import { Icon } from "react-native-paper";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 import {
   saveCardToGallery,
   shareCardToInstagramStories
@@ -535,24 +535,13 @@ export function ShareCardScreen() {
       </ScrollView>
 
       <View style={styles.actionRow}>
-        <Pressable
-          accessibilityRole="button"
+        <Button
           disabled={isExporting || isMediaLoading}
-          accessibilityLabel={t("shareCard.instagramStories")}
+          label={t("shareCard.instagramStories")}
+          loading={exportingAction === "stories" || isMediaLoading}
           onPress={() => void handleExport("stories")}
-          style={[
-            styles.shareButton,
-            (isExporting || isMediaLoading) && styles.shareButtonDisabled
-          ]}
-        >
-          {exportingAction === "stories" || isMediaLoading ? (
-            <ActivityIndicator color={colors.neutrals[900]} size="small" />
-          ) : (
-            <AppText style={styles.shareButtonLabel} variant="buttonLarge">
-              {t("shareCard.instagramStories")}
-            </AppText>
-          )}
-        </Pressable>
+          style={styles.shareButton}
+        />
         <Pressable
           accessibilityRole="button"
           disabled={isExporting || isMediaLoading}
@@ -881,21 +870,11 @@ const styles = StyleSheet.create({
     flex: 1
   },
   shareButton: {
-    alignItems: "center",
-    backgroundColor: colors.primary[500],
-    borderRadius: radius.full,
     flex: 1,
-    justifyContent: "center",
-    minHeight: 58,
     paddingHorizontal: spacing[2]
   },
   shareButtonDisabled: {
     opacity: 0.7
-  },
-  shareButtonLabel: {
-    color: colors.neutrals[900],
-    fontSize: 14,
-    textAlign: "center"
   },
   songRow: {
     alignItems: "flex-start",
