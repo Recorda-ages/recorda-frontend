@@ -64,9 +64,7 @@ export function Button({
         />
       ) : null}
       {loading ? (
-        <ActivityIndicator
-          color={isPrimary ? PRIMARY_LABEL_COLOR : semanticColors.actionPrimary}
-        />
+        <ActivityIndicator color={isPrimary ? PRIMARY_LABEL_COLOR : semanticColors.actionPrimary} />
       ) : (
         <AppText
           numberOfLines={2}

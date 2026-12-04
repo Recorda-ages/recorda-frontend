@@ -20,7 +20,10 @@ describe("Button", () => {
     render(<Button label="Continuar" onPress={jest.fn()} />);
 
     const button = screen.getByRole("button", { name: "Continuar" });
-    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ borderRadius: 16, minHeight: 52 });
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+      borderRadius: 16,
+      minHeight: 52
+    });
     expect(screen.UNSAFE_getByProps({ colors: PRIMARY_BUTTON_GRADIENT })).toBeTruthy();
     expect(StyleSheet.flatten(screen.getByText("Continuar").props.style)).toMatchObject({
       color: "#001B14",
