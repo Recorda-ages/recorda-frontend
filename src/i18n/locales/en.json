@@ -1149,7 +1149,14 @@
   "themes": {
     "today": "Today's theme",
     "chipA11y": "Today's theme: {{title}}",
-    "toggleHint": "Adds or removes today's theme on this Recorda"
+    "toggleHint": "Adds or removes today's theme on this Recorda",
+    "todayLabel": "Today's theme:",
+    "record": "Capture",
+    "barHint": "Opens the camera to capture a Recorda with the theme",
+    "removed": "Theme removed from this Recorda.",
+    "undo": "Undo",
+    "removeA11y": "Remove the theme {{title}} from this Recorda",
+    "restoreA11y": "Use the theme {{title}} again"
   },
   "getStarted": {
     "welcome": {

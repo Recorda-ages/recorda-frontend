@@ -24,17 +24,27 @@ const mockSetMedia = jest.fn();
 let mockIsFocused = true;
 let mockDraftMedia: { type: "photo"; uri: string } | null = null;
 let mockDraftSong: { title: string } | null = null;
+let mockThemeDeselected = false;
+const mockToggleTheme = jest.fn();
+let mockTodayTheme: { day: string; theme_id: string; title: string } | null = null;
+
+jest.mock("@/features/daily-theme", () => ({
+  ...jest.requireActual("@/features/daily-theme"),
+  useTodayTheme: () => ({ data: mockTodayTheme })
+}));
 
 jest.mock("@/features/recorda-creation/context/RecordaDraftContext", () => ({
   useRecordaDraft: () => ({
     clearMedia: jest.fn(),
     description: "",
+    isThemeDeselected: mockThemeDeselected,
     media: mockDraftMedia,
     reset: jest.fn(),
     setDescription: jest.fn(),
     setMedia: mockSetMedia,
     setSong: jest.fn(),
-    song: mockDraftSong
+    song: mockDraftSong,
+    toggleThemeDeselected: mockToggleTheme
   })
 }));
 
@@ -113,6 +123,9 @@ describe("CameraScreen", () => {
     mockIsFocused = true;
     mockDraftMedia = null;
     mockDraftSong = null;
+    mockThemeDeselected = false;
+    mockToggleTheme.mockClear();
+    mockTodayTheme = null;
     imageManipulatorMock.resetImageManipulatorMock();
     videoMock.resetVideoMock();
     expoCameraMock.resetCameraMock();
@@ -709,5 +722,54 @@ describe("CameraScreen", () => {
 
     await waitFor(() => expectShot("photo", "file://gallery-photo.jpg"));
     expect(screen.queryByTestId("camera-permission")).toBeNull();
+  });
+
+  describe("CameraScreen today's theme", () => {
+    const SAUDADE = { day: "2026-12-04", theme_id: "t-1", title: "Saudade" };
+
+    it("shows no theme row on a day without a theme", async () => {
+      await renderCamera();
+
+      expect(screen.queryByTestId("camera-today-theme")).toBeNull();
+    });
+
+    it("shows today's theme and takes it off this Recorda with the ×", async () => {
+      mockTodayTheme = SAUDADE;
+      await renderCamera();
+
+      expect(screen.getByLabelText("Tema do dia: Saudade")).toBeTruthy();
+      fireEvent.press(screen.getByRole("button", { name: "Remover o tema Saudade deste recorda" }));
+
+      expect(mockToggleTheme).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers to undo once the theme is off, keeping the row", async () => {
+      mockTodayTheme = SAUDADE;
+      mockThemeDeselected = true;
+      await renderCamera();
+
+      expect(screen.getByText("Tema removido deste recorda.")).toBeTruthy();
+      expect(screen.queryByTestId("camera-theme-remove")).toBeNull();
+      fireEvent.press(screen.getByRole("button", { name: "Usar de novo o tema Saudade" }));
+
+      expect(mockToggleTheme).toHaveBeenCalledTimes(1);
+    });
+
+    it("shortens the frame by the theme row, as the Feed does", async () => {
+      const { unmount } = await renderCamera();
+      const plain = screen.getByTestId("camera-stage").props.style;
+      unmount();
+
+      mockTodayTheme = SAUDADE;
+      await renderCamera();
+      const themed = screen.getByTestId("camera-stage").props.style;
+
+      const height = (style: unknown) =>
+        ([style].flat(Infinity) as { height?: number }[]).reduce(
+          (found, part) => part?.height ?? found,
+          0
+        );
+      expect(height(plain) - height(themed)).toBe(40);
+    });
   });
 });
