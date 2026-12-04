@@ -48,7 +48,6 @@
       "subtitle": "Inicia sesión para revivir momentos que siguen sonando.",
       "title": "Bienvenido de nuevo",
       "username": "Usuario",
-      "usernamePlaceholder": "tu.usuario",
       "invalidCredentials": "Usuario o contraseña inválidos."
     },
     "signOut": "Cerrar sesión",

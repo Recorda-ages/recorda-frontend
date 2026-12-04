@@ -48,7 +48,6 @@
       "subtitle": "Log in to relive moments that keep playing.",
       "title": "Welcome back",
       "username": "Username",
-      "usernamePlaceholder": "your.username",
       "invalidCredentials": "Invalid username or password."
     },
     "signOut": "Sign out",
