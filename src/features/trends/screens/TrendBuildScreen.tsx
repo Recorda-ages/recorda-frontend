@@ -301,6 +301,7 @@ export function TrendBuildScreen() {
             testID="trend-build-export-card"
           >
             <TrendTemplate
+              invite={t("trendExport.invite")}
               itemCount={itemCount}
               itemType={trend.item_type}
               items={picksToTemplateItems(slots)}

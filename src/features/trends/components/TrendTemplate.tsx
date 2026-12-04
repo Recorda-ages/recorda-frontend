@@ -22,6 +22,11 @@ export type TemplateItem = {
 } | null;
 
 type TrendTemplateProps = Readonly<{
+  /**
+   * Only on the exported image: a small line at the bottom inviting whoever sees it to make
+   * their own ("Faça o seu no" + the wordmark). Never on the cards inside the app.
+   */
+  invite?: string;
   itemCount: number;
   itemType: TrendKind;
   /** One entry per position; null leaves the slot empty (while building). */
@@ -55,6 +60,7 @@ export function templateHeight(width: number) {
  * drawn from data: the theme, the layout and the copy of the items taken when posting.
  */
 export function TrendTemplate({
+  invite,
   itemCount,
   itemType,
   items,
@@ -100,7 +106,7 @@ export function TrendTemplate({
             title={title}
           />
         ) : (
-          <View style={styles.content}>
+          <View style={[styles.content, invite ? styles.contentWithInvite : null]}>
             <AppText style={[styles.mark, { color: palette.muted }]}>{BRAND_MARK}</AppText>
             <AppText numberOfLines={3} style={[styles.title, { color: palette.text }]}>
               {title}
@@ -120,6 +126,29 @@ export function TrendTemplate({
             </View>
           </View>
         )}
+        {invite ? <Invite text={invite} theme={theme} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** The exported image's invite: discreet, but legible over covers and on every theme. */
+function Invite({ text, theme }: Readonly<{ text: string; theme: TrendTheme }>) {
+  const paper = theme === "PAPER";
+  return (
+    <View pointerEvents="none" style={styles.inviteWrap} testID="trend-template-invite">
+      <View style={[styles.invite, paper ? styles.invitePaper : styles.inviteDark]}>
+        <AppText
+          style={[
+            styles.inviteText,
+            { color: paper ? "rgba(20,20,20,0.62)" : "rgba(255,255,255,0.76)" }
+          ]}
+        >
+          {text}{" "}
+          <AppText style={[styles.inviteMark, { color: paper ? "#141414" : "#FFFFFF" }]}>
+            {BRAND_MARK}
+          </AppText>
+        </AppText>
       </View>
     </View>
   );
@@ -334,6 +363,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 26,
     paddingTop: 30
   },
+  contentWithInvite: {
+    paddingBottom: 44
+  },
   coverBackground: {
     transform: [{ scale: 1.3 }]
   },
@@ -369,6 +401,33 @@ const styles = StyleSheet.create({
     top: 0,
     flexDirection: "row",
     flexWrap: "wrap"
+  },
+  invite: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4
+  },
+  inviteDark: {
+    backgroundColor: "rgba(0,0,0,0.5)"
+  },
+  inviteMark: {
+    fontFamily: fontFamily.display.bold,
+    fontSize: 10.5
+  },
+  invitePaper: {
+    backgroundColor: "rgba(20,20,20,0.06)"
+  },
+  inviteText: {
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 9.5,
+    letterSpacing: 0.2
+  },
+  inviteWrap: {
+    alignItems: "center",
+    bottom: 14,
+    left: 0,
+    position: "absolute",
+    right: 0
   },
   gridCell: {
     backgroundColor: "rgba(127,127,127,0.12)",

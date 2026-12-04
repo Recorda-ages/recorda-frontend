@@ -71,9 +71,7 @@ export function GetStartedButton({
       {loading ? (
         <ActivityIndicator color="#EAEAEA" />
       ) : (
-        <AppText
-          style={[styles.label, variant === "ghost" ? styles.ghostLabel : null]}
-        >
+        <AppText style={[styles.label, variant === "ghost" ? styles.ghostLabel : null]}>
           {label}
         </AppText>
       )}
