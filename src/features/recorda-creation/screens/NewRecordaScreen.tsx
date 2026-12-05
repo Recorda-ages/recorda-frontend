@@ -1,4 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
+import { useImage } from "@shopify/react-native-skia";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Image } from "expo-image";
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
@@ -33,9 +34,11 @@ import { CapturedMedia } from "../components/CapturedMedia";
 import { FriendMentionSheet } from "../components/FriendMentionSheet";
 import { GlossButton } from "../components/GlossButton";
 import { MusicPickerSheet } from "../components/MusicPickerSheet";
+import { FilteredImage, PhotoFilterCarousel } from "../components/PhotoFilterCarousel";
 import { SongSoundToggle } from "../components/SongSoundToggle";
 import { useRecordaDraft } from "../context/RecordaDraftContext";
 import { useSongPreviewPlayback } from "../hooks/useSongPreviewPlayback";
+import { applyPhotoFilter, photoFilter, type PhotoFilterId } from "../utils/photoFilters";
 import { toPublishRecordaDraft } from "../utils/toPublishRecordaDraft";
 
 const DESCRIPTION_MAX_LENGTH = 2200;
@@ -67,6 +70,15 @@ export function NewRecordaScreen() {
     isFocused && sheet === null,
     draft.isSongMuted
   );
+  // Filters apply to photos only. The choice belongs to the photo it was made on: a new
+  // shot starts from the original.
+  const photoUri = draft.media?.type === "photo" ? draft.media.uri : null;
+  const photo = useImage(photoUri);
+  const [filterChoice, setFilterChoice] = useState<{ id: PhotoFilterId; uri: string } | null>(null);
+  const filter = photoFilter(
+    filterChoice && filterChoice.uri === photoUri ? filterChoice.id : "original"
+  );
+  const filteredUri = useRef<{ key: string; uri: string } | null>(null);
   const mentions = draft.mentions ?? [];
   const isPublishing = publishFlow.status === "uploading" || publishFlow.status === "creating";
   const canPublish = Boolean(draft.media && draft.song) && !isPublishing;
@@ -83,8 +95,26 @@ export function NewRecordaScreen() {
     );
   }, [draft, navigation, publishFlow.status]);
 
+  /** The media as it goes out: a filtered photo is drawn into a new file, once per filter. */
+  async function outgoingMedia() {
+    if (!draft.media || draft.media.type !== "photo" || !filter.matrix) return draft.media;
+    const key = `${draft.media.uri}|${filter.id}`;
+    if (filteredUri.current?.key !== key) {
+      filteredUri.current = { key, uri: await applyPhotoFilter(draft.media.uri, filter.matrix) };
+    }
+    return { ...draft.media, uri: filteredUri.current.uri };
+  }
+
   async function handlePublish() {
-    const publishDraft = toPublishRecordaDraft({ ...draft, themeId });
+    let media;
+    try {
+      media = await outgoingMedia();
+    } catch (error) {
+      console.error("erro ao aplicar o filtro:", error);
+      showToast(t("newRecorda.filterError"));
+      return;
+    }
+    const publishDraft = toPublishRecordaDraft({ ...draft, media, themeId });
     if (!publishDraft) return;
 
     if (publishFlow.status === "error") await publishFlow.retry(publishDraft);
@@ -95,7 +125,8 @@ export function NewRecordaScreen() {
     if (!draft.media || isSaving) return;
     setIsSaving(true);
     try {
-      const result = await saveCardToGallery(draft.media.uri, draft.media.type);
+      const media = (await outgoingMedia()) ?? draft.media;
+      const result = await saveCardToGallery(media.uri, media.type);
       if (result === "saved") {
         showToast(t("newRecorda.saved"));
       } else {
@@ -187,8 +218,25 @@ export function NewRecordaScreen() {
                   shot={draft.media}
                 />
               ) : null}
+              {photo && filter.matrix ? (
+                <FilteredImage
+                  image={photo}
+                  matrix={filter.matrix}
+                  style={StyleSheet.absoluteFill}
+                  testID="new-recorda-filtered-photo"
+                />
+              ) : null}
             </View>
           </View>
+
+          {photo && photoUri ? (
+            <PhotoFilterCarousel
+              disabled={isPublishing}
+              image={photo}
+              onChange={(id) => setFilterChoice({ id, uri: photoUri })}
+              selected={filter.id}
+            />
+          ) : null}
 
           <TrackRow
             accessibilityLabel={`${t("newRecorda.media")}: ${mediaLabel}. ${t("newRecorda.change")}`}

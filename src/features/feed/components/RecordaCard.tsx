@@ -1,10 +1,12 @@
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useQuery } from "@tanstack/react-query";
-import { type ComponentRef, useEffect, useId, useRef, useState } from "react";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { type ComponentRef, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
+  Animated,
   Dimensions,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppText, LikeButton } from "@/components/ui";
+import { AnimatedHeart, AppText, LikeButton, MarqueeText } from "@/components/ui";
 import { FEED_ICON_SIZE } from "@/components/ui/LikeButton";
 import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
 import {
@@ -29,7 +31,7 @@ import { resolveApiAssetUrl, useAuthImageSource, type AuthImageSource } from "@/
 import { ThemeChip } from "@/features/daily-theme";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
-import { FittedCaption } from "./FittedCaption";
+import { FittedCaption, Prefix } from "./FittedCaption";
 import { RecordaSoundControl } from "./RecordaSoundControl";
 import { VideoLoadingSpinner } from "./VideoLoadingSpinner";
 import { recordaCommentsQueryKey } from "../queryKeys";
@@ -51,6 +53,8 @@ type RecordaCardProps = Readonly<{
   onComment: () => void;
   onDelete?: () => void;
   onReport: () => void;
+  /** Only the profile's own Recordas feed offers it; without it the menu has no such item. */
+  onSaveToGallery?: () => void;
   onToggleLike: (liked: boolean) => Promise<void>;
   /** Only the author's own Recorda can be shared; without it the card has no share button. */
   onShare?: () => void;
@@ -67,6 +71,19 @@ const COMMENTS_STALE_TIME_MS = 30_000;
 const AUTHOR_COLOR = "#C2D4CB";
 const ACTION_COLOR = "#C1D7CB";
 
+/** Comments of one Recorda: read by the card on screen and prefetched for the next ones. */
+export const recordaCommentsQuery = (recordaId: string) =>
+  queryOptions({
+    queryKey: recordaCommentsQueryKey(recordaId),
+    queryFn: ({ signal }) => feedService.getComments(recordaId, signal),
+    staleTime: COMMENTS_STALE_TIME_MS
+  });
+
+const COMMENTS_FADE_MS = 180;
+/** Two taps on the media closer than this are a double tap. */
+const DOUBLE_TAP_MS = 250;
+const BURST_HEART_SIZE = 96;
+
 export function RecordaCard({
   focusKey,
   item,
@@ -74,6 +91,7 @@ export function RecordaCard({
   onComment,
   onDelete,
   onReport,
+  onSaveToGallery,
   onToggleLike,
   onShare,
   ownership
@@ -92,12 +110,39 @@ export function RecordaCard({
   const isFocused = useFeedFocusKey() === (focusKey ?? item.recorda_id);
   // The feed doesn't carry comments: they are read for the post on screen only, into the
   // same cache the comments sheet uses, so opening it is instant.
-  const comments = useQuery({
-    enabled: isFocused,
-    queryKey: recordaCommentsQueryKey(item.recorda_id),
-    queryFn: ({ signal }) => feedService.getComments(item.recorda_id, signal),
-    staleTime: COMMENTS_STALE_TIME_MS
-  });
+  const comments = useQuery({ ...recordaCommentsQuery(item.recorda_id), enabled: isFocused });
+  // The feed prefetches the next posts' comments, so this is usually already loaded. When
+  // it isn't, the count and the preview fade in instead of popping into place.
+  const [commentsOpacity] = useState(() => new Animated.Value(comments.isSuccess ? 1 : 0));
+  useEffect(() => {
+    if (!comments.isSuccess) return;
+    Animated.timing(commentsOpacity, {
+      duration: COMMENTS_FADE_MS,
+      toValue: 1,
+      useNativeDriver: true
+    }).start();
+  }, [comments.isSuccess, commentsOpacity]);
+
+  // Double tap on the media likes it, as on Instagram; on a post already liked it only
+  // shows the heart again, never unlikes. The like button stays the accessible way in.
+  const lastMediaTap = useRef(0);
+  const [likeBurst, setLikeBurst] = useState(0);
+  const handleMediaPress = () => {
+    const now = Date.now();
+    if (now - lastMediaTap.current > DOUBLE_TAP_MS) {
+      lastMediaTap.current = now;
+      return;
+    }
+    lastMediaTap.current = 0;
+    setLikeBurst((current) => current + 1);
+    if (isLiked) return;
+    setIsLiked(true);
+    setLikesCount((current) => current + 1);
+    onToggleLike(true).catch(() => {
+      setIsLiked(false);
+      setLikesCount((current) => current - 1);
+    });
+  };
 
   if (item !== prevItem) {
     setPrevItem(item);
@@ -175,9 +220,9 @@ export function RecordaCard({
               </Pressable>
             </View>
             <View style={styles.songMetadata}>
-              <AppText numberOfLines={1} style={styles.songTitle}>
+              <MarqueeText style={styles.songTitle} testID="recorda-song-title">
                 {item.song_title}
-              </AppText>
+              </MarqueeText>
               <AppText numberOfLines={1} style={styles.songArtist}>
                 · {item.song_artist_name}
               </AppText>
@@ -211,13 +256,21 @@ export function RecordaCard({
           ]}
           testID="recorda-media-frame"
         >
-          <RecordaCardMedia
-            accessibilityLabel={item.description ?? item.song_title}
-            focusKey={focusKey ?? item.recorda_id}
-            mediaType={item.media_type}
-            mediaUrl={mediaUrl}
-            recordaId={item.recorda_id}
-          />
+          <Pressable
+            accessible={false}
+            onPress={handleMediaPress}
+            style={styles.media}
+            testID="recorda-media-press"
+          >
+            <RecordaCardMedia
+              accessibilityLabel={item.description ?? item.song_title}
+              focusKey={focusKey ?? item.recorda_id}
+              mediaType={item.media_type}
+              mediaUrl={mediaUrl}
+              recordaId={item.recorda_id}
+            />
+          </Pressable>
+          {likeBurst > 0 ? <LikeBurst key={likeBurst} /> : null}
           <RecordaSoundControl
             coverUrl={item.song_cover_url}
             hasPreview={Boolean(item.song_preview_url)}
@@ -256,13 +309,15 @@ export function RecordaCard({
             testID={`feed-comment-button-${item.recorda_id}`}
           >
             <Icon color={ACTION_COLOR} size={ACTION_ICON_SIZE} source="chat-outline" />
-            {commentCount ? (
-              <AppText style={styles.actionCount}>{commentCount}</AppText>
-            ) : comments.isSuccess ? (
-              <AppText numberOfLines={1} style={styles.commentActionLabel}>
-                {t("feed.commentPreview.empty")}
-              </AppText>
-            ) : null}
+            <Animated.View style={{ opacity: commentsOpacity }}>
+              {commentCount ? (
+                <AppText style={styles.actionCount}>{commentCount}</AppText>
+              ) : comments.isSuccess ? (
+                <AppText numberOfLines={1} style={styles.commentActionLabel}>
+                  {t("feed.commentPreview.empty")}
+                </AppText>
+              ) : null}
+            </Animated.View>
           </Pressable>
           {onShare ? (
             <Pressable
@@ -303,6 +358,7 @@ export function RecordaCard({
                 onPress={() => setIsCaptionOpen(false)}
                 style={styles.description}
               >
+                <Prefix prefix={`@${item.author.username}`} style={styles.captionAuthor} />
                 {item.description}
               </AppText>
             </ScrollView>
@@ -313,6 +369,9 @@ export function RecordaCard({
               // never shrink under the reader's eyes.
               maxLines={captionLines(!(comments.isSuccess && !firstComment))}
               onExpand={() => setIsCaptionOpen(true)}
+              // Whose words these are, as on Instagram: the author's name opens the caption.
+              prefix={`@${item.author.username}`}
+              prefixStyle={styles.captionAuthor}
               style={styles.description}
               testID="recorda-caption"
               text={item.description ?? ""}
@@ -320,28 +379,38 @@ export function RecordaCard({
           ) : null}
 
           {isCaptionOpen || !firstComment ? null : (
-            <Pressable
-              accessibilityLabel={
-                commentCount
-                  ? t("feed.commentPreview.open", { count: commentCount })
-                  : t("feed.comment")
-              }
-              accessibilityRole="button"
-              onPress={(event) => {
-                stop(event);
-                onComment();
-              }}
-              style={styles.commentPreview}
-              testID={`feed-comment-preview-${item.recorda_id}`}
-            >
-              <AppText numberOfLines={1} style={styles.commentAuthor}>
-                @{firstComment.username}
-              </AppText>
-              <AppText numberOfLines={1} style={styles.commentText}>
-                {firstComment.content}
-              </AppText>
-              <Icon color="#7B9D8B" size={14} source="chevron-right" />
-            </Pressable>
+            <Animated.View style={{ opacity: commentsOpacity }}>
+              <Pressable
+                accessibilityLabel={
+                  commentCount
+                    ? t("feed.commentPreview.open", { count: commentCount })
+                    : t("feed.comment")
+                }
+                accessibilityRole="button"
+                onPress={(event) => {
+                  stop(event);
+                  onComment();
+                }}
+                style={styles.commentPreview}
+                testID={`feed-comment-preview-${item.recorda_id}`}
+              >
+                <View style={styles.commentLine}>
+                  <AppText numberOfLines={1} style={styles.commentAuthor}>
+                    @{firstComment.username}
+                  </AppText>
+                  <AppText numberOfLines={1} style={styles.commentText}>
+                    {firstComment.content}
+                  </AppText>
+                </View>
+                {/* Words rather than an arrow: the comments open in a sheet from below,
+                    not on a screen to the side. */}
+                {commentCount ? (
+                  <AppText numberOfLines={1} style={styles.commentViewAll}>
+                    {t("feed.commentPreview.open", { count: commentCount })}
+                  </AppText>
+                ) : null}
+              </Pressable>
+            </Animated.View>
           )}
           <AppText numberOfLines={1} style={styles.postDate}>
             {formattedDate}
@@ -364,10 +433,48 @@ export function RecordaCard({
             closeMenu();
             onReport();
           }}
+          onSaveToGallery={
+            onSaveToGallery
+              ? () => {
+                  closeMenu();
+                  onSaveToGallery();
+                }
+              : undefined
+          }
           ownership={ownership}
         />
       ) : null}
     </>
+  );
+}
+
+/** The big heart a double tap pops over the media, then fades. */
+function LikeBurst() {
+  const [progress] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(progress, { friction: 4, tension: 160, toValue: 1, useNativeDriver: true }),
+      Animated.delay(350),
+      Animated.timing(progress, { duration: 200, toValue: 2, useNativeDriver: true })
+    ]).start();
+  }, [progress]);
+
+  return (
+    <View pointerEvents="none" style={styles.burst} testID="recorda-like-burst">
+      <Animated.View
+        style={{
+          opacity: progress.interpolate({ inputRange: [0, 0.2, 1, 2], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            {
+              scale: progress.interpolate({ inputRange: [0, 1, 2], outputRange: [0.4, 1, 1.15] })
+            }
+          ]
+        }}
+      >
+        <AnimatedHeart color={colors.neutrals[100]} liked size={BURST_HEART_SIZE} />
+      </Animated.View>
+    </View>
   );
 }
 
@@ -380,12 +487,14 @@ function RecordaCardMenu({
   onClose,
   onDelete,
   onReport,
+  onSaveToGallery,
   ownership
 }: Readonly<{
   anchor: MenuAnchor | null;
   onClose: () => void;
   onDelete?: () => void;
   onReport: () => void;
+  onSaveToGallery?: () => void;
   ownership: "own" | "other";
 }>) {
   const { t } = useTranslation();
@@ -420,6 +529,17 @@ function RecordaCardMenu({
         style={[styles.menu, position, !isPlaced && styles.menuHidden]}
         testID="recorda-card-menu"
       >
+        {ownership === "own" && onSaveToGallery ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onSaveToGallery}
+            style={styles.menuItem}
+            testID="recorda-card-menu-save"
+          >
+            <Icon color={colors.neutrals[200]} size={MENU_ICON_SIZE} source="download-outline" />
+            <AppText style={styles.menuLabel}>{t("publishedRecorda.saveToGallery")}</AppText>
+          </Pressable>
+        ) : null}
         {ownership === "own" ? (
           <Pressable
             accessibilityRole="button"
@@ -486,7 +606,7 @@ function RecordaCardMedia({
     );
   }
 
-  return (
+  const image = (
     <Image
       accessibilityLabel={accessibilityLabel}
       contentFit="cover"
@@ -495,6 +615,49 @@ function RecordaCardMedia({
       testID="recorda-media-image"
       transition={150}
     />
+  );
+
+  return Platform.OS === "ios" ? <ZoomableMedia>{image}</ZoomableMedia> : image;
+}
+
+const MAX_ZOOM = 3;
+
+/**
+ * Pinch to zoom inside the frame, with iOS's own scroll view zoom (no gesture library), and
+ * back to 1x as soon as the fingers lift. At 1x nothing scrolls or bounces, so a vertical
+ * swipe still pages the feed, and a tap still reaches the card (double tap to like).
+ */
+function ZoomableMedia({ children }: Readonly<{ children: ReactNode }>) {
+  const zoom = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [size, setSize] = useState({ height: 0, width: 0 });
+
+  return (
+    <ScrollView
+      alwaysBounceHorizontal={false}
+      alwaysBounceVertical={false}
+      bounces={false}
+      bouncesZoom
+      contentContainerStyle={styles.media}
+      maximumZoomScale={MAX_ZOOM}
+      minimumZoomScale={1}
+      onLayout={(event) => setSize(event.nativeEvent.layout)}
+      // iOS reports the end of a pinch as the end of a drag.
+      onScrollEndDrag={(event) => {
+        if ((event.nativeEvent.zoomScale ?? 1) > 1) {
+          zoom.current?.scrollResponderZoomTo({ ...size, animated: true, x: 0, y: 0 });
+        }
+      }}
+      pinchGestureEnabled
+      ref={zoom}
+      // The feed keeps the status bar tap that scrolls back to the top.
+      scrollsToTop={false}
+      showsHorizontalScrollIndicator={false}
+      showsVerticalScrollIndicator={false}
+      style={styles.media}
+      testID="recorda-media-zoom"
+    >
+      {children}
+    </ScrollView>
   );
 }
 
@@ -700,10 +863,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutrals[800],
     justifyContent: "center"
   },
+  burst: {
+    alignItems: "center",
+    bottom: 0,
+    justifyContent: "center",
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: 0
+  },
   caption: {
     height: MEDIA_CAPTION_HEIGHT,
     paddingHorizontal: 5,
     paddingTop: CAPTION_PADDING_TOP
+  },
+  captionAuthor: {
+    color: AUTHOR_COLOR,
+    fontFamily: fontFamily.primary.semiBold
   },
   captionCompact: {
     height: CAPTION_COMPACT_HEIGHT
@@ -722,11 +898,19 @@ const styles = StyleSheet.create({
     color: "#9EB6A8",
     fontSize: 11
   },
-  commentPreview: {
+  commentLine: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 5,
+    gap: 5
+  },
+  commentPreview: {
+    gap: 2,
+    justifyContent: "center",
     minHeight: COMMENT_PREVIEW_HEIGHT
+  },
+  commentViewAll: {
+    color: "#7B9D8B",
+    fontSize: 11
   },
   commentText: {
     color: "#9EB6A8",
@@ -776,9 +960,11 @@ const styles = StyleSheet.create({
   share: {
     marginLeft: "auto"
   },
+  // The title scrolls when it doesn't fit; the artist keeps its room, up to a cap.
   songArtist: {
     color: "#8EA99B",
-    flexShrink: 1,
+    flexShrink: 0,
+    maxWidth: "45%",
     fontSize: 10
   },
   songMetadata: {
@@ -790,7 +976,6 @@ const styles = StyleSheet.create({
   },
   songTitle: {
     color: "#B4CDC0",
-    flexShrink: 1,
     fontFamily: fontFamily.primary.semiBold,
     fontSize: 10
   },

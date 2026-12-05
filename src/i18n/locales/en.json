@@ -357,6 +357,13 @@
     }
   },
   "profile": {
+    "musicTastes": {
+      "title": "Music taste",
+      "artists": "Artists",
+      "genres": "Genres",
+      "close": "Close",
+      "edit": "Change song and artists"
+    },
     "cover": {
       "edit": "Edit cover",
       "title": "Profile cover",
@@ -537,6 +544,10 @@
     "empty": "No songs found. Try another name or artist."
   },
   "publishedRecorda": {
+    "saveToGallery": "Save to gallery",
+    "savedToGallery": "Saved to gallery",
+    "saveToGalleryError": "Couldn't save to the gallery. Try again.",
+    "saveToGalleryPermission": "Allow gallery access in Settings to save.",
     "title": "Your recorda",
     "back": "Back",
     "open": "View Recorda details",
@@ -614,7 +625,7 @@
     "commentPreview": {
       "empty": "Be the first to comment",
       "open_one": "View {{count}} comment",
-      "open_other": "View {{count}} comments"
+      "open_other": "View all {{count}} comments"
     },
     "caption": {
       "expand": "Tap to read the whole caption",
@@ -1055,6 +1066,17 @@
     }
   },
   "newRecorda": {
+    "filterError": "Couldn't apply the filter. Try again or use the original photo.",
+    "filters": {
+      "original": "Original",
+      "vivid": "Vivid",
+      "warm": "Warm",
+      "cool": "Cool",
+      "fade": "Fade",
+      "mono": "B&W",
+      "noir": "Noir",
+      "sepia": "Sepia"
+    },
     "media": "Media",
     "photo": "Photo",
     "video": "Video",

@@ -29,6 +29,7 @@ import { ProfileTrendsTab } from "@/features/trends";
 import { colors, spacing } from "@/theme";
 
 import { AvatarPickerMenu } from "../components/AvatarPickerMenu";
+import { MusicTastesSheet } from "../components/MusicTastesSheet";
 import { PROFILE_COVER_BODY_HEIGHT, ProfileCoverHeader } from "../components/ProfileCoverHeader";
 import { ProfileTabs, type ProfileTab } from "../components/ProfileTabs";
 import { canLoadMore, RecordaGrid } from "../components/RecordaGrid";
@@ -75,6 +76,7 @@ export function MyProfileScreen() {
   const [isAvatarMenuVisible, setIsAvatarMenuVisible] = useState(false);
   const [isRemoveDialogVisible, setIsRemoveDialogVisible] = useState(false);
   const [isRetrospectiveOpen, setIsRetrospectiveOpen] = useState(false);
+  const [isMusicTastesOpen, setIsMusicTastesOpen] = useState(false);
   const blurCount = useBlurCount(navigation);
 
   const uploadAvatar = useUploadAvatarMutation(myUserId ?? "");
@@ -141,11 +143,12 @@ export function MyProfileScreen() {
                     recordaItems
                   )
                 )}
-                // First item only, for now (#253 review); the header accepts more.
+                // First item of each; tapping one opens them all (MusicTastesSheet).
                 favoriteArtists={preferences.data?.artists.slice(0, 1)}
                 favoriteGenres={preferences.data?.genres.slice(0, 1)}
                 favoriteSong={toHeaderSong(data.favorite_song)}
                 name={data.name}
+                onOpenMusicTastes={() => setIsMusicTastesOpen(true)}
                 onEditCover={() => navigation.navigate("ProfileCoverEdit")}
                 onEditAvatar={() => {
                   // One avatar operation at a time, so a DELETE can't land after a newer PUT.
@@ -170,6 +173,16 @@ export function MyProfileScreen() {
             onPick={(uri) => uploadAvatar.mutate(uri)}
             onRemove={() => setIsRemoveDialogVisible(true)}
             visible={isAvatarMenuVisible}
+          />
+          <MusicTastesSheet
+            artists={preferences.data?.artists ?? []}
+            genres={preferences.data?.genres ?? []}
+            onClose={() => setIsMusicTastesOpen(false)}
+            onEdit={() => {
+              setIsMusicTastesOpen(false);
+              navigation.navigate("EditMusicPreferences");
+            }}
+            visible={isMusicTastesOpen}
           />
           <RemoveAvatarDialog
             onCancel={() => setIsRemoveDialogVisible(false)}

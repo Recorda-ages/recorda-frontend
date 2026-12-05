@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 
 import { baseColors, colors, radius, spacing, withOpacity } from "@/theme";
@@ -5,15 +6,32 @@ import { baseColors, colors, radius, spacing, withOpacity } from "@/theme";
 type StoryProgressBarProps = Readonly<{
   activeIndex: number;
   count: number;
-  /** 0 a 1: quanto do slide ativo já passou. */
-  progress: Animated.Value;
+  /**
+   * Onde a história está: o índice do slide ativo mais quanto dele já passou (2,5 = metade
+   * do terceiro). Um único valor move todas as barras, então elas nunca discordam entre si.
+   */
+  position: Animated.Value;
 }>;
 
 /** Barras do topo: as anteriores cheias, a ativa enchendo com o tempo, as seguintes vazias. */
-export function StoryProgressBar({ activeIndex, count, progress }: StoryProgressBarProps) {
+export function StoryProgressBar({ activeIndex, count, position }: StoryProgressBarProps) {
+  // Cada barra recebe sempre a mesma escala animada, nunca um valor fixo no lugar: trocar
+  // um estilo animado por um estático deixava no aparelho uma barra presa no valor antigo.
+  const scales = useMemo(
+    () =>
+      Array.from({ length: count }, (_, index) =>
+        position.interpolate({
+          extrapolate: "clamp",
+          inputRange: [index, index + 1],
+          outputRange: [0, 1]
+        })
+      ),
+    [count, position]
+  );
+
   return (
     <View style={styles.row} testID="story-progress-bar">
-      {Array.from({ length: count }, (_, index) => (
+      {scales.map((scaleX, index) => (
         <View
           accessibilityState={{ selected: index === activeIndex }}
           key={index}
@@ -21,17 +39,8 @@ export function StoryProgressBar({ activeIndex, count, progress }: StoryProgress
           testID={`story-progress-segment-${index}`}
         >
           <Animated.View
-            style={[
-              styles.fill,
-              {
-                width:
-                  index === activeIndex
-                    ? progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] })
-                    : index < activeIndex
-                      ? "100%"
-                      : "0%"
-              }
-            ]}
+            style={[styles.fill, { transform: [{ scaleX }] }]}
+            testID={`story-progress-fill-${index}`}
           />
         </View>
       ))}
@@ -42,7 +51,9 @@ export function StoryProgressBar({ activeIndex, count, progress }: StoryProgress
 const styles = StyleSheet.create({
   fill: {
     backgroundColor: colors.primary[500],
-    height: "100%"
+    height: "100%",
+    transformOrigin: "left",
+    width: "100%"
   },
   row: {
     flexDirection: "row",

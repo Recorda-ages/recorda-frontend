@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
-import { Modal, StyleSheet } from "react-native";
+import { Modal, ScrollView, StyleSheet } from "react-native";
 
 import { RecordaCard, type RecordaOwnership } from "@/features/feed/components/RecordaCard";
 import { FeedAudioProvider, useFeedAudioActions } from "@/features/feed/state/FeedAudioContext";
@@ -94,6 +94,16 @@ describe("RecordaCard", () => {
     expect(screen.getByText("The Edge")).toBeTruthy();
     expect(screen.getByText(/The American Dawn/)).toBeTruthy();
     expect(screen.getByText(/Show I-N-C-R-I-V-E-L!/)).toBeTruthy();
+  });
+
+  it("opens the caption with the author's @username, in their own style", () => {
+    renderCard(BASE_ITEM);
+
+    const caption = screen.getByTestId("recorda-caption");
+    expect(caption).toHaveTextContent("@lucas_almeida Show I-N-C-R-I-V-E-L!");
+    expect(within(caption).getByText("@lucas_almeida")).toHaveStyle({
+      fontFamily: fontFamily.primary.semiBold
+    });
   });
 
   it("caps the caption at two lines", () => {
@@ -327,13 +337,13 @@ describe("RecordaCard", () => {
   it("opens a long caption in place over the comment row, and closes it", () => {
     renderCard(BASE_ITEM);
 
-    fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
+    fireEvent.press(screen.getByText(/Show I-N-C-R-I-V-E-L!/));
 
     expect(screen.getByTestId("recorda-caption-open")).toBeTruthy();
     expect(screen.getByText("The Edge")).toBeTruthy();
-    expect(screen.getByText("Show I-N-C-R-I-V-E-L!").props.numberOfLines).toBeUndefined();
+    expect(screen.getByText(/Show I-N-C-R-I-V-E-L!/).props.numberOfLines).toBeUndefined();
 
-    fireEvent.press(screen.getByText("Show I-N-C-R-I-V-E-L!"));
+    fireEvent.press(screen.getByText(/Show I-N-C-R-I-V-E-L!/));
 
     expect(screen.queryByTestId("recorda-caption-open")).toBeNull();
     expect(screen.getByText("The Edge")).toBeTruthy();
@@ -376,6 +386,10 @@ describe("RecordaCard", () => {
     expect(screen.getByText("@brunokato")).toBeTruthy();
     // The count shows next to the comment button.
     expect(within(screen.getByTestId("feed-comment-button-recorda-1")).getByText("1")).toBeTruthy();
+    // Opens the sheet with words, not a sideways arrow.
+    expect(
+      within(screen.getByTestId("feed-comment-preview-recorda-1")).getByText("Ver 1 comentário")
+    ).toBeTruthy();
 
     renderCard({ ...BASE_ITEM, recorda_id: "recorda-2" }, jest.fn(), undefined, jest.fn(), true);
     expect(await screen.findByText("Seja o primeiro a comentar")).toBeTruthy();
@@ -474,6 +488,66 @@ describe("RecordaCard", () => {
     await waitFor(() => expect(onToggleLike).toHaveBeenCalledWith(true));
   });
 
+  it("likes on a double tap on the media and pops the big heart", async () => {
+    const onToggleLike = jest.fn().mockResolvedValue(undefined);
+    renderCard(BASE_ITEM, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    expect(onToggleLike).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("recorda-like-burst")).toBeNull();
+
+    fireEvent.press(media);
+
+    expect(screen.getByTestId("recorda-like-burst")).toBeTruthy();
+    expect(screen.getByText("13")).toBeTruthy();
+    expect(screen.getByTestId("like-button-recorda-1")).toBeSelected();
+    await waitFor(() => expect(onToggleLike).toHaveBeenCalledWith(true));
+  });
+
+  it("never unlikes on a double tap on a post already liked", () => {
+    const onToggleLike = jest.fn().mockResolvedValue(undefined);
+    renderCard({ ...BASE_ITEM, is_liked: true }, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    fireEvent.press(media);
+
+    expect(screen.getByTestId("recorda-like-burst")).toBeTruthy();
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByTestId("like-button-recorda-1")).toBeSelected();
+    expect(onToggleLike).not.toHaveBeenCalled();
+  });
+
+  it("treats two taps far apart as two single taps", () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_000);
+    const onToggleLike = jest.fn().mockResolvedValue(undefined);
+    renderCard(BASE_ITEM, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    now.mockReturnValue(1_400);
+    fireEvent.press(media);
+
+    expect(onToggleLike).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("recorda-like-burst")).toBeNull();
+    now.mockRestore();
+  });
+
+  it("undoes a double-tap like the server refuses", async () => {
+    const onToggleLike = jest.fn().mockRejectedValue(new Error("offline"));
+    renderCard(BASE_ITEM, jest.fn(), undefined, onToggleLike);
+    const media = screen.getByTestId("recorda-media-press");
+
+    fireEvent.press(media);
+    fireEvent.press(media);
+
+    await waitFor(() => {
+      expect(screen.getByText("12")).toBeTruthy();
+      expect(screen.getByTestId("like-button-recorda-1")).not.toBeSelected();
+    });
+  });
+
   it("reverts the optimistic like when the server request fails", async () => {
     const onToggleLike = jest.fn().mockRejectedValue(new Error("offline"));
     renderCard(
@@ -504,5 +578,43 @@ describe("RecordaCard daily theme", () => {
   it("shows no label without a theme", () => {
     renderCard({ ...BASE_ITEM, theme: null });
     expect(screen.queryByTestId(`recorda-theme-${BASE_ITEM.recorda_id}`)).toBeNull();
+  });
+});
+
+describe("RecordaCard pinch zoom", () => {
+  it("lets a photo be pinched up to 3x inside its frame, without fighting the feed", () => {
+    renderCard(BASE_ITEM);
+
+    const zoom = screen.getByTestId("recorda-media-zoom");
+    expect(zoom).toHaveProp("maximumZoomScale", 3);
+    expect(zoom).toHaveProp("minimumZoomScale", 1);
+    expect(zoom).toHaveProp("bounces", false);
+    expect(zoom).toHaveProp("scrollsToTop", false);
+    expect(within(zoom).getByTestId("recorda-media-image")).toBeTruthy();
+  });
+
+  it("goes back to 1x when the pinch ends", () => {
+    renderCard(BASE_ITEM);
+    const zoomTo = jest.fn();
+    const scrollView = screen
+      .UNSAFE_getAllByType(ScrollView)
+      .find((node) => node.props.testID === "recorda-media-zoom");
+    (scrollView?.instance as { scrollResponderZoomTo: unknown }).scrollResponderZoomTo = zoomTo;
+    const zoom = screen.getByTestId("recorda-media-zoom");
+    fireEvent(zoom, "layout", { nativeEvent: { layout: { height: 400, width: 300, x: 0, y: 0 } } });
+
+    fireEvent(zoom, "scrollEndDrag", { nativeEvent: { zoomScale: 1 } });
+    expect(zoomTo).not.toHaveBeenCalled();
+
+    fireEvent(zoom, "scrollEndDrag", { nativeEvent: { zoomScale: 2.2 } });
+    expect(zoomTo).toHaveBeenCalledWith(
+      expect.objectContaining({ animated: true, height: 400, width: 300, x: 0, y: 0 })
+    );
+  });
+
+  it("leaves videos out of the zoom", () => {
+    renderCard({ ...BASE_ITEM, media_type: "VIDEO", media_url: "https://cdn.example.com/v.mp4" });
+
+    expect(screen.queryByTestId("recorda-media-zoom")).toBeNull();
   });
 });

@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Animated,
   FlatList,
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
   PanResponder,
   Platform,
@@ -65,6 +65,7 @@ export function CommentsSheet({
   const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
   const [dragY] = useState(() => new Animated.Value(0));
   const listRef = useRef<FlatList<FeedComment>>(null);
+  const keyboardHeight = useKeyboardHeight();
 
   const items = useMemo(() => (comments.data ?? []).map(toFeedComment), [comments.data]);
   const canDelete = (comment: FeedComment) =>
@@ -186,16 +187,25 @@ export function CommentsSheet({
         style={styles.backdrop}
         testID="comments-sheet-backdrop"
       />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      {/* Sits on the keyboard: the sheet ends where it starts, and shrinks to stay below the
+          status bar. A KeyboardAvoidingView measured its frame mid-slide inside the Modal
+          and left a gap over the keyboard. */}
+      <View
         pointerEvents="box-none"
-        style={styles.avoider}
+        style={[styles.avoider, { paddingBottom: keyboardHeight }]}
+        testID="comments-sheet-keyboard-area"
       >
         <Animated.View
           accessibilityViewIsModal
           style={[
             styles.sheet,
-            { height: windowHeight * (1 - SHEET_TOP), transform: [{ translateY: dragY }] }
+            {
+              height: Math.min(
+                windowHeight * (1 - SHEET_TOP),
+                windowHeight - insets.top - keyboardHeight
+              ),
+              transform: [{ translateY: dragY }]
+            }
           ]}
           testID="comments-sheet"
         >
@@ -223,7 +233,12 @@ export function CommentsSheet({
           {createComment.isError ? (
             <AppText style={styles.submitError}>{t("publishedRecorda.commentSubmitError")}</AppText>
           ) : null}
-          <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+          <View
+            style={[
+              styles.composer,
+              { paddingBottom: keyboardHeight > 0 ? 12 : Math.max(insets.bottom, 24) }
+            ]}
+          >
             <TextInput
               accessibilityLabel={t("publishedRecorda.writeComment")}
               maxLength={COMMENT_MAX_LENGTH}
@@ -255,7 +270,7 @@ export function CommentsSheet({
             </Pressable>
           </View>
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
 
       <DeleteCommentDialog
         error={removeComment.isError}
@@ -435,3 +450,20 @@ const styles = StyleSheet.create({
     textAlign: "center"
   }
 });
+
+/** Height of the iOS keyboard while it is up, 0 otherwise (Android resizes the window itself). */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    const show = Keyboard.addListener("keyboardWillShow", (event) =>
+      setHeight(event.endCoordinates.height)
+    );
+    const hide = Keyboard.addListener("keyboardWillHide", () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}

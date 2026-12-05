@@ -357,6 +357,13 @@
     }
   },
   "profile": {
+    "musicTastes": {
+      "title": "Gusto musical",
+      "artists": "Artistas",
+      "genres": "Géneros",
+      "close": "Cerrar",
+      "edit": "Cambiar canción y artistas"
+    },
     "cover": {
       "edit": "Editar portada",
       "title": "Portada del perfil",
@@ -537,6 +544,10 @@
     "empty": "No se encontraron canciones. Prueba otro nombre o artista."
   },
   "publishedRecorda": {
+    "saveToGallery": "Guardar en la galería",
+    "savedToGallery": "Guardado en la galería",
+    "saveToGalleryError": "No se pudo guardar en la galería. Inténtalo de nuevo.",
+    "saveToGalleryPermission": "Permite el acceso a la galería en Ajustes para guardar.",
     "title": "Tu recorda",
     "back": "Volver",
     "open": "Ver detalles de la Recorda",
@@ -614,7 +625,7 @@
     "commentPreview": {
       "empty": "Sé el primero en comentar",
       "open_one": "Ver {{count}} comentario",
-      "open_other": "Ver {{count}} comentarios"
+      "open_other": "Ver los {{count}} comentarios"
     },
     "caption": {
       "expand": "Toca para leer la descripción completa",
@@ -1055,6 +1066,17 @@
     }
   },
   "newRecorda": {
+    "filterError": "No se pudo aplicar el filtro. Inténtalo de nuevo o usa la foto original.",
+    "filters": {
+      "original": "Original",
+      "vivid": "Vívido",
+      "warm": "Cálido",
+      "cool": "Frío",
+      "fade": "Desvaído",
+      "mono": "B/N",
+      "noir": "Noir",
+      "sepia": "Sepia"
+    },
     "media": "Medio",
     "photo": "Foto",
     "video": "Video",
