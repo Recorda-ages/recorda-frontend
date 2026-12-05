@@ -61,10 +61,14 @@ describe("SplashScreen", () => {
     await i18n.changeLanguage("pt-BR");
   });
 
-  it("renders correctly with branding text", () => {
-    const { getByText, getByTestId } = render(<SplashScreen />);
-    expect(getByTestId("splash-screen-container")).toBeTruthy();
-    expect(getByText("recorda.")).toBeTruthy();
+  it("looks like the native splash: just the wordmark, labelled for screen readers", () => {
+    const { getByLabelText, getByTestId } = render(<SplashScreen />);
+    expect(getByTestId("splash-icon")).toBeTruthy();
+    expect(getByLabelText("recorda.")).toBeTruthy();
+  });
+
+  it("does not hold the splash: without a session the welcome screen comes right away", () => {
+    expect(SPLASH_MIN_DURATION_MS).toBe(0);
   });
 
   it("navigates to the welcome screen when there is no saved session", async () => {

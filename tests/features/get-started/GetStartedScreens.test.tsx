@@ -3,6 +3,7 @@ import { AccessibilityInfo } from "react-native";
 
 import * as registerApi from "@/features/auth/api/register";
 import { getStartedService } from "@/features/get-started/api/getStartedService";
+import * as Haptics from "expo-haptics";
 import { FirstTrendScreen } from "@/features/get-started/screens/FirstTrendScreen";
 import { SignUpDetailsScreen } from "@/features/get-started/screens/SignUpDetailsScreen";
 import { SignUpHandleScreen } from "@/features/get-started/screens/SignUpHandleScreen";
@@ -115,6 +116,9 @@ describe("FirstTrendScreen", () => {
     expect(await screen.findByText("Um álbum perfeito", {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText("A trend da semana é…")).toBeTruthy();
     expect(screen.getByText("1 álbum")).toBeTruthy();
+    // Haptics only, no sound.
+    expect(Haptics.impactAsync).toHaveBeenCalled();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith("success");
     fireEvent.press(screen.getByTestId("first-trend-start"));
     expect(mockNavigate).toHaveBeenCalledWith("TrendBuild", {
       firstTrend: true,

@@ -1,16 +1,8 @@
 import { useNavigation } from "@react-navigation/native";
-import { useAudioPlayer } from "expo-audio";
+import * as Haptics from "expo-haptics";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Platform,
-  StyleSheet,
-  Vibration,
-  View
-} from "react-native";
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
 import { AppText } from "@/components/ui";
@@ -19,9 +11,6 @@ import { fontFamily } from "@/theme";
 
 import { GetStartedButton } from "./GetStartedButton";
 import { RecordDraw } from "./RecordDraw";
-
-const CRACKLE = require("@/assets/sounds/record-crackle.wav");
-const LAND = require("@/assets/sounds/record-land.wav");
 
 const KIND_ICONS: Record<TrendKind, string> = {
   ALBUM: "album",
@@ -77,8 +66,6 @@ export function TrendReveal({
     prompt: new Animated.Value(0),
     spin: new Animated.Value(0)
   }));
-  const crackle = useAudioPlayer(CRACKLE);
-  const land = useAudioPlayer(LAND);
   const started = useRef(false);
 
   const start = useCallback(() => {
@@ -88,29 +75,23 @@ export function TrendReveal({
   }, [onStart]);
 
   // The reveal runs once per mount; these refs keep it from restarting when the
-  // navigation object, the players or the callbacks change identity between renders.
-  const latest = useRef({ autoStart, crackle, land, navigation, start });
+  // navigation object or the callbacks change identity between renders.
+  const latest = useRef({ autoStart, navigation, start });
   useLayoutEffect(() => {
-    latest.current = { autoStart, crackle, land, navigation, start };
+    latest.current = { autoStart, navigation, start };
   });
 
   useEffect(() => {
     let cancelled = false;
-    const { crackle, land } = latest.current;
     values.arm.setValue(0);
     values.spin.setValue(0);
     let holdTimer: ReturnType<typeof setTimeout> | undefined;
-    let stopCrackle: ReturnType<typeof setTimeout> | undefined;
 
     const onLanded = (reduced: boolean) => {
       if (cancelled) return;
       setPhase("landed");
-      stopCrackle = setTimeout(() => safely(() => crackle.pause()), 300);
-      safely(() => {
-        land.volume = 0.12;
-        land.play();
-      });
-      if (Platform.OS === "android") Vibration.vibrate([0, 18, 50, 34]);
+      // No sound: only a haptic when the trend lands.
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       Animated.parallel([
         Animated.timing(values.glow, { duration: 500, toValue: 1, useNativeDriver: true }),
         Animated.sequence([
@@ -148,11 +129,8 @@ export function TrendReveal({
         if (cancelled) return;
         if (reduced) setTurns(0);
         setPhase("spinning");
-        safely(() => {
-          crackle.loop = true;
-          crackle.volume = 0.05;
-          crackle.play();
-        });
+        // A light tap as the needle drops onto the record.
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         Animated.timing(values.arm, {
           duration: 700,
           easing: Easing.out(Easing.cubic),
@@ -172,8 +150,6 @@ export function TrendReveal({
     return () => {
       cancelled = true;
       clearTimeout(holdTimer);
-      clearTimeout(stopCrackle);
-      safely(() => crackle.pause());
     };
   }, [values]);
 
@@ -235,15 +211,6 @@ export function TrendReveal({
       </View>
     </Animated.View>
   );
-}
-
-/** Players can be released by the time a timer fires; sound is never worth a crash. */
-function safely(action: () => void) {
-  try {
-    action();
-  } catch {
-    // ignore
-  }
 }
 
 const styles = StyleSheet.create({
