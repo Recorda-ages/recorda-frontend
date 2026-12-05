@@ -189,13 +189,19 @@ export function CommentsSheet({
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         pointerEvents="box-none"
-        style={styles.avoider}
+        // The keyboard shrinks the sheet below the status bar instead of pushing its
+        // header (and the first comments) off the top of the screen.
+        style={[styles.avoider, { paddingTop: insets.top }]}
       >
         <Animated.View
           accessibilityViewIsModal
           style={[
             styles.sheet,
-            { height: windowHeight * (1 - SHEET_TOP), transform: [{ translateY: dragY }] }
+            {
+              height: windowHeight * (1 - SHEET_TOP),
+              maxHeight: "100%",
+              transform: [{ translateY: dragY }]
+            }
           ]}
           testID="comments-sheet"
         >

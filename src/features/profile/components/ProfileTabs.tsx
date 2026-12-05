@@ -92,7 +92,13 @@ export function ProfileTabs({
               style={styles.tab}
               testID={`profile-tab-${tab.key}`}
             >
-              <AppText style={[styles.label, isActive && styles.labelActive]} variant="buttonLarge">
+              <AppText
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                numberOfLines={1}
+                style={[styles.label, isActive && styles.labelActive]}
+                variant="buttonLarge"
+              >
                 {t(tab.labelKey)}
               </AppText>
             </Pressable>
@@ -136,9 +142,10 @@ const styles = StyleSheet.create({
     color: colors.primary[500]
   },
   // No indicator bar under the labels (profile v1, 12/03/2026): the active tab is the green one.
+  // Each tab is as wide as its label, sharing what is left, so "Calendário" fits on one line.
   tab: {
     alignItems: "center",
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     minHeight: 44
   }

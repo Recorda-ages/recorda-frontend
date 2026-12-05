@@ -1,4 +1,5 @@
 import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { VIGNETTE_BASE_COLOR } from "@/components/ui";
@@ -20,7 +21,7 @@ import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
 import { TrendsScreen } from "@/features/trends";
 import { UserSearchScreen } from "@/features/user-search";
-import { useTabBarBandHeight } from "@/hooks/useAppLayout";
+import { useDeviceInsets, useTabBarBandHeight } from "@/hooks/useAppLayout";
 import { colors } from "@/theme";
 
 import { pressTab, TabScreenInsets, useSlideTabTransition } from "./tabBar";
@@ -54,8 +55,14 @@ const TABS_BY_ROUTE: Record<keyof MainTabParamList, BottomTab> = {
   TrendsTab: "trends"
 };
 
+/** Editing screens that take the whole screen: their own button sits where the bar would. */
+const SCREENS_WITHOUT_TAB_BAR = new Set(["EditMusicPreferences", "ProfileCoverEdit"]);
+
 function MainTabBar(props: BottomTabBarProps) {
-  const focused = props.state.routes[props.state.index].name as keyof MainTabParamList;
+  const focusedRoute = props.state.routes[props.state.index];
+  const focused = focusedRoute.name as keyof MainTabParamList;
+  const nested = getFocusedRouteNameFromRoute(focusedRoute);
+  if (nested && SCREENS_WITHOUT_TAB_BAR.has(nested)) return null;
 
   return (
     <BottomTabBar
@@ -81,6 +88,12 @@ function useTabStackScreenOptions() {
     contentStyle: { backgroundColor: colors.neutrals[900], paddingBottom: bandHeight },
     headerShown: false
   };
+}
+
+/** For the SCREENS_WITHOUT_TAB_BAR: they end above the home indicator, not above the bar. */
+function useFullScreenOptions() {
+  const insets = useDeviceInsets();
+  return { contentStyle: { backgroundColor: colors.neutrals[900], paddingBottom: insets.bottom } };
 }
 
 /**
@@ -118,7 +131,14 @@ function TrendsStackNavigator() {
 
   return (
     <TrendsStack.Navigator screenOptions={screenOptions}>
-      <TrendsStack.Screen name="Trends" component={TrendsScreen} />
+      <TrendsStack.Screen
+        name="Trends"
+        component={TrendsScreen}
+        // The band under the bar takes the Trends screen's own (darker) background.
+        options={{
+          contentStyle: { ...screenOptions.contentStyle, backgroundColor: VIGNETTE_BASE_COLOR }
+        }}
+      />
       <TrendsStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
       <TrendsStack.Screen
         name="ProfileRecordas"
@@ -159,6 +179,7 @@ function SearchStackNavigator() {
 
 function ProfileStackNavigator() {
   const screenOptions = useTabStackScreenOptions();
+  const fullScreenOptions = useFullScreenOptions();
 
   return (
     <ProfileStack.Navigator screenOptions={screenOptions}>
@@ -168,10 +189,18 @@ function ProfileStackNavigator() {
         component={ProfileRecordasScreen}
         options={FEED_LIKE_OPTIONS}
       />
-      <ProfileStack.Screen name="ProfileCoverEdit" component={ProfileCoverEditScreen} />
+      <ProfileStack.Screen
+        name="ProfileCoverEdit"
+        component={ProfileCoverEditScreen}
+        options={fullScreenOptions}
+      />
       <ProfileStack.Screen name="Settings" component={SettingsRoute} />
       <ProfileStack.Screen name="SettingsPending" component={SettingsPendingScreen} />
-      <ProfileStack.Screen name="EditMusicPreferences" component={EditMusicPreferencesRoute} />
+      <ProfileStack.Screen
+        name="EditMusicPreferences"
+        component={EditMusicPreferencesRoute}
+        options={fullScreenOptions}
+      />
       <ProfileStack.Screen name="Account" component={AccountScreen} />
       <ProfileStack.Screen name="LanguageSettings" component={LanguageSettingsScreen} />
       <ProfileStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
