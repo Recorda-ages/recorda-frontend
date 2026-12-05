@@ -1,4 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { captureRef } from "react-native-view-shot";
+
+import { shareCardGeneric } from "@/features/share/services/cardExport";
 
 import { ProfileTrendsTab } from "@/features/trends/components/ProfileTrendsTab";
 import { trendService } from "@/features/trends/api/trendService";
@@ -22,6 +26,11 @@ const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 
+jest.mock("react-native-view-shot", () => ({ captureRef: jest.fn() }));
+jest.mock("@/features/share/services/cardExport", () => ({
+  saveCardToGallery: jest.fn(),
+  shareCardGeneric: jest.fn()
+}));
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, replace: mockReplace }),
@@ -240,6 +249,31 @@ describe("TrendResponseScreen", () => {
     await waitFor(() => expect(screen.queryByTestId("comments-sheet")).toBeNull());
   });
 
+  it("shares your own post as an image, like before posting", async () => {
+    jest.mocked(captureRef).mockResolvedValue("file:///post.png");
+    jest.mocked(shareCardGeneric).mockResolvedValue(undefined);
+    await renderPost(
+      buildResponse({ author: { profile_picture_url: null, user_id: ME, username: "me" } })
+    );
+
+    fireEvent.press(screen.getByTestId("trend-share-resp-1"));
+    await waitFor(() => expect(shareCardGeneric).toHaveBeenCalledWith("file:///post.png"));
+    expect(captureRef).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ height: 1920, width: 1080 })
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("trend-post-export-card", { includeHiddenElements: true })
+      ).toBeNull()
+    );
+  });
+
+  it("offers no share on someone else's post", async () => {
+    await renderPost();
+    expect(screen.queryByTestId("trend-share-resp-1")).toBeNull();
+  });
+
   it("deletes your own post (no join link on it) and leaves the screen", async () => {
     const remove = jest.spyOn(trendService, "deleteResponse").mockResolvedValue(undefined);
     await renderPost(
@@ -309,21 +343,32 @@ describe("TrendZoomScreen", () => {
 });
 
 describe("WeeklyTrendScreen", () => {
-  it("presents the trend of the week and starts yours", async () => {
+  beforeEach(() => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  });
+
+  it("reveals the trend of the week on the record and starts yours", async () => {
     jest.spyOn(trendService, "getCurrentTrend").mockResolvedValue(buildCurrentTrend());
     renderWithProviders(<WeeklyTrendScreen />);
 
-    expect(await screen.findByText("Trend da semana")).toBeTruthy();
-    expect(screen.getByRole("header", { name: "3 álbuns que contam" })).toBeTruthy();
-    expect(screen.getByText(/3 álbuns · até/)).toBeTruthy();
+    expect(await screen.findByTestId("weekly-trend-title", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("A trend da semana é…")).toBeTruthy();
+    expect(screen.getByText("3 álbuns que contam")).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId("weekly-trend-make"));
+    fireEvent.press(screen.getByTestId("weekly-trend-start"));
     expect(mockReplace).toHaveBeenCalledWith("TrendBuild", { trendId: "trend-1" });
-    fireEvent.press(screen.getByTestId("weekly-trend-see"));
-    expect(mockReplace).toHaveBeenCalledWith("TrendPage", { trendId: "trend-1" });
     fireEvent.press(screen.getByTestId("weekly-trend-later"));
     fireEvent.press(screen.getByTestId("weekly-trend-close"));
     expect(mockGoBack).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not open the editor on its own", async () => {
+    jest.spyOn(trendService, "getCurrentTrend").mockResolvedValue(buildCurrentTrend());
+    renderWithProviders(<WeeklyTrendScreen />);
+
+    await screen.findByTestId("weekly-trend-title", {}, { timeout: 3000 });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1200)));
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("offers your post when you already made it", async () => {
@@ -332,7 +377,7 @@ describe("WeeklyTrendScreen", () => {
       .mockResolvedValue(buildCurrentTrend({ my_response_id: "mine" }));
     renderWithProviders(<WeeklyTrendScreen />);
 
-    fireEvent.press(await screen.findByText("Ver a minha"));
+    fireEvent.press(await screen.findByText("Ver a minha", {}, { timeout: 3000 }));
     expect(mockReplace).toHaveBeenCalledWith("TrendResponse", { responseId: "mine" });
   });
 
@@ -341,7 +386,7 @@ describe("WeeklyTrendScreen", () => {
     renderWithProviders(<WeeklyTrendScreen />);
 
     expect(await screen.findByText("Esta trend não está disponível.")).toBeTruthy();
-    expect(screen.queryByTestId("weekly-trend-make")).toBeNull();
+    expect(screen.queryByTestId("weekly-trend-start")).toBeNull();
   });
 });
 

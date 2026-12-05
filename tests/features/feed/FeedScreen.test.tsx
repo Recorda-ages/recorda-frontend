@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { I18nextProvider } from "react-i18next";
 import { Dimensions, FlatList } from "react-native";
 
+import { ToastProvider } from "@/components/ui";
 import { AUTH_ME_QUERY_KEY, type CurrentUser } from "@/features/auth/api/getCurrentUser";
 import { FeedProvider, FeedScreen } from "@/features/feed";
 import { FeedAudioProvider } from "@/features/feed/state/FeedAudioContext";
@@ -235,7 +236,9 @@ function renderScreen(currentUser?: CurrentUser) {
       <QueryClientProvider client={queryClient}>
         <FeedProvider>
           <FeedAudioProvider>
-            <FeedScreen />
+            <ToastProvider>
+              <FeedScreen />
+            </ToastProvider>
           </FeedAudioProvider>
         </FeedProvider>
       </QueryClientProvider>

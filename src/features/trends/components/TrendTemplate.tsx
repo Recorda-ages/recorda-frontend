@@ -111,7 +111,11 @@ export function TrendTemplate({
           />
         ) : (
           <View style={[styles.content, invite ? styles.contentWithInvite : null]}>
-            <AppText style={[styles.mark, { color: palette.muted }]}>{BRAND_MARK}</AppText>
+            {/* On the exported image the invite at the bottom already names the app, and a
+                mark up here would sit under the poster's avatar on Instagram Stories. */}
+            {invite ? null : (
+              <AppText style={[styles.mark, { color: palette.muted }]}>{BRAND_MARK}</AppText>
+            )}
             <AppText numberOfLines={3} style={[styles.title, { color: palette.text }]}>
               {title}
             </AppText>

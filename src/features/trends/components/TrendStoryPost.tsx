@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 
@@ -28,9 +28,13 @@ type TrendStoryPostProps = Readonly<{
   onDelete?: () => void;
   onJoin: () => void;
   onOpenTrend: () => void;
+  /** Shares the card as an image; offered on your own posts only, like a Recorda. */
+  onShare?: () => void;
   onToggleLike: (liked: boolean) => Promise<void>;
   onZoom: () => void;
   response: TrendResponse;
+  /** True while this post's card is being exported. */
+  sharing?: boolean;
   width: number;
 }>;
 
@@ -47,9 +51,11 @@ export function TrendStoryPost({
   onDelete,
   onJoin,
   onOpenTrend,
+  onShare,
   onToggleLike,
   onZoom,
   response,
+  sharing = false,
   width
 }: TrendStoryPostProps) {
   const { t, i18n } = useTranslation();
@@ -179,6 +185,24 @@ export function TrendStoryPost({
             <AppText style={styles.actionCount}>{response.comments_count}</AppText>
           ) : null}
         </Pressable>
+        {isOwn && onShare ? (
+          <Pressable
+            accessibilityLabel={t("trendExport.share")}
+            accessibilityRole="button"
+            accessibilityState={{ busy: sharing, disabled: sharing }}
+            disabled={sharing}
+            hitSlop={6}
+            onPress={onShare}
+            style={styles.action}
+            testID={`trend-share-${response.response_id}`}
+          >
+            {sharing ? (
+              <ActivityIndicator color={ACTION_COLOR} size="small" />
+            ) : (
+              <Icon color={ACTION_COLOR} size={FEED_ICON_SIZE} source="export-variant" />
+            )}
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
