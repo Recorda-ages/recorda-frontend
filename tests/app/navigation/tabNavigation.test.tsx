@@ -82,6 +82,7 @@ jest.mock("@/features/feed", () => ({
 jest.mock("@/features/profile", () => ({
   MyProfileScreen: mockStubScreen("profile", {
     "Open settings": (nav: Nav) => nav.navigate("Settings"),
+    "Edit cover": (nav: Nav) => nav.navigate("ProfileCoverEdit"),
     "Create recorda": (nav: Nav) => nav.navigate("Creation")
   }),
   ProfileCoverEditScreen: mockStubScreen("profile-cover-edit"),
@@ -206,6 +207,18 @@ describe("main tabs", () => {
     expect(screen.getByTestId("feed-count", { includeHiddenElements: true })).toHaveTextContent(
       "feed:1"
     );
+  });
+
+  it("hides the tab bar on the full-screen editors and brings it back on the way out", async () => {
+    await renderApp();
+    await pressTab("tab-bar-profile");
+    await press("Edit cover");
+
+    expect(currentRoute()).toBe("ProfileCoverEdit");
+    expect(screen.queryByTestId("tab-bar-profile")).toBeNull();
+
+    await act(async () => mockNavigationRef.goBack());
+    expect(screen.getByTestId("tab-bar-profile")).toBeTruthy();
   });
 
   it("takes the active tab back to its root when it is pressed again", async () => {

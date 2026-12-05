@@ -1,4 +1,5 @@
 import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { VIGNETTE_BASE_COLOR } from "@/components/ui";
@@ -54,8 +55,14 @@ const TABS_BY_ROUTE: Record<keyof MainTabParamList, BottomTab> = {
   TrendsTab: "trends"
 };
 
+/** Editing screens that take the whole screen: their own button sits where the bar would. */
+const SCREENS_WITHOUT_TAB_BAR = new Set(["EditMusicPreferences", "ProfileCoverEdit"]);
+
 function MainTabBar(props: BottomTabBarProps) {
-  const focused = props.state.routes[props.state.index].name as keyof MainTabParamList;
+  const focusedRoute = props.state.routes[props.state.index];
+  const focused = focusedRoute.name as keyof MainTabParamList;
+  const nested = getFocusedRouteNameFromRoute(focusedRoute);
+  if (nested && SCREENS_WITHOUT_TAB_BAR.has(nested)) return null;
 
   return (
     <BottomTabBar
@@ -82,6 +89,12 @@ function useTabStackScreenOptions() {
     headerShown: false
   };
 }
+
+/**
+ * For the SCREENS_WITHOUT_TAB_BAR: they paint down to the bottom edge; their own
+ * SafeAreaView keeps the buttons above the home indicator.
+ */
+const FULL_SCREEN_OPTIONS = { contentStyle: { backgroundColor: colors.neutrals[900] } };
 
 /**
  * The Feed, and the profile Recordas shown as a Feed, paint their background down to the
@@ -118,7 +131,14 @@ function TrendsStackNavigator() {
 
   return (
     <TrendsStack.Navigator screenOptions={screenOptions}>
-      <TrendsStack.Screen name="Trends" component={TrendsScreen} />
+      <TrendsStack.Screen
+        name="Trends"
+        component={TrendsScreen}
+        // The band under the bar takes the Trends screen's own (darker) background.
+        options={{
+          contentStyle: { ...screenOptions.contentStyle, backgroundColor: VIGNETTE_BASE_COLOR }
+        }}
+      />
       <TrendsStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
       <TrendsStack.Screen
         name="ProfileRecordas"
@@ -168,10 +188,18 @@ function ProfileStackNavigator() {
         component={ProfileRecordasScreen}
         options={FEED_LIKE_OPTIONS}
       />
-      <ProfileStack.Screen name="ProfileCoverEdit" component={ProfileCoverEditScreen} />
+      <ProfileStack.Screen
+        name="ProfileCoverEdit"
+        component={ProfileCoverEditScreen}
+        options={FULL_SCREEN_OPTIONS}
+      />
       <ProfileStack.Screen name="Settings" component={SettingsRoute} />
       <ProfileStack.Screen name="SettingsPending" component={SettingsPendingScreen} />
-      <ProfileStack.Screen name="EditMusicPreferences" component={EditMusicPreferencesRoute} />
+      <ProfileStack.Screen
+        name="EditMusicPreferences"
+        component={EditMusicPreferencesRoute}
+        options={FULL_SCREEN_OPTIONS}
+      />
       <ProfileStack.Screen name="Account" component={AccountScreen} />
       <ProfileStack.Screen name="LanguageSettings" component={LanguageSettingsScreen} />
       <ProfileStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />

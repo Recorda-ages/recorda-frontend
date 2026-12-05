@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
-import { AppText } from "@/components/ui";
-import { baseColors, colors, radius, spacing, withOpacity } from "@/theme";
+import { AppText, MarqueeText } from "@/components/ui";
+import { baseColors, colors, radius, spacing, typography, withOpacity } from "@/theme";
 
 type MusicPreviewPillProps = Readonly<{
   artist: string;
@@ -30,9 +30,7 @@ export function MusicPreviewPill({
     <View style={styles.pill} testID="music-preview-pill">
       <Image source={{ uri: coverUrl }} style={styles.cover} />
       <View style={styles.texts}>
-        <AppText numberOfLines={1} style={styles.title} variant="buttonSmall">
-          {title}
-        </AppText>
+        <MarqueeText style={[typography.buttonSmall, styles.title]}>{title}</MarqueeText>
         <AppText numberOfLines={1} style={styles.artist} variant="body2">
           {artist}
         </AppText>

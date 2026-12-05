@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
-import { AppText } from "@/components/ui";
+import { AppText, MarqueeText } from "@/components/ui";
 import { resolveApiAssetUrl, useAuthImageSource } from "@/services/api";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
+import { deezerImageAtSize } from "@/utils/deezerImage";
 
 import { useFavoriteSongPreview } from "../hooks/useFavoriteSongPreview";
 import {
@@ -54,6 +55,8 @@ type ProfileCoverHeaderProps = Readonly<{
   /** First chip of the row, e.g. a compact StreakBadge. */
   streakSlot?: ReactNode;
   username: string;
+  /** Opens every favorite artist and genre; the artist and genre chips become buttons. */
+  onOpenMusicTastes?: () => void;
 }>;
 
 /**
@@ -74,6 +77,7 @@ export function ProfileCoverHeader({
   favoriteSong,
   name,
   onEditAvatar,
+  onOpenMusicTastes,
   onEditCover,
   onPressFollowers,
   onPressFollowing,
@@ -167,7 +171,9 @@ export function ProfileCoverHeader({
                 imageUrl={artist.pictureUrl || null}
                 key={`artist-${artist.id}`}
                 label={artist.name}
+                onPress={onOpenMusicTastes}
                 testID={`profile-favorite-artist-${artist.id}`}
+                vinyl={false}
               />
             ))}
             {favoriteGenres.map((genre) => (
@@ -178,7 +184,9 @@ export function ProfileCoverHeader({
                 imageUrl={null}
                 key={`genre-${genre.id}`}
                 label={genre.name}
+                onPress={onOpenMusicTastes}
                 testID={`profile-favorite-genre-${genre.id}`}
+                vinyl={false}
               />
             ))}
           </ScrollView>
@@ -235,7 +243,8 @@ export function ProfileCover({
 }
 
 function CoverTile({ index, url }: Readonly<{ index: number; url: string }>) {
-  const source = useAuthImageSource(resolveApiAssetUrl(url));
+  // A quarter of the screen at 3x: the 250 px Deezer picture would look soft.
+  const source = useAuthImageSource(resolveApiAssetUrl(deezerImageAtSize(url, 500)));
 
   return (
     <Image
@@ -332,10 +341,10 @@ function FavoriteSongPlayer({ song, stopToken }: FavoriteSongPlayerProps) {
       )}
       <View style={styles.playerText}>
         <AppText style={styles.playerEyebrow}>{t("profile.favoriteSongLabel")}</AppText>
-        <AppText numberOfLines={1} style={styles.playerTitle}>
+        <MarqueeText style={styles.playerTitle}>
           {song.title}
           <AppText style={styles.playerArtist}>{` · ${song.artistName}`}</AppText>
-        </AppText>
+        </MarqueeText>
         {preview.canPlay ? (
           <View style={styles.progressTrack}>
             <View

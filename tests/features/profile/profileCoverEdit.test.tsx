@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 import { I18nextProvider } from "react-i18next";
 import { PaperProvider } from "react-native-paper";
 
@@ -172,6 +172,10 @@ describe("ProfileCoverEditScreen", () => {
 
     fireEvent.press(await screen.findByTestId("profile-cover-mode-MUSIC"));
     const tiles = await screen.findAllByTestId("profile-cover-candidate");
+    // Sized in points, never a percentage that can collapse to nothing on device.
+    const [{ width }] = [StyleSheet.flatten(tiles[0].props.style)];
+    expect(typeof width).toBe("number");
+    expect(width).toBeGreaterThan(40);
     // Favorite song first, then the Recordas' songs.
     expect(tiles).toHaveLength(6);
     fireEvent.press(tiles[2]); // r2

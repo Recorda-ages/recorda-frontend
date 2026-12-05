@@ -76,6 +76,8 @@ type ProfileHeaderProps = Readonly<{
   headerRight?: ReactNode;
   /** Changing it stops the favorite song preview, e.g. when another screen covers the profile. */
   songStopToken?: number;
+  /** Opens every favorite artist and genre; the artist and genre chips become buttons. */
+  onOpenMusicTastes?: () => void;
 }>;
 
 /**
@@ -97,6 +99,7 @@ export function ProfileHeader({
   headerRight,
   name,
   onEditAvatar,
+  onOpenMusicTastes,
   onPressFollowers,
   onPressFollowing,
   songStopToken = 0,
@@ -194,7 +197,9 @@ export function ProfileHeader({
               imageUrl={artist.pictureUrl || null}
               key={`artist-${artist.id}`}
               label={artist.name}
+              onPress={onOpenMusicTastes}
               testID={`profile-favorite-artist-${artist.id}`}
+              vinyl={false}
             />
           ))}
           {favoriteGenres.map((genre) => (
@@ -205,7 +210,9 @@ export function ProfileHeader({
               imageUrl={null}
               key={`genre-${genre.id}`}
               label={genre.name}
+              onPress={onOpenMusicTastes}
               testID={`profile-favorite-genre-${genre.id}`}
+              vinyl={false}
             />
           ))}
         </View>
@@ -250,6 +257,8 @@ type ProfileChipProps = Readonly<{
   onPress?: () => void;
   spinning?: boolean;
   testID: string;
+  /** Drawn as a spinning record; by default only a chip that plays (the favorite song). */
+  vinyl?: boolean;
 }>;
 
 /** Music chip: resolves the (authenticated) picture and draws a ProfileInfoChip. */
@@ -261,7 +270,8 @@ export function ProfileChip({
   label,
   onPress,
   spinning,
-  testID
+  testID,
+  vinyl = onPress !== undefined
 }: ProfileChipProps) {
   const imageSource = useAuthImageSource(imageUrl ? resolveApiAssetUrl(imageUrl) : null);
 
@@ -275,7 +285,7 @@ export function ProfileChip({
       onPress={onPress}
       spinning={spinning}
       testID={testID}
-      vinyl={onPress !== undefined}
+      vinyl={vinyl}
     />
   );
 }

@@ -6,7 +6,15 @@ import * as ImagePicker from "expo-image-picker";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View
+} from "react-native";
 import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -27,6 +35,7 @@ import { profileCoverCandidates, profileCoverImages } from "../utils/profileCove
 const MODES: ProfileCoverMode[] = ["AUTO", "MUSIC", "PHOTO"];
 const PREVIEW_HEIGHT = 150;
 const GRID_COLUMNS = 4;
+const GRID_GAP = 8;
 const PHOTO_WIDTH = 1200;
 const PHOTO_QUALITY = 0.8;
 
@@ -110,6 +119,12 @@ function CoverEditor({
   save
 }: CoverEditorProps) {
   const { t } = useTranslation();
+  const { width: windowWidth } = useWindowDimensions();
+  // Tiles get a size in points: a percentage width with aspectRatio inside the wrapping
+  // row can collapse to nothing on device, which left "My music" empty.
+  const tileSize = Math.floor(
+    (windowWidth - spacing[5] * 2 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS
+  );
   const current = profile.cover;
   const [mode, setMode] = useState<ProfileCoverMode>(current?.mode ?? "AUTO");
   const [picked, setPicked] = useState<string[]>(
@@ -241,6 +256,7 @@ function CoverEditor({
                         key={url}
                         onPress={() => togglePick(url)}
                         order={order >= 0 ? order + 1 : null}
+                        size={tileSize}
                         url={url}
                       />
                     );
@@ -281,8 +297,15 @@ function CandidateTile({
   disabled,
   onPress,
   order,
+  size,
   url
-}: Readonly<{ disabled: boolean; onPress: () => void; order: number | null; url: string }>) {
+}: Readonly<{
+  disabled: boolean;
+  onPress: () => void;
+  order: number | null;
+  size: number;
+  url: string;
+}>) {
   const { t } = useTranslation();
   const source = useAuthImageSource(resolveApiAssetUrl(url));
   return (
@@ -294,7 +317,7 @@ function CandidateTile({
       accessibilityState={{ checked: order !== null, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.tile, disabled ? styles.tileDisabled : null]}
+      style={[styles.tile, { height: size, width: size }, disabled ? styles.tileDisabled : null]}
       testID="profile-cover-candidate"
     >
       <Image contentFit="cover" source={source} style={StyleSheet.absoluteFill} />
@@ -337,7 +360,7 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8
+    gap: GRID_GAP
   },
   hint: {
     color: colors.neutrals[300],
@@ -384,10 +407,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[5]
   },
   tile: {
-    aspectRatio: 1,
+    backgroundColor: colors.neutrals[800],
     borderRadius: 10,
-    overflow: "hidden",
-    width: `${(100 - GRID_COLUMNS * 2) / GRID_COLUMNS}%`
+    overflow: "hidden"
   },
   tileDisabled: {
     opacity: 0.35

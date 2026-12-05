@@ -79,6 +79,19 @@ describe("TrendTemplate", () => {
     expect(screen.getByText(String(count))).toBeTruthy();
   });
 
+  it.each(["HERO", "LIST", "GRID"] as const)(
+    "names the app once, in the invite at the bottom, on the %s layout",
+    (layout) => {
+      renderTemplate({
+        itemCount: layout === "HERO" ? 1 : 6,
+        items: Array.from({ length: layout === "HERO" ? 1 : 6 }, (_, n) => item(n + 1)),
+        layout
+      });
+      expect(screen.getByTestId("trend-template-invite")).toBeTruthy();
+      expect(screen.getAllByText(/recorda\./)).toHaveLength(1);
+    }
+  );
+
   it("falls back to a layout the count allows", () => {
     // Three items can't be a grid: it's drawn as the list.
     renderTemplate({ itemCount: 3, items: [item(1), item(2), item(3)], layout: "GRID" });

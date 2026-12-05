@@ -12,7 +12,14 @@ import { usePublishRecorda } from "@/features/recorda-publish";
 import { saveCardToGallery } from "@/features/share/services/cardExport";
 import { ApiError } from "@/services/api";
 
+import { mockWriteFile } from "../../../mocks/expoFileSystem";
 import { mockRecordaDraft } from "../../../mocks/recordaDraft";
+import {
+  ImageFormat,
+  mockEncodeToBytes,
+  mockSetColorFilter,
+  Skia
+} from "../../../mocks/reactNativeSkia";
 
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
@@ -238,5 +245,77 @@ describe("today's theme", () => {
     await act(async () => undefined);
 
     expect(screen.queryByTestId("new-recorda-theme-chip")).toBeNull();
+  });
+});
+
+describe("photo filters", () => {
+  it("offers the filters under a photo, previewed on it, starting from the original", async () => {
+    await renderScreen();
+
+    const carousel = within(screen.getByTestId("photo-filter-carousel"));
+    expect(carousel.getAllByRole("button")).toHaveLength(8);
+    expect(carousel.getByRole("button", { name: "Original" })).toBeSelected();
+    expect(screen.queryByTestId("new-recorda-filtered-photo")).toBeNull();
+
+    fireEvent.press(carousel.getByRole("button", { name: "Sépia" }));
+
+    expect(carousel.getByRole("button", { name: "Sépia" })).toBeSelected();
+    expect(screen.getByTestId("new-recorda-filtered-photo")).toBeTruthy();
+  });
+
+  it("publishes the photo drawn through the chosen filter, and the original otherwise", async () => {
+    await renderScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "P&B" }));
+    fireEvent.press(screen.getByTestId("new-recorda-publish"));
+
+    await waitFor(() => expect(mockPublish).toHaveBeenCalled());
+    const uploaded = mockPublish.mock.calls[0][0].media;
+    expect(uploaded.uri).toMatch(/^file:\/\/\/cache\/recorda-filter-\d+\.jpg$/);
+    expect(uploaded.type).toBe("PHOTO");
+    expect(mockSetColorFilter).toHaveBeenCalledTimes(1);
+    expect(mockEncodeToBytes).toHaveBeenCalledWith(ImageFormat.JPEG, 95);
+    expect(mockWriteFile).toHaveBeenCalledWith(uploaded.uri, expect.any(Uint8Array));
+
+    fireEvent.press(screen.getByRole("button", { name: "Original" }));
+    fireEvent.press(screen.getByTestId("new-recorda-publish"));
+    await waitFor(() => expect(mockPublish).toHaveBeenCalledTimes(2));
+    expect(mockPublish.mock.calls[1][0].media.uri).toBe(mockRecordaDraft.media?.uri);
+  });
+
+  it("saves the filtered photo to the gallery", async () => {
+    jest.mocked(saveCardToGallery).mockResolvedValue("saved");
+    await renderScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "Vívido" }));
+    fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(saveCardToGallery).toHaveBeenCalledWith(
+        expect.stringMatching(/recorda-filter-\d+\.jpg$/),
+        "photo"
+      )
+    );
+  });
+
+  it("says so, and publishes nothing, when the filter can't be applied", async () => {
+    jest.mocked(Skia.Image.MakeImageFromEncoded).mockReturnValueOnce(null as never);
+    await renderScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "Frio" }));
+    fireEvent.press(screen.getByTestId("new-recorda-publish"));
+
+    expect(
+      await screen.findByText(
+        "Não foi possível aplicar o filtro. Tente de novo ou use a foto original."
+      )
+    ).toBeTruthy();
+    expect(mockPublish).not.toHaveBeenCalled();
+  });
+
+  it("has no filters for a video", async () => {
+    await renderScreen({ ...mockRecordaDraft, media: { type: "video", uri: "file://clip.mp4" } });
+
+    expect(screen.queryByTestId("photo-filter-carousel")).toBeNull();
   });
 });

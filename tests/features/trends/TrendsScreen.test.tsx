@@ -80,8 +80,8 @@ describe("TrendsScreen", () => {
         .filter((source): source is string => typeof source === "string");
       expect(new Set(sources).size).toBe(3);
     });
-    // The invite belongs to the exported image only.
-    expect(screen.queryByTestId("trend-template-invite")).toBeNull();
+    // Every card names the app at the bottom.
+    expect(screen.getByTestId("trend-template-invite")).toBeTruthy();
   });
 
   it("opens the editor to make yours, or your post once you made it", async () => {

@@ -4,6 +4,7 @@ import {
   CommonActions,
   useNavigation,
   usePreventRemove,
+  useRoute,
   type NavigationAction
 } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -49,6 +50,7 @@ export function EditMusicPreferencesRoute() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
+  const startAtSong = (useRoute().params as { startAt?: "song" } | undefined)?.startAt === "song";
   const preferencesQuery = useQuery({
     queryKey: MUSIC_PREFERENCES_QUERY_KEY,
     queryFn: ({ signal }) => getMusicPreferences(signal)
@@ -92,13 +94,21 @@ export function EditMusicPreferencesRoute() {
     return null;
   }
 
-  return <EditMusicPreferencesWizard initialPreferences={preferencesQuery.data} />;
+  return (
+    <EditMusicPreferencesWizard
+      initialPreferences={preferencesQuery.data}
+      startAtSong={startAtSong}
+    />
+  );
 }
 
 export function EditMusicPreferencesWizard({
-  initialPreferences
+  initialPreferences,
+  startAtSong = false
 }: {
   initialPreferences: MusicPreferences;
+  /** Opens on the favorite song step; going back leaves instead of showing the genres. */
+  startAtSong?: boolean;
 }) {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -108,7 +118,7 @@ export function EditMusicPreferencesWizard({
   const saveSession = useRef<{ generation: number; userId: string | undefined } | null>(null);
 
   const [draft, setDraft] = useState<MusicPreferences>(initialPreferences);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(startAtSong ? 3 : 1);
   const [allowRemoval, setAllowRemoval] = useState(false);
   const pendingRemovalAction = useRef<NavigationAction | null>(null);
 
@@ -222,7 +232,7 @@ export function EditMusicPreferencesWizard({
       finishLabel={t("settings.musicPreferences.save")}
       getPopularTracks={getPopularTracks}
       headerTitle={t("settings.musicPreferences.title")}
-      onBack={() => setStep(2)}
+      onBack={() => (startAtSong ? navigation.goBack() : setStep(2))}
       onComplete={finishEditing}
       onSelectTrack={(track) => setDraft((current) => ({ ...current, track }))}
       savePreferences={savePreferences}

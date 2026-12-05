@@ -11,7 +11,8 @@ import {
   ErrorState,
   GlassBackground,
   VIGNETTE_BASE_COLOR,
-  ScreenHeader
+  ScreenHeader,
+  useToast
 } from "@/components/ui";
 import { CommentsSheet } from "@/features/feed/components/CommentsSheet";
 import { DeleteRecordaDialog } from "@/features/feed/components/DeleteRecordaDialog";
@@ -24,6 +25,7 @@ import { recordaDetailToFeedItem, useFeed } from "@/features/feed/state/FeedCont
 import type { FeedItem } from "@/features/feed/types";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { useReportDialog } from "@/features/moderation";
+import { saveMediaToGallery } from "@/features/share/services/cardExport";
 import { ScreenVisibilityProvider } from "@/hooks/ScreenVisibilityContext";
 import { useMediaFrame } from "@/hooks/useAppLayout";
 import { useScreenFocused } from "@/hooks/useScreenFocused";
@@ -73,6 +75,23 @@ export function ProfileRecordasScreen() {
   const [toDelete, setToDelete] = useState<FeedItem | null>(null);
   const likeMutation = useRecordaLikeMutation();
   const deleteRecorda = useDeleteRecordaMutation(() => setToDelete(null));
+  const { showToast } = useToast();
+
+  // Only here, on the user's own Recordas: their photo or video goes to the gallery.
+  const saveToGallery = (recorda: FeedItem) => {
+    const mediaType = recorda.media_type === "VIDEO" ? "video" : "photo";
+    saveMediaToGallery(resolveApiAssetUrl(recorda.media_url), mediaType)
+      .then((result) =>
+        showToast(
+          t(
+            result === "saved"
+              ? "publishedRecorda.savedToGallery"
+              : "publishedRecorda.saveToGalleryPermission"
+          )
+        )
+      )
+      .catch(() => showToast(t("publishedRecorda.saveToGalleryError")));
+  };
 
   const handleViewable = useCallback(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     const index = viewableItems[0]?.index;
@@ -88,6 +107,7 @@ export function ProfileRecordasScreen() {
       onDelete={setToDelete}
       onOpenProfile={(userId) => navigation.navigate("UserProfile", { userId }, { pop: true })}
       onReport={(recorda) => openReport({ recordaId: recorda.recorda_id, type: "RECORDA" })}
+      onSaveToGallery={isOwn ? saveToGallery : undefined}
       onShare={
         isOwn
           ? (recorda) =>
@@ -211,6 +231,8 @@ type ProfileRecordaPageProps = Readonly<{
   onOpenProfile: (userId: string) => void;
   onReport: (item: FeedItem) => void;
   /** Only for the signed-in user's own Recordas. */
+  onSaveToGallery?: (item: FeedItem) => void;
+  /** Only for the signed-in user's own Recordas. */
   onShare?: (item: FeedItem) => void;
   onToggleLike: (recordaId: string, liked: boolean) => Promise<void>;
   ownership: RecordaOwnership;
@@ -226,6 +248,7 @@ function ProfileRecordaPage({
   onDelete,
   onOpenProfile,
   onReport,
+  onSaveToGallery,
   onShare,
   onToggleLike,
   ownership,
@@ -275,6 +298,7 @@ function ProfileRecordaPage({
       onComment={() => onComment(item)}
       onDelete={() => onDelete(item)}
       onReport={() => onReport(item)}
+      onSaveToGallery={onSaveToGallery ? () => onSaveToGallery(item) : undefined}
       onShare={onShare ? () => onShare(item) : undefined}
       onToggleLike={(liked) => onToggleLike(item.recorda_id, liked)}
       ownership={ownership}

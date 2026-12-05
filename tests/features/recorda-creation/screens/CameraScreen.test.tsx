@@ -582,7 +582,7 @@ describe("CameraScreen", () => {
     expect(crop.originX).toBe(Math.round((3000 - crop.width) / 2));
     expect(crop.originY).toBe(Math.round((4000 - crop.height) / 2));
     expect(imageManipulatorMock.mockSaveAsync).toHaveBeenCalledWith({
-      compress: 0.6,
+      compress: 0.95,
       format: "jpeg"
     });
     expect(mockSetMedia).toHaveBeenCalledWith({ type: "photo", uri: "file://compressed.jpg" });

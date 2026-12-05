@@ -92,7 +92,8 @@ describe("TrendBuildScreen", () => {
     const exportCard = screen.getByTestId("trend-build-export-card");
     expect(within(exportCard).getByTestId("trend-template-invite")).toBeTruthy();
     expect(within(exportCard).getByText(/Baixe o.*e faça o seu/)).toBeTruthy();
-    expect(screen.getAllByTestId("trend-template-invite")).toHaveLength(1);
+    // The preview and the exported card both name the app at the bottom.
+    expect(screen.getAllByTestId("trend-template-invite")).toHaveLength(2);
     fireEvent.press(screen.getByTestId("trend-build-post"));
 
     await waitFor(() =>

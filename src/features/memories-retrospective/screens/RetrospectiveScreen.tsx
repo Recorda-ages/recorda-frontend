@@ -81,7 +81,8 @@ function StoryViewer({
   // Conta reinícios: voltar no primeiro slide recomeça o mesmo índice.
   const [run, setRun] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [progress] = useState(() => new Animated.Value(0));
+  // Índice do slide + fração já corrida dele; move a barra inteira (ver StoryProgressBar).
+  const [position] = useState(() => new Animated.Value(0));
   const elapsed = useRef(0);
   const audio = useFeaturedSong(story.featured_song?.preview_url ?? null, paused);
 
@@ -106,18 +107,19 @@ function StoryViewer({
   // Slide novo (ou reiniciado) começa do zero.
   useEffect(() => {
     elapsed.current = 0;
-    progress.setValue(isSummary ? 1 : 0);
-  }, [index, isSummary, progress, run]);
+    position.setValue(isSummary ? index + 1 : index);
+  }, [index, isSummary, position, run]);
 
   // Pausar guarda o tempo já corrido; retomar continua dali.
   useEffect(() => {
     if (paused || isSummary) return;
     const remaining = Math.max(0, SLIDE_DURATION_MS - elapsed.current);
     const startedAt = Date.now();
-    const animation = Animated.timing(progress, {
+    const animation = Animated.timing(position, {
       duration: remaining,
       easing: Easing.linear,
-      toValue: 1,
+      toValue: index + 1,
+      // A barra é leve (3 pt) e o driver JS deixa os testes lerem o que está na tela.
       useNativeDriver: false
     });
     animation.start();
@@ -127,7 +129,7 @@ function StoryViewer({
       animation.stop();
       elapsed.current += Date.now() - startedAt;
     };
-  }, [index, isSummary, next, paused, progress, run]);
+  }, [index, isSummary, next, paused, position, run]);
 
   const zoneProps = {
     delayLongPress: LONG_PRESS_MS,
@@ -138,7 +140,7 @@ function StoryViewer({
   return (
     <View style={styles.screen} testID="retrospective-screen">
       <View style={[styles.header, { paddingTop: insets.top + spacing[2] }]}>
-        <StoryProgressBar activeIndex={index} count={stepCount} progress={progress} />
+        <StoryProgressBar activeIndex={index} count={stepCount} position={position} />
         <View style={styles.titleRow}>
           <AppText style={styles.title} variant="buttonLarge">
             {title}

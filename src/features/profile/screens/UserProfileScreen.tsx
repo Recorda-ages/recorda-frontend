@@ -37,6 +37,7 @@ import { ProfileTabs, type ProfileTab } from "../components/ProfileTabs";
 import { useBlurCount } from "../hooks/useBlurCount";
 import { canLoadMore, RecordaGrid } from "../components/RecordaGrid";
 import { StreakBadge } from "../components/StreakBadge";
+import { MusicTastesSheet } from "../components/MusicTastesSheet";
 import { type ProfileMusicChips, useProfileMusicTastes } from "../hooks/useProfileMusicTastes";
 import { useProfileRecordas } from "../hooks/useProfileRecordas";
 import { useUserProfile } from "../hooks/useUserProfile";
@@ -239,6 +240,7 @@ function ProfileContent({
   tastes
 }: ProfileContentProps) {
   const song = profile.favorite_song;
+  const [isMusicTastesOpen, setIsMusicTastesOpen] = useState(false);
   const privateNotice = profile.can_view_content ? undefined : <ProfilePrivateNotice />;
 
   return (
@@ -267,7 +269,7 @@ function ProfileContent({
         }
         avatarUrl={profile.profile_picture_url}
         counts={profile.can_view_content ? profile.counts : null}
-        // First item only, as on the own profile.
+        // First item of each, as on the own profile; tapping one opens them all.
         favoriteArtists={tastes?.artists.slice(0, 1)}
         favoriteGenres={tastes?.genres.slice(0, 1)}
         favoriteSong={
@@ -281,9 +283,16 @@ function ProfileContent({
             : null
         }
         name={profile.name}
+        onOpenMusicTastes={() => setIsMusicTastesOpen(true)}
         songStopToken={blurCount}
         streakSlot={<StreakBadge profile={profile} />}
         username={profile.username}
+      />
+      <MusicTastesSheet
+        artists={tastes?.artists ?? []}
+        genres={tastes?.genres ?? []}
+        onClose={() => setIsMusicTastesOpen(false)}
+        visible={isMusicTastesOpen}
       />
       <View style={styles.tabs}>
         <ProfileTabs

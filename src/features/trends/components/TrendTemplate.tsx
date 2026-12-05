@@ -1,9 +1,11 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
 import { AppText } from "@/components/ui";
+import { deezerImageAtSize } from "@/utils/deezerImage";
 import { fontFamily } from "@/theme";
 
 import type { TrendKind, TrendLayout, TrendTheme } from "../types";
@@ -12,7 +14,7 @@ import { GRID_DIMENSIONS, layoutsFor } from "../utils/layouts";
 /** The card is designed at 360x640 and scaled to the width it is shown at. */
 const BASE_WIDTH = 360;
 const BASE_HEIGHT = 640;
-/** The wordmark printed on every card; a brand name, not copy to translate. */
+/** The wordmark in every card's invite; a brand name, not copy to translate. */
 const BRAND_MARK = "recorda.";
 
 export type TemplateItem = {
@@ -27,8 +29,8 @@ export type TrendInvite = Readonly<{ after: string; before: string }>;
 
 type TrendTemplateProps = Readonly<{
   /**
-   * Only on the exported image: a small line at the bottom inviting whoever sees it to make
-   * their own ("Faça o seu no" + the wordmark). Never on the cards inside the app.
+   * The line at the bottom of every card ("Baixe o" + the wordmark + "e faça o seu", with the
+   * Apple logo), so the app is named on every layout. Defaults to the app's copy.
    */
   invite?: TrendInvite;
   itemCount: number;
@@ -73,6 +75,11 @@ export function TrendTemplate({
   title,
   width
 }: TrendTemplateProps) {
+  const { t } = useTranslation();
+  const inviteCopy = invite ?? {
+    after: t("trendExport.inviteAfter"),
+    before: t("trendExport.inviteBefore")
+  };
   const height = templateHeight(width);
   const scale = width / BASE_WIDTH;
   const valid = layoutsFor(itemCount);
@@ -80,7 +87,7 @@ export function TrendTemplate({
   const palette = PALETTES[theme];
   const slots = Array.from({ length: itemCount }, (_, index) => items[index] ?? null);
   const round = itemType === "ARTIST";
-  const firstImage = slots.find((item) => item?.imageUrl)?.imageUrl ?? null;
+  const firstImage = deezerImageAtSize(slots.find((item) => item?.imageUrl)?.imageUrl ?? null);
 
   return (
     <View
@@ -110,8 +117,9 @@ export function TrendTemplate({
             title={title}
           />
         ) : (
-          <View style={[styles.content, invite ? styles.contentWithInvite : null]}>
-            <AppText style={[styles.mark, { color: palette.muted }]}>{BRAND_MARK}</AppText>
+          // No wordmark in the corner: the invite at the bottom names the app, and on
+          // Instagram Stories the poster's avatar sits over the top-left corner.
+          <View style={[styles.content, styles.contentWithInvite]}>
             <AppText numberOfLines={3} style={[styles.title, { color: palette.text }]}>
               {title}
             </AppText>
@@ -130,19 +138,33 @@ export function TrendTemplate({
             </View>
           </View>
         )}
-        {invite ? <Invite invite={invite} theme={theme} /> : null}
+        <Invite boxed={layout === "GRID"} invite={inviteCopy} palette={palette} theme={theme} />
       </View>
     </View>
   );
 }
 
-/** The exported image's invite: loose text with the Apple logo, discreet but legible. */
-function Invite({ invite, theme }: Readonly<{ invite: TrendInvite; theme: TrendTheme }>) {
+/**
+ * The card's invite: loose text with the Apple logo, discreet but legible. Over the grid's
+ * pictures it sits in a box like the title, or it would be lost in the covers.
+ */
+function Invite({
+  boxed,
+  invite,
+  palette,
+  theme
+}: Readonly<{ boxed: boolean; invite: TrendInvite; palette: Palette; theme: TrendTheme }>) {
   const paper = theme === "PAPER";
   const strong = paper ? "#141414" : "#FFFFFF";
   return (
     <View pointerEvents="none" style={styles.inviteWrap} testID="trend-template-invite">
-      <View style={[styles.invite, paper ? null : styles.inviteShadow]}>
+      <View
+        style={[
+          styles.invite,
+          paper ? null : styles.inviteShadow,
+          boxed ? [styles.inviteBox, { backgroundColor: palette.titleBox }] : null
+        ]}
+      >
         <Icon color={strong} size={11} source="apple" />
         <AppText
           style={[
@@ -221,7 +243,7 @@ function Cover({
   return (
     <Image
       contentFit="cover"
-      source={item.imageUrl}
+      source={deezerImageAtSize(item.imageUrl)}
       style={[shape, theme !== "PAPER" && styles.coverShadow]}
     />
   );
@@ -323,7 +345,7 @@ function GridBody({
             {item?.imageUrl ? (
               <Image
                 contentFit="cover"
-                source={item.imageUrl}
+                source={deezerImageAtSize(item.imageUrl)}
                 style={round ? styles.gridRound : StyleSheet.absoluteFill}
               />
             ) : (
@@ -412,6 +434,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 4
+  },
+  inviteBox: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5
   },
   inviteShadow: {
     shadowColor: "#000000",
@@ -523,10 +550,6 @@ const styles = StyleSheet.create({
   listTitle: {
     fontFamily: fontFamily.primary.bold,
     lineHeight: 19
-  },
-  mark: {
-    fontFamily: fontFamily.display.boldItalic,
-    fontSize: 20
   },
   paper: {
     backgroundColor: "#F1EEE7"

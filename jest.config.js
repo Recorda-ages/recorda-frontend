@@ -2,6 +2,7 @@ module.exports = {
   moduleNameMapper: {
     "^expo-audio$": "<rootDir>/tests/mocks/expoAudio.ts",
     "^expo-camera$": "<rootDir>/tests/mocks/expoCamera.tsx",
+    "^expo-haptics$": "<rootDir>/tests/mocks/expoHaptics.ts",
     "^expo-file-system$": "<rootDir>/tests/mocks/expoFileSystem.ts",
     "^expo-font$": "<rootDir>/tests/mocks/expoFont.ts",
     "^@expo/vector-icons$": "<rootDir>/tests/mocks/expoVectorIcons.tsx",
@@ -16,6 +17,7 @@ module.exports = {
     "^expo-video$": "<rootDir>/tests/mocks/expoVideo.tsx",
     "^react-native-safe-area-context$": "<rootDir>/tests/mocks/safeAreaContext.tsx",
     "^react-native-screens$": "<rootDir>/tests/mocks/reactNativeScreens.tsx",
+    "^@shopify/react-native-skia$": "<rootDir>/tests/mocks/reactNativeSkia.tsx",
     "^@/(.*)$": "<rootDir>/src/$1"
   },
   setupFilesAfterEnv: ["<rootDir>/tests/setup.ts"],

@@ -1,6 +1,5 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { File, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Image } from "expo-image";
 import { createVideoPlayer, type VideoThumbnail } from "expo-video";
@@ -40,11 +39,12 @@ import {
   type ShareCardStyleId
 } from "@/features/share/components/shareCardDesigns";
 import {
+  deleteTemporaryFile,
+  resolveLocalMediaUri,
   saveCardToGallery,
   shareCardToInstagramStories
 } from "@/features/share/services/cardExport";
-import { AUTH_TOKEN_KEY, isApiUrl, useAuthImageSource } from "@/services/api";
-import { secureStorage } from "@/services/storage";
+import { useAuthImageSource } from "@/services/api";
 import { baseColors, colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
 type MediaSource = string | VideoThumbnail;
@@ -114,31 +114,6 @@ async function createWebVideoThumbnail(mediaUri: string): Promise<string> {
     video.src = mediaUri;
     video.load();
   });
-}
-
-// Native image/video tools can't send auth headers, so protected media is downloaded first.
-// The token is read from storage directly: the cached query may not be loaded yet on first render.
-// Only our API gets the token; local files and other hosts are handed to the native tools as-is.
-// `downloaded` marks a temporary copy this screen created, to be deleted after use.
-async function resolveLocalMediaUri(uri: string): Promise<{ downloaded: boolean; uri: string }> {
-  if (!/^https?:\/\//.test(uri) || !isApiUrl(uri)) return { downloaded: false, uri };
-  const token = await secureStorage.getItem(AUTH_TOKEN_KEY);
-  if (!token) return { downloaded: false, uri };
-  const file = await File.downloadFileAsync(uri, Paths.cache, {
-    headers: { Authorization: `Bearer ${token}` },
-    idempotent: true
-  });
-  return { downloaded: true, uri: file.uri };
-}
-
-/** Deletes a temporary file this screen created (downloads, crops, captures). */
-function deleteTemporaryFile(uri: string | null | undefined) {
-  if (!uri?.startsWith("file://")) return;
-  try {
-    new File(uri).delete();
-  } catch {
-    // Already gone, or never written: nothing to clean up.
-  }
 }
 
 async function createVideoThumbnail(mediaUri: string): Promise<MediaSource> {

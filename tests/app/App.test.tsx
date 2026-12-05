@@ -28,9 +28,9 @@ describe("App", () => {
     ]);
   });
 
-  it("renders the splash screen as the initial route once startup assets are ready", async () => {
+  it("opens on the welcome screen when there is no session, with nothing in between", async () => {
     render(<App />);
 
-    expect(await screen.findByTestId("splash-screen-container")).toBeTruthy();
+    expect(await screen.findByTestId("welcome-screen")).toBeTruthy();
   });
 });

@@ -1,5 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { StatusBar } from "expo-status-bar";
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +42,11 @@ import { FeedEmptyState } from "../components/FeedEmptyState";
 import { FeedHeader } from "../components/FeedHeader";
 import { FEED_TABS, FeedTabs } from "../components/FeedTabs";
 import { DeleteRecordaDialog } from "../components/DeleteRecordaDialog";
-import { RecordaCard, type RecordaOwnership } from "../components/RecordaCard";
+import {
+  RecordaCard,
+  recordaCommentsQuery,
+  type RecordaOwnership
+} from "../components/RecordaCard";
 import { useDeleteRecordaMutation } from "../hooks/useDeleteRecordaMutation";
 import { useRecordaLikeMutation } from "../hooks/useRecordaLikeMutation";
 import { useFeedAudioActions } from "../state/FeedAudioContext";
@@ -54,6 +59,8 @@ const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 70 };
 
 const PAGER_SETTLE_FALLBACK_MS = 450;
 const LIST_IDLE_SETTLE_MS = 250;
+/** Posts after the one on screen whose comments are fetched ahead of time. */
+const COMMENTS_PREFETCH_AHEAD = 2;
 
 // The same Recorda can be in both tabs; only the card in the active tab takes focus
 // (plays its video), while the song, keyed by the Recorda, carries on across tabs.
@@ -63,6 +70,20 @@ function focusKeyFor(tab: FeedTab, item: FeedItem) {
 
 function previewOptions(tab: FeedTab, item: FeedItem) {
   return { focusKey: focusKeyFor(tab, item), waitForMedia: item.media_type === "VIDEO" };
+}
+
+/** What a feed list shows: every loaded page, minus the Recordas deleted meanwhile. */
+function visibleEntries(
+  query: { data?: { pages: { items: TimelineEntry[] }[] } },
+  deletedIds: string[]
+) {
+  return (
+    query.data?.pages
+      .flatMap((page) => page.items)
+      .filter(
+        (entry) => entry.kind !== "RECORDA" || !deletedIds.includes(entry.recorda.recorda_id)
+      ) ?? []
+  );
 }
 
 /** A Recorda and a trend post may share an id, so list keys carry the kind. */
@@ -169,6 +190,9 @@ export function FeedScreen() {
   const deleteRecorda = useDeleteRecordaMutation(() => setRecordaToDelete(null));
   const { reset: resetDeleteRecorda } = deleteRecorda;
 
+  const queryClient = useQueryClient();
+  // What each list shows, read when a post comes into view to prefetch the next ones.
+  const itemsByTab = useRef<Record<FeedTab, TimelineEntry[]>>({ following: [], geral: [] });
   const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const listRefs = useRef<Record<FeedTab, FlatList<TimelineEntry> | null>>({
     following: null,
@@ -305,13 +329,28 @@ export function FeedScreen() {
       const focused = (viewableItems[0]?.item as TimelineEntry | undefined) ?? null;
       focusedCardByTab.current[tab] = focused;
 
+      // Comments are only read for the post in focus, so the count and "be the first to
+      // comment" showed up late on every swipe. The post coming into view and the next
+      // ones are fetched now, while the list is still moving.
+      const index = viewableItems[0]?.index;
+      if (index != null) {
+        for (const entry of itemsByTab.current[tab].slice(
+          index,
+          index + 1 + COMMENTS_PREFETCH_AHEAD
+        )) {
+          if (entry.kind === "RECORDA") {
+            void queryClient.prefetchQuery(recordaCommentsQuery(entry.recorda.recorda_id));
+          }
+        }
+      }
+
       if (activeTabRef.current !== tab || isListScrolling.current || isPagerAnimating.current) {
         return;
       }
 
       applyFocus(focused);
     },
-    [applyFocus]
+    [applyFocus, queryClient]
   );
 
   const settleListScroll = useCallback(() => {
@@ -465,15 +504,17 @@ export function FeedScreen() {
     [followingFeedQuery, generalFeedQuery, navigation, refreshTab]
   );
 
+  useEffect(() => {
+    itemsByTab.current = {
+      following: visibleEntries(followingFeedQuery, deletedIds),
+      geral: visibleEntries(generalFeedQuery, deletedIds)
+    };
+  });
+
   const renderFeed = (tab: FeedTab, query: typeof generalFeedQuery) => {
     const isActive = activeTab === tab;
     const variant = tab === "geral" ? "general" : "following";
-    const items =
-      query.data?.pages
-        .flatMap((page) => page.items)
-        .filter(
-          (entry) => entry.kind !== "RECORDA" || !deletedIds.includes(entry.recorda.recorda_id)
-        ) ?? [];
+    const items = visibleEntries(query, deletedIds);
 
     const footer = query.isFetchingNextPage ? (
       <Loading label={t("feed.loadingMore")} />
