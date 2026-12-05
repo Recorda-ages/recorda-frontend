@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
 import { AppText } from "@/components/ui";
+import { deezerImageAtSize } from "@/utils/deezerImage";
 import { fontFamily } from "@/theme";
 
 import type { TrendKind, TrendLayout, TrendTheme } from "../types";
@@ -86,7 +87,7 @@ export function TrendTemplate({
   const palette = PALETTES[theme];
   const slots = Array.from({ length: itemCount }, (_, index) => items[index] ?? null);
   const round = itemType === "ARTIST";
-  const firstImage = slots.find((item) => item?.imageUrl)?.imageUrl ?? null;
+  const firstImage = deezerImageAtSize(slots.find((item) => item?.imageUrl)?.imageUrl ?? null);
 
   return (
     <View
@@ -242,7 +243,7 @@ function Cover({
   return (
     <Image
       contentFit="cover"
-      source={item.imageUrl}
+      source={deezerImageAtSize(item.imageUrl)}
       style={[shape, theme !== "PAPER" && styles.coverShadow]}
     />
   );
@@ -344,7 +345,7 @@ function GridBody({
             {item?.imageUrl ? (
               <Image
                 contentFit="cover"
-                source={item.imageUrl}
+                source={deezerImageAtSize(item.imageUrl)}
                 style={round ? styles.gridRound : StyleSheet.absoluteFill}
               />
             ) : (

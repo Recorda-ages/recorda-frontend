@@ -15,6 +15,7 @@ import { Icon } from "react-native-paper";
 
 import { AppText } from "@/components/ui";
 import { baseColors, fontFamily, withOpacity } from "@/theme";
+import { deezerImageAtSize } from "@/utils/deezerImage";
 
 import {
   BACKGROUND_COLORS,
@@ -97,13 +98,15 @@ export function ShareCardArt({
     </View>
   );
 
+  // The 250 px Deezer cover would be blurry on the 1080 x 1920 export.
+  const largeCover = deezerImageAtSize(coverUrl);
   const cover = (size: number, radius: number) =>
     coverUrl ? (
       <RNImage
         onError={onCoverSettled}
         onLoad={onCoverSettled}
         resizeMode="cover"
-        source={{ uri: coverUrl }}
+        source={{ uri: largeCover ?? undefined }}
         style={{ borderRadius: s(radius), height: s(size), width: s(size) }}
         testID={testIDs.cover}
       />
@@ -126,7 +129,7 @@ export function ShareCardArt({
           <Image
             blurRadius={s(22)}
             contentFit="cover"
-            source={background === "album" ? coverUrl : mediaSource}
+            source={background === "album" ? largeCover : mediaSource}
             style={StyleSheet.absoluteFill}
           />
         ) : null}

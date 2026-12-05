@@ -1,7 +1,11 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
-/** Same compression the photos were saved with before the camera redesign. */
-const PHOTO_COMPRESS = 0.6;
+/**
+ * JPEG quality of the posted photo, at the camera's full resolution. It was 0.6 (visible
+ * blocks and soft detail); 0.95 is indistinguishable from 1 on a phone at about half the
+ * file size, which keeps the Feed fast on mobile data.
+ */
+export const PHOTO_COMPRESS = 0.95;
 
 export type CropRect = { height: number; originX: number; originY: number; width: number };
 

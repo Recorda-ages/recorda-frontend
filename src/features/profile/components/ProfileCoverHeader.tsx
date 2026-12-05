@@ -8,6 +8,7 @@ import { Icon } from "react-native-paper";
 import { AppText, MarqueeText } from "@/components/ui";
 import { resolveApiAssetUrl, useAuthImageSource } from "@/services/api";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
+import { deezerImageAtSize } from "@/utils/deezerImage";
 
 import { useFavoriteSongPreview } from "../hooks/useFavoriteSongPreview";
 import {
@@ -242,7 +243,8 @@ export function ProfileCover({
 }
 
 function CoverTile({ index, url }: Readonly<{ index: number; url: string }>) {
-  const source = useAuthImageSource(resolveApiAssetUrl(url));
+  // A quarter of the screen at 3x: the 250 px Deezer picture would look soft.
+  const source = useAuthImageSource(resolveApiAssetUrl(deezerImageAtSize(url, 500)));
 
   return (
     <Image

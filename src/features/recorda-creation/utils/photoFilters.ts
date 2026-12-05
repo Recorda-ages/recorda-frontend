@@ -82,8 +82,8 @@ export function photoFilter(id: PhotoFilterId): PhotoFilter {
   return PHOTO_FILTERS.find((filter) => filter.id === id) ?? PHOTO_FILTERS[0];
 }
 
-/** JPEG quality of a filtered photo (0–100); the shot itself was already cropped and compressed. */
-const FILTERED_PHOTO_QUALITY = 85;
+/** JPEG quality of a filtered photo (0–100): the same as an unfiltered post (`PHOTO_COMPRESS`). */
+export const FILTERED_PHOTO_QUALITY = 95;
 
 /**
  * Draws the photo through the filter's color matrix and saves the result as a new JPEG,

@@ -274,7 +274,7 @@ describe("photo filters", () => {
     expect(uploaded.uri).toMatch(/^file:\/\/\/cache\/recorda-filter-\d+\.jpg$/);
     expect(uploaded.type).toBe("PHOTO");
     expect(mockSetColorFilter).toHaveBeenCalledTimes(1);
-    expect(mockEncodeToBytes).toHaveBeenCalledWith(ImageFormat.JPEG, 85);
+    expect(mockEncodeToBytes).toHaveBeenCalledWith(ImageFormat.JPEG, 95);
     expect(mockWriteFile).toHaveBeenCalledWith(uploaded.uri, expect.any(Uint8Array));
 
     fireEvent.press(screen.getByRole("button", { name: "Original" }));
