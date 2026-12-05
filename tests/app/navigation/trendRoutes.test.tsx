@@ -85,6 +85,17 @@ it("opens the camera from a daily theme push", async () => {
   expect(mockNavigationRef.getCurrentRoute()?.name).toBe("Camera");
 });
 
+it("opens the notifications list from a notification push", async () => {
+  renderApp();
+  await act(async () => undefined);
+
+  await act(async () =>
+    mockOpenPush?.({ notification_id: "n1", notification_type: "LIKE", type: "NOTIFICATION" })
+  );
+
+  expect(mockNavigationRef.getCurrentRoute()?.name).toBe("Notifications");
+});
+
 it("opens the weekly reveal when the gate asks", async () => {
   renderApp();
   await act(async () => undefined);

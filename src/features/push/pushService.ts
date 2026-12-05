@@ -12,7 +12,9 @@ const ANDROID_CHANNEL_ID = "default";
 /** What the server puts in a push's data, to open the right screen when it's tapped. */
 export type PushData =
   | { day: string; theme_id: string; type: "DAILY_THEME" }
-  | { trend_id: string; type: "WEEKLY_TREND" };
+  | { trend_id: string; type: "WEEKLY_TREND" }
+  /** Likes, comments, mentions, followers, trends and moderation: opens the list. */
+  | { notification_id: string; notification_type: string; type: "NOTIFICATION" };
 
 // Pushes that arrive with the app open show as a banner too.
 Notifications.setNotificationHandler({
@@ -26,7 +28,7 @@ Notifications.setNotificationHandler({
 
 /**
  * Asks for permission (once; the system remembers the answer) and registers this device's
- * Expo push token with the server, for the daily theme and weekly trend pushes. Silently
+ * Expo push token with the server, for the daily theme, weekly trend and notification pushes. Silently
  * does nothing on simulators, when permission is denied or when the server lacks the route.
  */
 export async function registerForPushNotifications() {
@@ -72,6 +74,13 @@ export function parsePushData(data: unknown): PushData | null {
   const record = data as Record<string, unknown>;
   if (record.type === "WEEKLY_TREND" && typeof record.trend_id === "string") {
     return { trend_id: record.trend_id, type: "WEEKLY_TREND" };
+  }
+  if (record.type === "NOTIFICATION") {
+    return {
+      notification_id: String(record.notification_id ?? ""),
+      notification_type: String(record.notification_type ?? ""),
+      type: "NOTIFICATION"
+    };
   }
   if (record.type === "DAILY_THEME") {
     return {
