@@ -21,7 +21,7 @@ import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
 import { TrendsScreen } from "@/features/trends";
 import { UserSearchScreen } from "@/features/user-search";
-import { useDeviceInsets, useTabBarBandHeight } from "@/hooks/useAppLayout";
+import { useTabBarBandHeight } from "@/hooks/useAppLayout";
 import { colors } from "@/theme";
 
 import { pressTab, TabScreenInsets, useSlideTabTransition } from "./tabBar";
@@ -90,11 +90,11 @@ function useTabStackScreenOptions() {
   };
 }
 
-/** For the SCREENS_WITHOUT_TAB_BAR: they end above the home indicator, not above the bar. */
-function useFullScreenOptions() {
-  const insets = useDeviceInsets();
-  return { contentStyle: { backgroundColor: colors.neutrals[900], paddingBottom: insets.bottom } };
-}
+/**
+ * For the SCREENS_WITHOUT_TAB_BAR: they paint down to the bottom edge; their own
+ * SafeAreaView keeps the buttons above the home indicator.
+ */
+const FULL_SCREEN_OPTIONS = { contentStyle: { backgroundColor: colors.neutrals[900] } };
 
 /**
  * The Feed, and the profile Recordas shown as a Feed, paint their background down to the
@@ -179,7 +179,6 @@ function SearchStackNavigator() {
 
 function ProfileStackNavigator() {
   const screenOptions = useTabStackScreenOptions();
-  const fullScreenOptions = useFullScreenOptions();
 
   return (
     <ProfileStack.Navigator screenOptions={screenOptions}>
@@ -192,14 +191,14 @@ function ProfileStackNavigator() {
       <ProfileStack.Screen
         name="ProfileCoverEdit"
         component={ProfileCoverEditScreen}
-        options={fullScreenOptions}
+        options={FULL_SCREEN_OPTIONS}
       />
       <ProfileStack.Screen name="Settings" component={SettingsRoute} />
       <ProfileStack.Screen name="SettingsPending" component={SettingsPendingScreen} />
       <ProfileStack.Screen
         name="EditMusicPreferences"
         component={EditMusicPreferencesRoute}
-        options={fullScreenOptions}
+        options={FULL_SCREEN_OPTIONS}
       />
       <ProfileStack.Screen name="Account" component={AccountScreen} />
       <ProfileStack.Screen name="LanguageSettings" component={LanguageSettingsScreen} />
