@@ -79,25 +79,18 @@ describe("TrendTemplate", () => {
     expect(screen.getByText(String(count))).toBeTruthy();
   });
 
-  it("names the app only in the invite on the exported image, not in the corner", () => {
-    const { rerender } = renderTemplate({ itemCount: 1, items: [item(1)], layout: "HERO" });
-    expect(screen.getByText("recorda.")).toBeTruthy();
-
-    rerender(
-      <TrendTemplate
-        invite={{ after: "e faça o seu", before: "Baixe o" }}
-        itemCount={1}
-        itemType="ALBUM"
-        items={[item(1)]}
-        layout="HERO"
-        theme="DARK"
-        title="Meu top"
-        width={180}
-      />
-    );
-    expect(screen.getByTestId("trend-template-invite")).toBeTruthy();
-    expect(screen.getAllByText(/recorda\./)).toHaveLength(1);
-  });
+  it.each(["HERO", "LIST", "GRID"] as const)(
+    "names the app once, in the invite at the bottom, on the %s layout",
+    (layout) => {
+      renderTemplate({
+        itemCount: layout === "HERO" ? 1 : 6,
+        items: Array.from({ length: layout === "HERO" ? 1 : 6 }, (_, n) => item(n + 1)),
+        layout
+      });
+      expect(screen.getByTestId("trend-template-invite")).toBeTruthy();
+      expect(screen.getAllByText(/recorda\./)).toHaveLength(1);
+    }
+  );
 
   it("falls back to a layout the count allows", () => {
     // Three items can't be a grid: it's drawn as the list.
