@@ -3,6 +3,12 @@ import { authApiClient } from "@/services/api";
 import { secureStorage } from "@/services/storage";
 
 describe("parsePushData", () => {
+  it("reads a notification push", () => {
+    expect(
+      parsePushData({ notification_id: "n1", notification_type: "LIKE", type: "NOTIFICATION" })
+    ).toEqual({ notification_id: "n1", notification_type: "LIKE", type: "NOTIFICATION" });
+  });
+
   it("reads the weekly trend and daily theme pushes", () => {
     expect(parsePushData({ trend_id: "t1", type: "WEEKLY_TREND" })).toEqual({
       trend_id: "t1",

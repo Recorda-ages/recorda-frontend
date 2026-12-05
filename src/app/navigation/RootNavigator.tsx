@@ -93,11 +93,14 @@ export function RootNavigator() {
   useWeeklyTrendGate(currentRoute, () => {
     if (navigationRef.isReady()) navigationRef.navigate("WeeklyTrend");
   });
-  // Tapping a push opens today's theme (the camera) or the trend of the week.
+  // Tapping a push opens today's theme (the camera), the trend of the week or the
+  // notifications list.
   usePushNotifications(currentRoute, (data) => {
     if (!navigationRef.isReady()) return;
     if (data.type === "WEEKLY_TREND")
       navigationRef.navigate("TrendPage", { trendId: data.trend_id });
+    else if (data.type === "NOTIFICATION")
+      navigationRef.navigate("Main", { params: { screen: "Notifications" }, screen: "FeedTab" });
     else navigationRef.navigate("Creation");
   });
   const handleStateChange = () => {
