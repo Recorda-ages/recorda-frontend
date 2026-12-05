@@ -647,3 +647,13 @@ it("opens every favorite artist and genre from the chips of the own profile", as
   fireEvent.press(sheet.getByTestId("music-tastes-edit"));
   expect(mockNavigate).toHaveBeenCalledWith("EditMusicPreferences");
 });
+
+it("changes the favorite song from the music tastes sheet, straight on the song step", async () => {
+  await renderLoaded();
+
+  fireEvent.press(await screen.findByTestId("profile-favorite-genre-85"));
+  const sheet = within(screen.getByTestId("music-tastes-sheet"));
+  expect(sheet.getByText("Música favorita")).toBeTruthy();
+  fireEvent.press(sheet.getByTestId("music-tastes-change-song"));
+  expect(mockNavigate).toHaveBeenCalledWith("EditMusicPreferences", { startAt: "song" });
+});

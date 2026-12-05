@@ -7,26 +7,36 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Button } from "@/components/ui";
 import { colors, fontFamily, spacing, withOpacity } from "@/theme";
 
-import { ProfileChip, type ProfileHeaderMusicItem } from "./ProfileHeader";
+import {
+  ProfileChip,
+  type ProfileHeaderFavoriteSong,
+  type ProfileHeaderMusicItem
+} from "./ProfileHeader";
 
 type MusicTastesSheetProps = Readonly<{
   artists: readonly ProfileHeaderMusicItem[];
+  favoriteSong?: ProfileHeaderFavoriteSong | null;
   genres: readonly ProfileHeaderMusicItem[];
   onClose: () => void;
   /** Own profile only: opens the music preferences to change the song, artists and genres. */
   onEdit?: () => void;
+  /** Own profile only: opens the music preferences straight on the favorite song. */
+  onEditSong?: () => void;
   visible: boolean;
 }>;
 
 /**
  * Every favorite artist and genre of a profile. The header shows only the first of each;
- * tapping one of those chips opens this sheet with the rest.
+ * tapping one of those chips opens this sheet with the rest. On your own profile it also
+ * shows the favorite song with a shortcut to change it.
  */
 export function MusicTastesSheet({
   artists,
+  favoriteSong,
   genres,
   onClose,
   onEdit,
+  onEditSong,
   visible
 }: MusicTastesSheetProps) {
   const { t } = useTranslation();
@@ -68,6 +78,38 @@ export function MusicTastesSheet({
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.content}>
+            {onEditSong ? (
+              <TasteSection title={t("profile.musicTastes.song")}>
+                {favoriteSong ? (
+                  <ProfileChip
+                    accessibilityLabel={t("profile.favoriteSongA11y", {
+                      artist: favoriteSong.artistName,
+                      title: favoriteSong.title
+                    })}
+                    compact
+                    fallbackIcon="music-note"
+                    imageUrl={favoriteSong.coverUrl || null}
+                    label={`${favoriteSong.title} · ${favoriteSong.artistName}`}
+                    testID="music-tastes-song"
+                    vinyl={false}
+                  />
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={onEditSong}
+                  style={styles.changeSong}
+                  testID="music-tastes-change-song"
+                >
+                  <Icon color={colors.primary[400]} size={16} source="swap-horizontal" />
+                  <AppText style={styles.changeSongLabel}>
+                    {favoriteSong
+                      ? t("profile.musicTastes.changeSong")
+                      : t("profile.musicTastes.addSong")}
+                  </AppText>
+                </Pressable>
+              </TasteSection>
+            ) : null}
             {artists.length > 0 ? (
               <TasteSection title={t("profile.musicTastes.artists")}>
                 {artists.map((artist) => (
@@ -127,7 +169,19 @@ function TasteSection({ children, title }: Readonly<{ children: ReactNode; title
 
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: withOpacity("#000000", 0.58) },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
+  changeSong: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 4,
+    minHeight: 36,
+    paddingHorizontal: spacing[1]
+  },
+  changeSongLabel: {
+    color: colors.primary[400],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 14
+  },
+  chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
   close: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
   content: { gap: spacing[5], paddingTop: spacing[3] },
   edit: { marginTop: spacing[4] },

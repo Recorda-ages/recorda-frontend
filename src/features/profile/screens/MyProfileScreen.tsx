@@ -176,11 +176,16 @@ export function MyProfileScreen() {
           />
           <MusicTastesSheet
             artists={preferences.data?.artists ?? []}
+            favoriteSong={toHeaderSong(data.favorite_song)}
             genres={preferences.data?.genres ?? []}
             onClose={() => setIsMusicTastesOpen(false)}
             onEdit={() => {
               setIsMusicTastesOpen(false);
               navigation.navigate("EditMusicPreferences");
+            }}
+            onEditSong={() => {
+              setIsMusicTastesOpen(false);
+              navigation.navigate("EditMusicPreferences", { startAt: "song" });
             }}
             visible={isMusicTastesOpen}
           />

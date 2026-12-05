@@ -359,6 +359,9 @@
   "profile": {
     "musicTastes": {
       "title": "Music taste",
+      "song": "Favorite song",
+      "changeSong": "Change song",
+      "addSong": "Pick a favorite song",
       "artists": "Artists",
       "genres": "Genres",
       "close": "Close",

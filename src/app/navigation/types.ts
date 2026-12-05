@@ -63,7 +63,8 @@ export type FeedStackParamList = SharedTabScreens & {
 
 export type ProfileStackParamList = SharedTabScreens & {
   Account: undefined;
-  EditMusicPreferences: undefined;
+  /** `startAt: "song"` opens straight on the favorite song (from the profile). */
+  EditMusicPreferences: { startAt?: "song" } | undefined;
   LanguageSettings: undefined;
   Profile: undefined;
   ProfileCoverEdit: undefined;
