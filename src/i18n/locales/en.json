@@ -361,7 +361,8 @@
       "title": "Music taste",
       "artists": "Artists",
       "genres": "Genres",
-      "close": "Close"
+      "close": "Close",
+      "edit": "Change song and artists"
     },
     "cover": {
       "edit": "Edit cover",

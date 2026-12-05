@@ -384,6 +384,8 @@ describe("UserProfileScreen", () => {
       expect(sheet.getByTestId("music-tastes-artist-27")).toBeTruthy();
       expect(sheet.getByTestId("music-tastes-artist-13")).toBeTruthy();
       expect(sheet.getByTestId("music-tastes-genre-132")).toBeTruthy();
+      // Someone else's tastes can't be edited from here.
+      expect(sheet.queryByTestId("music-tastes-edit")).toBeNull();
 
       fireEvent.press(sheet.getByRole("button", { name: "Fechar" }));
       expect(screen.queryByTestId("music-tastes-sheet")).toBeNull();

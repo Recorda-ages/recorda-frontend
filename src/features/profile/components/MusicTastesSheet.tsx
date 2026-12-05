@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppText } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 import { colors, fontFamily, spacing, withOpacity } from "@/theme";
 
 import { ProfileChip, type ProfileHeaderMusicItem } from "./ProfileHeader";
@@ -13,6 +13,8 @@ type MusicTastesSheetProps = Readonly<{
   artists: readonly ProfileHeaderMusicItem[];
   genres: readonly ProfileHeaderMusicItem[];
   onClose: () => void;
+  /** Own profile only: opens the music preferences to change the song, artists and genres. */
+  onEdit?: () => void;
   visible: boolean;
 }>;
 
@@ -20,7 +22,13 @@ type MusicTastesSheetProps = Readonly<{
  * Every favorite artist and genre of a profile. The header shows only the first of each;
  * tapping one of those chips opens this sheet with the rest.
  */
-export function MusicTastesSheet({ artists, genres, onClose, visible }: MusicTastesSheetProps) {
+export function MusicTastesSheet({
+  artists,
+  genres,
+  onClose,
+  onEdit,
+  visible
+}: MusicTastesSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
@@ -91,6 +99,15 @@ export function MusicTastesSheet({ artists, genres, onClose, visible }: MusicTas
               </TasteSection>
             ) : null}
           </ScrollView>
+          {onEdit ? (
+            <Button
+              label={t("profile.musicTastes.edit")}
+              onPress={onEdit}
+              style={styles.edit}
+              testID="music-tastes-edit"
+              variant="secondary"
+            />
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -113,6 +130,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
   close: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
   content: { gap: spacing[5], paddingTop: spacing[3] },
+  edit: { marginTop: spacing[4] },
   handle: {
     alignSelf: "center",
     backgroundColor: colors.neutrals[500],

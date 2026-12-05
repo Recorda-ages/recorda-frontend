@@ -178,6 +178,10 @@ export function MyProfileScreen() {
             artists={preferences.data?.artists ?? []}
             genres={preferences.data?.genres ?? []}
             onClose={() => setIsMusicTastesOpen(false)}
+            onEdit={() => {
+              setIsMusicTastesOpen(false);
+              navigation.navigate("EditMusicPreferences");
+            }}
             visible={isMusicTastesOpen}
           />
           <RemoveAvatarDialog

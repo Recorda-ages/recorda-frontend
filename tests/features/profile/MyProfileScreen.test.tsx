@@ -643,4 +643,7 @@ it("opens every favorite artist and genre from the chips of the own profile", as
     expect(sheet.getByTestId(id)).toBeTruthy();
   }
   expect(sheet.getByText("Gosto musical")).toBeTruthy();
+
+  fireEvent.press(sheet.getByTestId("music-tastes-edit"));
+  expect(mockNavigate).toHaveBeenCalledWith("EditMusicPreferences");
 });

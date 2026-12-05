@@ -362,7 +362,8 @@
       "title": "Gosto musical",
       "artists": "Artistas",
       "genres": "Gêneros",
-      "close": "Fechar"
+      "close": "Fechar",
+      "edit": "Trocar música e artistas"
     },
     "cover": {
       "edit": "Editar capa",

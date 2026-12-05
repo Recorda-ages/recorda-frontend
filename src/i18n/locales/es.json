@@ -361,7 +361,8 @@
       "title": "Gusto musical",
       "artists": "Artistas",
       "genres": "Géneros",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "edit": "Cambiar canción y artistas"
     },
     "cover": {
       "edit": "Editar portada",
