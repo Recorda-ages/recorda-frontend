@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { FlatList } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
 import { getStartedService } from "@/features/get-started/api/getStartedService";
@@ -77,7 +78,7 @@ describe("TrendBuildScreen", () => {
     expect(screen.getByTestId("trend-build-next")).toBeDisabled();
 
     await pickThree();
-    expect(searchAlbums).toHaveBeenCalledWith("disco", expect.anything());
+    expect(searchAlbums).toHaveBeenCalledWith("disco", expect.anything(), 0);
     expect(screen.getByText("3 de 3 escolhidos")).toBeTruthy();
     // Full: the remaining result can't be added.
     expect(screen.getByTestId("trend-result-4")).toBeDisabled();
@@ -220,6 +221,40 @@ describe("TrendBuildScreen", () => {
     expect(await screen.findByText("Esta trend não está disponível.")).toBeTruthy();
     fireEvent.press(screen.getByText("Tentar novamente"));
     expect(await screen.findByText("3 álbuns que contam")).toBeTruthy();
+  });
+
+  it("loads more albums at the end of the list, without repeats, naming singles", async () => {
+    const page = Array.from({ length: 50 }, (_, n) => ({
+      artist: `Artist ${n + 1}`,
+      cover_url: null,
+      id: n + 1,
+      title: `Album ${n + 1}`
+    }));
+    searchAlbums.mockImplementation(async (_q: string, _signal: unknown, offset: number) =>
+      offset === 0
+        ? page
+        : [
+            page[0], // already on the first page
+            { artist: "Artist 2", cover_url: null, id: 902, title: "Album 2" }, // a re-release
+            { artist: "Late", cover_url: null, id: 951, record_type: "single", title: "Found" }
+          ]
+    );
+    renderWithProviders(<TrendBuildScreen />);
+    await search("disco");
+
+    fireEvent(screen.UNSAFE_getByType(FlatList), "onEndReached");
+    await waitFor(() =>
+      expect(searchAlbums).toHaveBeenLastCalledWith("disco", expect.anything(), 50)
+    );
+    // The list only draws the first rows; its data is the whole merged result.
+    await waitFor(() => expect(screen.UNSAFE_getByType(FlatList).props.data).toHaveLength(51));
+    const data = screen.UNSAFE_getByType(FlatList).props.data as {
+      deezerId: string;
+      subtitle: string | null;
+    }[];
+    expect(data.filter((pick) => pick.deezerId === "1")).toHaveLength(1);
+    expect(data.some((pick) => pick.deezerId === "902")).toBe(false);
+    expect(data.at(-1)).toMatchObject({ deezerId: "951", subtitle: "Late · Single" });
   });
 
   it("says when nothing is found, or when search fails", async () => {

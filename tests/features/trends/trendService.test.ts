@@ -36,9 +36,13 @@ describe("trendService", () => {
     await trendService.getComments("r1");
     const publicGet = jest.spyOn(apiClient, "get").mockResolvedValue([]);
     await trendService.searchAlbums("  daft punk ");
+    await trendService.searchAlbums("daft punk", undefined, 50);
 
     // Album search is public: visitors build their first card with it.
     expect(publicGet).toHaveBeenCalledWith("/music/albums/search?q=daft%20punk", {
+      signal: undefined
+    });
+    expect(publicGet).toHaveBeenCalledWith("/music/albums/search?offset=50&q=daft%20punk", {
       signal: undefined
     });
     expect(get.mock.calls.map(([path]) => path)).toEqual([

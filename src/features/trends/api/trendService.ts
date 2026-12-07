@@ -82,6 +82,10 @@ export const trendService = {
     ),
 
   // Public, like the other music searches: visitors build their first card with it.
-  searchAlbums: (q: string, signal?: AbortSignal) =>
-    apiClient.get<Album[]>(withQuery("/music/albums/search", { q: q.trim() }), { signal })
+  // Paged by `offset` (50 a page, up to Deezer's 300 results).
+  searchAlbums: (q: string, signal?: AbortSignal, offset = 0) =>
+    apiClient.get<Album[]>(
+      withQuery("/music/albums/search", { offset: offset || null, q: q.trim() }),
+      { signal }
+    )
 };

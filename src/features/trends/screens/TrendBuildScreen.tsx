@@ -404,7 +404,9 @@ export function TrendBuildScreen() {
           testID="trend-build-search"
           value={query}
         />
-        {search.isFetching ? <ActivityIndicator color={colors.primary[400]} size="small" /> : null}
+        {search.isFetching && !search.isFetchingNextPage ? (
+          <ActivityIndicator color={colors.primary[400]} size="small" />
+        ) : null}
       </View>
       {search.isError ? <AppText style={styles.hint}>{t("trends.errors.search")}</AppText> : null}
       {debouncedQuery.trim() && search.isSuccess && results.length === 0 ? (
@@ -424,7 +426,23 @@ export function TrendBuildScreen() {
           data={debouncedQuery.trim() ? results : []}
           keyboardShouldPersistTaps="handled"
           keyExtractor={(item) => `${item.itemType}:${item.deezerId}`}
+          ListFooterComponent={
+            search.isFetchingNextPage ? (
+              <ActivityIndicator
+                color={colors.primary[400]}
+                size="small"
+                style={styles.moreSpinner}
+                testID="trend-build-more"
+              />
+            ) : undefined
+          }
           ListHeaderComponent={listHeader}
+          onEndReached={() => {
+            if (debouncedQuery.trim() && search.hasNextPage && !search.isFetchingNextPage) {
+              void search.fetchNextPage();
+            }
+          }}
+          onEndReachedThreshold={0.6}
           renderItem={({ item }) => {
             const picked = isPicked(item);
             return (
@@ -533,6 +551,9 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
+  moreSpinner: {
+    marginVertical: 16
+  },
   chip: {
     borderColor: "rgba(202,255,241,0.24)",
     borderRadius: 999,

@@ -1160,6 +1160,11 @@
       "counter": "{{filled}} de {{count}} elegidos",
       "emptySlotA11y": "Posición {{position}}, vacía",
       "removeA11y": "Quitar {{title}}",
+      "releaseType": {
+        "single": "Sencillo",
+        "ep": "EP",
+        "compile": "Recopilatorio"
+      },
       "searchPlaceholder": {
         "ALBUM": "Buscar álbum",
         "ARTIST": "Buscar artista",
