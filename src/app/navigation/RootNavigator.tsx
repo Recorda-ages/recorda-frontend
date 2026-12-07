@@ -27,6 +27,7 @@ import { usePushNotifications } from "@/features/push";
 import { SplashScreen } from "@/features/splash";
 import {
   TrendBuildScreen,
+  TrendHistoryScreen,
   TrendPageScreen,
   TrendResponseScreen,
   TrendZoomScreen,
@@ -144,6 +145,7 @@ export function RootNavigator() {
           })}
         />
         <Stack.Screen name="ShareCard" component={ShareCardScreen} />
+        <Stack.Screen name="TrendHistory" component={TrendHistoryScreen} />
         <Stack.Screen name="TrendPage" component={TrendPageScreen} />
         <Stack.Screen name="TrendResponse" component={TrendResponseScreen} />
         <Stack.Screen name="TrendBuild" component={TrendBuildScreen} />

@@ -28,6 +28,7 @@ describe("trendService", () => {
 
   it("reads trends and their posts, escaping ids", async () => {
     await trendService.getCurrentTrend();
+    await trendService.getHistory();
     await trendService.getTrend("t/1");
     await trendService.getTrendResponses("t1", "all", "c1");
     await trendService.getResponse("r1");
@@ -42,6 +43,7 @@ describe("trendService", () => {
     });
     expect(get.mock.calls.map(([path]) => path)).toEqual([
       "/trends/current",
+      "/trends/history",
       "/trends/t%2F1",
       "/trends/t1/responses?cursor=c1&scope=all",
       "/trend-responses/r1",

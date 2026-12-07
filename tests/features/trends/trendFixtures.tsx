@@ -9,6 +9,7 @@ import { AUTH_ME_QUERY_KEY } from "@/features/auth/api/getCurrentUser";
 import type {
   CurrentTrend,
   TrendDetail,
+  TrendHistoryItem,
   TrendResponse,
   TrendResponseItem
 } from "@/features/trends/types";
@@ -49,6 +50,17 @@ export function buildTrend(overrides: Partial<TrendDetail> = {}): TrendDetail {
 
 export function buildCurrentTrend(overrides: Partial<CurrentTrend> = {}): CurrentTrend {
   return { ...buildTrend(), next_trend_at: "2026-12-07T03:00:00Z", ...overrides };
+}
+
+export function buildHistoryItem(overrides: Partial<TrendHistoryItem> = {}): TrendHistoryItem {
+  const { following_responses: _following, ...trend } = buildTrend();
+  return {
+    ...trend,
+    is_current: false,
+    last_week_start: "2026-11-23",
+    preview_images: ["https://cdn.example.com/1.jpg"],
+    ...overrides
+  };
 }
 
 export function buildResponse(overrides: Partial<TrendResponse> = {}): TrendResponse {

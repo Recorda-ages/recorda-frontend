@@ -1119,7 +1119,7 @@
     "join": "Toca para hacer el tuyo",
     "delete": "Eliminar post de la trend",
     "deleteTitle": "¿Eliminar tu post de la trend?",
-    "deleteMessage": "Podrás hacer otro mientras la trend esté activa.",
+    "deleteMessage": "Podrás hacer otro después.",
     "deleteError": "No se pudo eliminar el post. Inténtalo de nuevo.",
     "makeMine": "Hacer el mío",
     "seeMine": "Ver el mío",
@@ -1223,6 +1223,26 @@
       "loadError": "No se pudieron cargar las trends.",
       "offTitle": "Las trends vuelven pronto",
       "offBody": "Mientras tanto, cuenta tu historia en el Feed."
+    },
+    "history": {
+      "title": "Todas las trends",
+      "subtitle": "Todas las que ya pasaron por Recorda. Todavía puedes hacer la tuya en cualquiera.",
+      "sectionTitle": "Trends anteriores",
+      "sectionSubtitle": "Todavía puedes hacer la tuya.",
+      "seeAll": "Ver todas",
+      "seeAllHint": "Abre la lista de todas las trends",
+      "seeAllCount_one": "Ver {{count}} trend anterior",
+      "seeAllCount_other": "Ver las {{count}} trends anteriores",
+      "current": "De la semana",
+      "week": "Semana del {{date}}",
+      "done": "Ya la hiciste",
+      "make": "Hacer",
+      "see": "Ver el mío",
+      "makeA11y": "Hacer tu versión de {{title}}",
+      "seeMineA11y": "Ver tu versión de {{title}}",
+      "rowA11y": "Trend {{title}}, semana del {{date}}",
+      "empty": "Las trends anteriores aparecen aquí.",
+      "loadError": "No se pudieron cargar las trends."
     }
   },
   "themes": {
