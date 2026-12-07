@@ -23,9 +23,10 @@ import { colors, fontFamily } from "@/theme";
 
 import { AuthorAvatar } from "../components/AuthorAvatar";
 import { TrendCountdown } from "../components/TrendCountdown";
+import { TrendHistoryRow } from "../components/TrendHistoryRow";
 import { type TemplateItem, TrendTemplate } from "../components/TrendTemplate";
-import { useCurrentTrend, useTrendResponses } from "../hooks/useTrendQueries";
-import type { CurrentTrend, TrendResponse } from "../types";
+import { useCurrentTrend, useTrendHistory, useTrendResponses } from "../hooks/useTrendQueries";
+import type { CurrentTrend, TrendHistoryItem, TrendResponse } from "../types";
 import { toTemplateItems } from "../utils/toTemplateItems";
 import { TREND_SCREEN_BACKGROUND } from "../utils/screen";
 
@@ -33,6 +34,7 @@ const H_PADDING = 20;
 const FAN_CARD_WIDTH = 132;
 const STRIP_CARD_WIDTH = 132;
 const STRIP_SIZE = 10;
+const PAST_PREVIEW = 4;
 const FAN_ANGLES = [-12, 0, 12];
 const FAN_OFFSETS = [-86, 0, 86];
 const CARD_BG = "#0C1512";
@@ -40,7 +42,8 @@ const CARD_BG = "#0C1512";
 /**
  * The Trends tab: the trend of the week up front, with a fan of what people made, the
  * button to make yours and who you follow that already did; then a strip of the latest
- * posts on it. Every post opens on the trend screens of the root stack.
+ * posts on it, and the trends that came before, which can all still be made. Every post
+ * opens on the trend screens of the root stack.
  */
 export function TrendsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -48,17 +51,26 @@ export function TrendsScreen() {
   const current = useCurrentTrend();
   const trend = current.data ?? null;
   const responses = useTrendResponses(trend?.trend_id ?? "", "all", Boolean(trend));
+  const history = useTrendHistory(Boolean(trend));
   const [refreshing, setRefreshing] = useState(false);
 
   const recent = useMemo(
     () => (responses.data?.pages ?? []).flatMap((page) => page.items).slice(0, STRIP_SIZE),
     [responses.data]
   );
+  const past = useMemo(
+    () => (history.data?.items ?? []).filter((item) => !item.is_current),
+    [history.data]
+  );
 
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([current.refetch(), trend ? responses.refetch() : null]);
+      await Promise.all([
+        current.refetch(),
+        trend ? responses.refetch() : null,
+        trend ? history.refetch() : null
+      ]);
     } finally {
       setRefreshing(false);
     }
@@ -66,6 +78,10 @@ export function TrendsScreen() {
 
   const openResponse = (responseId: string) => navigation.navigate("TrendResponse", { responseId });
   const openTrend = (trendId: string) => navigation.navigate("TrendPage", { trendId });
+  const makeOrSee = (item: TrendHistoryItem) =>
+    item.my_response_id
+      ? openResponse(item.my_response_id)
+      : navigation.navigate("TrendBuild", { trendId: item.trend_id });
 
   let body;
   if (current.isPending) {
@@ -147,6 +163,47 @@ export function TrendsScreen() {
             showsHorizontalScrollIndicator={false}
             testID="trends-creating-strip"
           />
+        ) : null}
+
+        {past.length > 0 ? (
+          <>
+            <Pressable
+              accessibilityHint={t("trends.history.seeAllHint")}
+              accessibilityRole="button"
+              onPress={() => navigation.navigate("TrendHistory")}
+              style={styles.sectionHead}
+              testID="trends-past-header"
+            >
+              <View style={styles.sectionCopy}>
+                <AppText accessibilityRole="header" style={styles.sectionTitle}>
+                  {t("trends.history.sectionTitle")}
+                </AppText>
+                <AppText style={styles.sectionSubtitle}>
+                  {t("trends.history.sectionSubtitle")}
+                </AppText>
+              </View>
+              <AppText style={styles.seeAll}>{t("trends.history.seeAll")}</AppText>
+              <Icon color={colors.neutrals[300]} size={22} source="chevron-right" />
+            </Pressable>
+            <View style={styles.past} testID="trends-past-list">
+              {past.slice(0, PAST_PREVIEW).map((item) => (
+                <TrendHistoryRow
+                  key={item.trend_id}
+                  onAction={() => makeOrSee(item)}
+                  onOpen={() => openTrend(item.trend_id)}
+                  trend={item}
+                />
+              ))}
+              {past.length > PAST_PREVIEW ? (
+                <GetStartedButton
+                  label={t("trends.history.seeAllCount", { count: past.length })}
+                  onPress={() => navigation.navigate("TrendHistory")}
+                  testID="trends-past-all"
+                  variant="secondary"
+                />
+              ) : null}
+            </View>
+          </>
         ) : null}
       </>
     );
@@ -459,6 +516,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20
   },
+  past: {
+    gap: 10,
+    paddingHorizontal: 14
+  },
   padded: {
     paddingHorizontal: H_PADDING
   },
@@ -486,6 +547,11 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     marginTop: 30,
     paddingHorizontal: H_PADDING
+  },
+  seeAll: {
+    color: colors.primary[300],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 13
   },
   sectionSubtitle: {
     color: "#A9A9A9",

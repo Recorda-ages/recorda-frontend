@@ -31,6 +31,17 @@ export function useCurrentTrend(enabled = true) {
   });
 }
 
+/** Every released trend, the current one first. Any of them can still be made. */
+export function useTrendHistory(enabled = true) {
+  return useQuery({
+    enabled,
+    queryFn: ({ signal }) => trendService.getHistory(signal),
+    queryKey: trendQueryKeys.history(),
+    retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
+    staleTime: 5 * 60_000
+  });
+}
+
 export function useTrendDetail(trendId: string, enabled = true) {
   return useQuery({
     enabled,

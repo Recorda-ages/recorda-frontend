@@ -1119,7 +1119,7 @@
     "join": "Tap to make yours",
     "delete": "Delete trend post",
     "deleteTitle": "Delete your trend post?",
-    "deleteMessage": "You can make another one while the trend is on.",
+    "deleteMessage": "You can make another one later.",
     "deleteError": "Couldn't delete the post. Try again.",
     "makeMine": "Make mine",
     "seeMine": "See mine",
@@ -1223,6 +1223,25 @@
       "loadError": "Couldn't load trends.",
       "offTitle": "Trends are coming back soon",
       "offBody": "Meanwhile, tell your story in the Feed."
+    },
+    "history": {
+      "title": "All trends",
+      "subtitle": "Every trend Recorda has had. You can still make yours on any of them.",
+      "sectionTitle": "Past trends",
+      "sectionSubtitle": "You can still make yours.",
+      "seeAll": "See all",
+      "seeAllHint": "Opens the list of every trend",
+      "seeAllCount_one": "See {{count}} past trend",
+      "seeAllCount_other": "See all {{count}} past trends",
+      "current": "This week",
+      "week": "Week of {{date}}",
+      "make": "Make",
+      "see": "See mine",
+      "makeA11y": "Make your version of {{title}}",
+      "seeMineA11y": "See your version of {{title}}",
+      "rowA11y": "Trend {{title}}, week of {{date}}",
+      "empty": "Past trends show up here.",
+      "loadError": "Couldn’t load the trends."
     }
   },
   "themes": {

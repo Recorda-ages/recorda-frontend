@@ -16,7 +16,7 @@ import type { FriendsTab } from "@/features/friends/types";
  *   ├─ Admin (bottom tabs): Reports, Users and Audit log, each with its own stack
  *   ├─ Creation (slides in from the left, over the tabs): Camera › New Recorda review
  *   ├─ ShareCard: covers the tabs when opened from the feed or a Recorda
- *   └─ Trend screens (page, response, zoom, editor, weekly reveal): over the tabs, so the
+ *   └─ Trend screens (history, page, response, zoom, editor, weekly reveal): over the tabs, so the
  *      trend flow is the same from the Feed, the profile and notifications
  */
 
@@ -132,6 +132,7 @@ export type RootRoutesParamList = {
   SignUpIntro: undefined;
   Splash: undefined;
   TrendBuild: TrendBuildParams;
+  TrendHistory: undefined;
   TrendPage: { trendId: string };
   TrendResponse: { responseId: string };
   TrendZoom: { responseId: string };

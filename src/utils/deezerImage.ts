@@ -10,7 +10,7 @@ const DEEZER_SIZE =
 
 export const DEEZER_LARGE = 1000;
 
-export function deezerImageAtSize(url: string, size: number = DEEZER_LARGE): string;
+export function deezerImageAtSize(url: string, size?: number): string;
 export function deezerImageAtSize(url: string | null, size?: number): string | null;
 export function deezerImageAtSize(url: string | null, size: number = DEEZER_LARGE) {
   if (!url) return url;

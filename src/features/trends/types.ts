@@ -57,6 +57,21 @@ export type CurrentTrend = TrendDetail & {
   next_trend_at: string;
 };
 
+/** A released trend in the list of every trend. Any of them takes responses. */
+export type TrendHistoryItem = Trend & {
+  is_current: boolean;
+  /** Monday of the latest week the trend ran (the queue brings old ones back). */
+  last_week_start: string;
+  my_response_id: string | null;
+  /** Covers of the first item of the latest responses. */
+  preview_images: string[];
+  responses_count: number;
+};
+
+export type TrendHistory = {
+  items: TrendHistoryItem[];
+};
+
 export type CreateTrendResponsePayload = {
   items: { deezer_id: string; item_type: TrendItemType }[];
   layout: TrendLayout;

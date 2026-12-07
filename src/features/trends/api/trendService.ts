@@ -7,6 +7,7 @@ import type {
   CurrentTrend,
   TimelinePage,
   TrendDetail,
+  TrendHistory,
   TrendResponse,
   TrendResponsePage
 } from "../types";
@@ -29,6 +30,9 @@ export const trendService = {
 
   getCurrentTrend: (signal?: AbortSignal) =>
     authApiClient.get<CurrentTrend>("/trends/current", { signal }),
+
+  getHistory: (signal?: AbortSignal) =>
+    authApiClient.get<TrendHistory>("/trends/history", { signal }),
 
   getTrend: (trendId: string, signal?: AbortSignal) =>
     authApiClient.get<TrendDetail>(`/trends/${id(trendId)}`, { signal }),

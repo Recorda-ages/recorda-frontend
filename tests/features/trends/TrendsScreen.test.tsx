@@ -28,7 +28,10 @@ const stranger = buildResponse({
   response_id: "a-1"
 });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(trendService, "getHistory").mockResolvedValue({ items: [] });
+});
 afterEach(() => jest.restoreAllMocks());
 
 describe("TrendsScreen", () => {

@@ -2,6 +2,7 @@ export const TRENDS_QUERY_KEY = ["trends"] as const;
 
 export const trendQueryKeys = {
   current: () => [...TRENDS_QUERY_KEY, "current"] as const,
+  history: () => [...TRENDS_QUERY_KEY, "history"] as const,
   detail: (trendId: string) => [...TRENDS_QUERY_KEY, "detail", trendId] as const,
   responses: (trendId: string, scope: "following" | "all") =>
     [...TRENDS_QUERY_KEY, "responses", trendId, scope] as const,
