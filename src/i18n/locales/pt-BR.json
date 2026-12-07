@@ -1163,6 +1163,11 @@
       "counter": "{{filled}} de {{count}} escolhidos",
       "emptySlotA11y": "Posição {{position}}, vazia",
       "removeA11y": "Remover {{title}}",
+      "releaseType": {
+        "single": "Single",
+        "ep": "EP",
+        "compile": "Coletânea"
+      },
       "searchPlaceholder": {
         "ALBUM": "Buscar álbum",
         "ARTIST": "Buscar artista",

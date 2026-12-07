@@ -101,5 +101,7 @@ export type Album = {
   artist: string;
   cover_url: string | null;
   id: number;
+  /** Deezer's kind of release: "album", "ep", "single" or "compile". Older servers omit it. */
+  record_type?: string | null;
   title: string;
 };
