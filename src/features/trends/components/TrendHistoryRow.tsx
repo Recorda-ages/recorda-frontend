@@ -76,14 +76,10 @@ export function TrendHistoryRow({ onAction, onOpen, trend }: Props) {
           {trend.is_current ? (
             <AppText style={[styles.tag, styles.tagCurrent]}>{t("trends.history.current")}</AppText>
           ) : (
-            <AppText style={styles.week}>{t("trends.history.week", { date })}</AppText>
+            <AppText numberOfLines={1} style={styles.week}>
+              {t("trends.history.week", { date })}
+            </AppText>
           )}
-          {made ? (
-            <View style={styles.done}>
-              <Icon color={colors.primary[300]} size={13} source="check" />
-              <AppText style={styles.doneText}>{t("trends.history.done")}</AppText>
-            </View>
-          ) : null}
         </View>
         <AppText numberOfLines={2} style={styles.title}>
           {trend.title}
@@ -156,16 +152,6 @@ const styles = StyleSheet.create({
     height: COVER_SIZE + 8,
     justifyContent: "center",
     width: COVER_SIZE + 14
-  },
-  done: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 2
-  },
-  doneText: {
-    color: colors.primary[300],
-    fontFamily: fontFamily.primary.semiBold,
-    fontSize: 12
   },
   meta: {
     color: "#8EA99B",

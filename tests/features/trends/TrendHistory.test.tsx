@@ -50,7 +50,8 @@ describe("TrendHistoryScreen", () => {
     const old = screen.getByTestId("trend-history-old-2");
     expect(within(old).getByText(/^Semana de /)).toBeTruthy();
     expect(within(old).getByText(/2 pessoas fizeram/)).toBeTruthy();
-    expect(within(screen.getByTestId("trend-history-old-1")).getByText("Você fez")).toBeTruthy();
+    // Made already: the button says so.
+    expect(within(screen.getByTestId("trend-history-old-1")).getByText("Ver a minha")).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("trend-history-action-old-2"));
     expect(mockNavigate).toHaveBeenCalledWith("TrendBuild", { trendId: "old-2" });
