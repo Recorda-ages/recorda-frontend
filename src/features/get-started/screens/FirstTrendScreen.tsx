@@ -7,12 +7,13 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, ErrorState, GlassBackground, Loading, ScreenHeader } from "@/components/ui";
+import { GrooveBackground } from "@/components/ui/GrooveBackground";
+import { AppText, ErrorState, Loading, ScreenHeader } from "@/components/ui";
 import { fontFamily } from "@/theme";
 
 import { getStartedService } from "../api/getStartedService";
 import { GetStartedButton } from "../components/GetStartedButton";
-import { TrendReveal } from "../components/TrendReveal";
+import { REVEAL_TIMING, TrendReveal, useRevealMotion } from "../components/TrendReveal";
 
 export const FIRST_TREND_QUERY_KEY = ["get-started", "trend"] as const;
 
@@ -25,6 +26,7 @@ export const FIRST_TREND_QUERY_KEY = ["get-started", "trend"] as const;
 export function FirstTrendScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
+  const motion = useRevealMotion();
   const trend = useQuery({
     queryFn: ({ signal }) => getStartedService.getCurrentTrend(signal),
     queryKey: FIRST_TREND_QUERY_KEY,
@@ -73,6 +75,7 @@ export function FirstTrendScreen() {
     const firstTrend = trend.data;
     body = (
       <TrendReveal
+        motion={motion}
         autoStart
         onStart={() =>
           navigation.navigate("TrendBuild", { firstTrend: true, trendId: firstTrend.trend_id })
@@ -85,7 +88,12 @@ export function FirstTrendScreen() {
 
   return (
     <View style={styles.screen} testID="first-trend-screen">
-      <GlassBackground />
+      <GrooveBackground
+        centers={RECORD_CENTER}
+        pulse={motion.pulse}
+        spin={motion.spin}
+        spinTurns={REVEAL_TIMING.turns}
+      />
       <StatusBar style="light" />
       <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
         {header}
@@ -94,6 +102,9 @@ export function FirstTrendScreen() {
     </View>
   );
 }
+
+/** Where the record sits on screen: the grooves behind are centered on it. */
+const RECORD_CENTER = [{ x: 0.5, y: 0.34 }] as const;
 
 const styles = StyleSheet.create({
   cta: {

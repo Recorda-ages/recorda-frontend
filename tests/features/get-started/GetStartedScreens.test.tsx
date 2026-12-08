@@ -101,7 +101,7 @@ describe("FirstTrendScreen", () => {
 
     expect(await screen.findByText("Tocando a trend da semana")).toBeTruthy();
     expect(screen.getByTestId("record-draw", { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByText("Um álbum perfeito")).toBeNull();
+    expect(screen.queryByLabelText("Um álbum perfeito")).toBeNull();
     expect(screen.getByTestId("first-trend-start")).toBeDisabled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
@@ -113,7 +113,7 @@ describe("FirstTrendScreen", () => {
       .mockResolvedValue(buildCurrentTrend({ item_count: 1, title: "Um álbum perfeito" }));
     renderWithProviders(<FirstTrendScreen />);
 
-    expect(await screen.findByText("Um álbum perfeito", {}, { timeout: 3000 })).toBeTruthy();
+    expect(await screen.findByLabelText("Um álbum perfeito", {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText("A trend da semana é…")).toBeTruthy();
     expect(screen.getByText("1 álbum")).toBeTruthy();
     // Haptics only, no sound.

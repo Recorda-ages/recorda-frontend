@@ -7,9 +7,14 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText, GlassBackground, Loading } from "@/components/ui";
+import { GrooveBackground } from "@/components/ui/GrooveBackground";
+import { AppText, Loading } from "@/components/ui";
 import { GetStartedButton } from "@/features/get-started/components/GetStartedButton";
-import { TrendReveal } from "@/features/get-started/components/TrendReveal";
+import {
+  REVEAL_TIMING,
+  TrendReveal,
+  useRevealMotion
+} from "@/features/get-started/components/TrendReveal";
 import { fontFamily } from "@/theme";
 
 import { useCurrentTrend } from "../hooks/useTrendQueries";
@@ -21,6 +26,7 @@ import { useCurrentTrend } from "../hooks/useTrendQueries";
 export function WeeklyTrendScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
+  const motion = useRevealMotion();
   const { data: trend, isPending } = useCurrentTrend();
 
   const close = () => navigation.goBack();
@@ -38,6 +44,7 @@ export function WeeklyTrendScreen() {
     const mine = trend.my_response_id;
     body = (
       <TrendReveal
+        motion={motion}
         onStart={() =>
           mine
             ? navigation.replace("TrendResponse", { responseId: mine })
@@ -60,7 +67,12 @@ export function WeeklyTrendScreen() {
 
   return (
     <View style={styles.screen} testID="weekly-trend-screen">
-      <GlassBackground />
+      <GrooveBackground
+        centers={RECORD_CENTER}
+        pulse={motion.pulse}
+        spin={motion.spin}
+        spinTurns={REVEAL_TIMING.turns}
+      />
       <StatusBar style="light" />
       <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
         <Pressable
@@ -78,6 +90,9 @@ export function WeeklyTrendScreen() {
     </View>
   );
 }
+
+/** Where the record sits on screen: the grooves behind are centered on it. */
+const RECORD_CENTER = [{ x: 0.5, y: 0.34 }] as const;
 
 const styles = StyleSheet.create({
   close: {

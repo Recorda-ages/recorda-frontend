@@ -31,6 +31,14 @@ export function ColorMatrix(props: { matrix: number[] }) {
   return <View testID="skia-color-matrix" {...props} />;
 }
 
+export function Fill({ children }: PropsWithChildren) {
+  return <View testID="skia-fill">{children}</View>;
+}
+
+export function Shader(props: { uniforms: Record<string, unknown> }) {
+  return <View testID="skia-shader" {...props} />;
+}
+
 export const ImageFormat = { JPEG: 3, PNG: 4, WEBP: 6 };
 
 export const mockDrawImage = jest.fn();
@@ -49,5 +57,6 @@ export const Skia = {
   Data: { fromURI: jest.fn(async (uri: string) => ({ uri })) },
   Image: { MakeImageFromEncoded: jest.fn(() => mockSkImage) },
   Paint: () => ({ setColorFilter: mockSetColorFilter }),
+  RuntimeEffect: { Make: jest.fn((sksl: string) => ({ sksl })) },
   Surface: { Make: jest.fn(() => surface), MakeOffscreen: jest.fn(() => surface) }
 };

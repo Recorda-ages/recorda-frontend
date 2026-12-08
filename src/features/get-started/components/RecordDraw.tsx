@@ -15,6 +15,8 @@ const DISC_INSET = 11;
 const DISC_SIZE = STAGE_SIZE - DISC_INSET * 2;
 const LABEL_SIZE = 92;
 const ARM_HEIGHT = 168;
+/** Letters that fit around the label at the label font size. */
+const LABEL_LETTERS = 34;
 
 type RecordDrawProps = Readonly<{
   /** 0 to 1 over the spin; mapped to the disc's turns. */
@@ -24,34 +26,69 @@ type RecordDrawProps = Readonly<{
   arm: Animated.Value;
   /** 0 to 1: the green ring and glow when the trend lands. */
   glow: Animated.Value;
+  /** 0 to 1, looping: one slow extra turn while the record rests. */
+  idle?: Animated.Value;
+  /** 0 to 1: the record arriving, tilted back in 3D, until it lies flat facing the screen. */
+  entry?: Animated.Value;
+  /** Printed around the label, turning with the record (the trend's name). */
+  labelText?: string;
 }>;
 
 /**
  * The prototype's turntable: a grooved record with the green "recorda." label, a fixed
  * sheen and a tone arm that swings onto the record when it starts playing. Decorative.
  */
-export function RecordDraw({ arm, glow, spin, turns }: RecordDrawProps) {
+export function RecordDraw({ arm, entry, glow, idle, labelText, spin, turns }: RecordDrawProps) {
   const rotate = spin.interpolate({
     inputRange: [0, 1],
     outputRange: ["0deg", `${Math.max(turns, 0) * 360}deg`]
   });
+  const idleRotate = idle
+    ? idle.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] })
+    : "0deg";
   const armRotate = arm.interpolate({ inputRange: [0, 1], outputRange: ["-30deg", "-4deg"] });
+  // Lies back (rotateX) and low while it arrives, then settles flat; the tilt is kept
+  // slightly while it spins, so the record reads as an object with depth.
+  const tilt = entry
+    ? {
+        opacity: entry.interpolate({
+          extrapolate: "clamp",
+          inputRange: [0, 0.4],
+          outputRange: [0, 1]
+        }),
+        transform: [
+          { perspective: 700 },
+          { translateY: entry.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) },
+          {
+            rotateX: entry.interpolate({
+              inputRange: [0, 1, 2],
+              outputRange: ["62deg", "22deg", "0deg"]
+            })
+          },
+          { scale: entry.interpolate({ inputRange: [0, 1, 2], outputRange: [0.82, 1, 1] }) }
+        ]
+      }
+    : null;
 
   return (
-    <View
+    <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={styles.stage}
+      style={[styles.stage, tilt]}
       testID="record-draw"
     >
       <Animated.View pointerEvents="none" style={[styles.glow, { opacity: glow }]} />
-      <Animated.View style={[styles.disc, { transform: [{ rotate }] }]}>
+      <Animated.View style={[styles.disc, { transform: [{ rotate }, { rotate: idleRotate }] }]}>
         <Image source={GROOVES} style={StyleSheet.absoluteFill} />
         <View style={styles.labelRing}>
           <Image source={LABEL} style={styles.labelImage} />
-          <Text allowFontScaling={false} style={styles.wordmark}>
-            {WORDMARK}
-          </Text>
+          {labelText ? (
+            <CircularText radius={LABEL_SIZE / 2 - 8} text={labelText} />
+          ) : (
+            <Text allowFontScaling={false} style={styles.wordmark}>
+              {WORDMARK}
+            </Text>
+          )}
           <View style={styles.hole} />
         </View>
       </Animated.View>
@@ -61,6 +98,35 @@ export function RecordDraw({ arm, glow, spin, turns }: RecordDrawProps) {
         <View style={styles.armRod} />
         <View style={styles.armHead} />
       </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** Text set around a circle, one letter at a time, starting at the top. */
+function CircularText({ radius, text }: Readonly<{ radius: number; text: string }>) {
+  // Uppercase with a separator, repeated to wrap the label once; a long name is cut.
+  const name = text.toUpperCase();
+  const unit =
+    name.length + 3 > LABEL_LETTERS ? `${name.slice(0, LABEL_LETTERS - 4)}… · ` : `${name} · `;
+  const letters = unit.repeat(Math.max(1, Math.floor(LABEL_LETTERS / unit.length))).split("");
+  const step = 360 / letters.length;
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="record-label-text">
+      {letters.map((letter, index) => (
+        <Text
+          allowFontScaling={false}
+          key={index}
+          style={[
+            styles.labelLetter,
+            {
+              transform: [{ rotate: `${index * step}deg` }, { translateY: -radius }]
+            }
+          ]}
+        >
+          {letter}
+        </Text>
+      ))}
     </View>
   );
 }
@@ -138,6 +204,18 @@ const styles = StyleSheet.create({
     borderRadius: LABEL_SIZE / 2,
     height: LABEL_SIZE,
     width: LABEL_SIZE
+  },
+  labelLetter: {
+    color: "#00140F",
+    fontFamily: fontFamily.display.bold,
+    fontSize: 7.5,
+    height: 10,
+    left: LABEL_SIZE / 2 - 4,
+    lineHeight: 10,
+    position: "absolute",
+    textAlign: "center",
+    top: LABEL_SIZE / 2 - 5,
+    width: 8
   },
   labelRing: {
     alignItems: "center",
