@@ -72,13 +72,14 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-it("opens Settings through the profile gear and navigates to every destination", async () => {
+it("opens Settings through the profile menu and navigates to every destination", async () => {
   render(
     <AppProviders>
       <RootNavigator />
     </AppProviders>
   );
   fireEvent.press(screen.getByRole("button", { name: "Open profile" }));
+  fireEvent.press(await screen.findByRole("button", { name: "Mais opções" }));
   fireEvent.press(await screen.findByRole("button", { name: "Configurações" }));
   expect(await screen.findByTestId("settings-screen")).toBeTruthy();
   fireEvent.press(await screen.findByText("Minha conta"));
@@ -127,6 +128,7 @@ it("signs out from Settings, clears private data and removes logged-in routes fr
     </AppProviders>
   );
   fireEvent.press(screen.getByRole("button", { name: "Open profile" }));
+  fireEvent.press(await screen.findByRole("button", { name: "Mais opções" }));
   fireEvent.press(await screen.findByRole("button", { name: "Configurações" }));
   await screen.findByRole("switch");
   fireEvent.press(screen.getByRole("button", { name: "Sair" }));

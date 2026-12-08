@@ -20,8 +20,8 @@ import { Button, ErrorState, Loading } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { MemoryCalendarTab } from "@/features/memories-calendar/components/MemoryCalendarTab";
 import { DynamicMetricsDashboard } from "@/features/memories-metrics/components/DynamicMetricsDashboard";
-import { RetrospectiveButton } from "@/features/memories-retrospective/components/RetrospectiveButton";
 import { RetrospectiveFlow } from "@/features/memories-retrospective/components/RetrospectiveFlow";
+import { RetrospectivePill } from "@/features/memories-retrospective/components/RetrospectivePill";
 import { useRetrospectivePeriods } from "@/features/memories-retrospective/hooks/useRetrospectivePeriods";
 import { getMusicPreferences } from "@/features/onboarding/api/music";
 import { MUSIC_PREFERENCES_QUERY_KEY } from "@/features/onboarding/queryKeys";
@@ -30,6 +30,7 @@ import { colors, spacing } from "@/theme";
 
 import { AvatarPickerMenu } from "../components/AvatarPickerMenu";
 import { MusicTastesSheet } from "../components/MusicTastesSheet";
+import { ProfileMenuSheet } from "../components/ProfileMenuSheet";
 import { PROFILE_COVER_BODY_HEIGHT, ProfileCoverHeader } from "../components/ProfileCoverHeader";
 import { ProfileTabs, type ProfileTab } from "../components/ProfileTabs";
 import { canLoadMore, RecordaGrid } from "../components/RecordaGrid";
@@ -54,7 +55,8 @@ const LOAD_MORE_THRESHOLD = 400;
  * blocks the screen.
  *
  * Layout from variation 01 "Capa musical" (12/03/2026): the cover runs under the status bar
- * and the retrospective and settings buttons float over it.
+ * and a single menu button (edit profile, settings) floats over it. The retrospective sits
+ * in the body as a pill, only when there is one.
  */
 export function MyProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -64,7 +66,7 @@ export function MyProfileScreen() {
   const profile = useMyProfile();
   const recordas = useProfileRecordas(myUserId);
   const retrospectivePeriods = useRetrospectivePeriods();
-  const hasRetrospective = (retrospectivePeriods.data?.periods.length ?? 0) > 0;
+  const retrospectiveYear = latestYear(retrospectivePeriods.data?.periods ?? []);
   // Same query and cache as the music preferences editor; failures only hide the chips.
   const preferences = useQuery({
     enabled: Boolean(myUserId),
@@ -77,6 +79,7 @@ export function MyProfileScreen() {
   const [isRemoveDialogVisible, setIsRemoveDialogVisible] = useState(false);
   const [isRetrospectiveOpen, setIsRetrospectiveOpen] = useState(false);
   const [isMusicTastesOpen, setIsMusicTastesOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const blurCount = useBlurCount(navigation);
 
   const uploadAvatar = useUploadAvatarMutation(myUserId ?? "");
@@ -198,6 +201,14 @@ export function MyProfileScreen() {
             removing={removeAvatar.isPending}
             visible={isRemoveDialogVisible}
           />
+          {retrospectiveYear !== null ? (
+            <View style={styles.retrospective}>
+              <RetrospectivePill
+                onPress={() => setIsRetrospectiveOpen(true)}
+                year={retrospectiveYear}
+              />
+            </View>
+          ) : null}
           <View style={styles.tabs}>
             <ProfileTabs
               activeTab={activeTab}
@@ -245,31 +256,36 @@ export function MyProfileScreen() {
         style={[styles.topBar, { top: insets.top + spacing[2] }]}
         testID="profile-top-bar"
       >
-        {hasRetrospective ? (
-          <RetrospectiveButton
-            color={colors.neutrals[100]}
-            onPress={() => setIsRetrospectiveOpen(true)}
-            size={BAR_ICON_SIZE}
-            style={styles.barButton}
-          />
-        ) : (
-          <View />
-        )}
         <Pressable
-          accessibilityLabel={t("settings.title")}
+          accessibilityLabel={t("profile.menu")}
           accessibilityRole="button"
           hitSlop={8}
-          onPress={() => navigation.navigate("Settings")}
+          onPress={() => setIsMenuOpen(true)}
           style={styles.barButton}
+          testID="profile-menu-button"
         >
-          <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="cog-outline" />
+          <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="dots-horizontal" />
         </Pressable>
       </View>
+      <ProfileMenuSheet
+        onClose={() => setIsMenuOpen(false)}
+        onEditProfile={() => navigation.navigate("Account")}
+        onSettings={() => navigation.navigate("Settings")}
+        visible={isMenuOpen}
+      />
       <RetrospectiveFlow
         onClose={() => setIsRetrospectiveOpen(false)}
         visible={isRetrospectiveOpen}
       />
     </View>
+  );
+}
+
+/** The most recent year with a retrospective, or null when there is none. */
+function latestYear(periods: readonly { year: number }[]) {
+  return periods.reduce<number | null>(
+    (latest, period) => (latest === null || period.year > latest ? period.year : latest),
+    null
   );
 }
 
@@ -318,9 +334,13 @@ const styles = StyleSheet.create({
     marginTop: spacing[4],
     paddingHorizontal: spacing[5]
   },
+  retrospective: {
+    marginTop: spacing[4],
+    paddingHorizontal: spacing[5]
+  },
   topBar: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
     left: spacing[4],
     position: "absolute",
     right: spacing[4]

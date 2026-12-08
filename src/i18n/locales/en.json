@@ -357,6 +357,9 @@
     }
   },
   "profile": {
+    "menu": "More options",
+    "menuClose": "Close menu",
+    "menuEditProfile": "Edit profile",
     "musicTastes": {
       "title": "Music taste",
       "song": "Favorite song",
@@ -1037,6 +1040,10 @@
     "emptyPeriod": "There are no Recordas in this period."
   },
   "retrospective": {
+    "pillYear": "Your {{year}}",
+    "pillRest": "in Recordas",
+    "pillHint": "Your {{year}} recap",
+    "listen": "Play",
     "open": "Open recap",
     "title": "Your recap",
     "close": "Close",

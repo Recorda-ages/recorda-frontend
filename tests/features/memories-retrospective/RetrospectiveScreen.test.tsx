@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
-import { RetrospectiveButton } from "@/features/memories-retrospective/components/RetrospectiveButton";
+import { RetrospectivePill } from "@/features/memories-retrospective/components/RetrospectivePill";
 import { retrospectiveServiceMock } from "@/features/memories-retrospective/mocks/retrospectiveMock";
 import {
   RetrospectiveScreen,
@@ -276,10 +276,12 @@ it("renders nothing while not visible", () => {
   expect(screen.queryByTestId("retrospective-screen")).toBeNull();
 });
 
-it("opens the retrospective from the button", () => {
+it("opens the retrospective from the pill", () => {
   const onPress = jest.fn();
-  render(<RetrospectiveButton onPress={onPress} size={28} />);
+  render(<RetrospectivePill onPress={onPress} year={2026} />);
 
+  expect(screen.getByText("Seu 2026")).toBeTruthy();
+  expect(screen.getByText("Ouvir")).toBeTruthy();
   fireEvent.press(screen.getByLabelText("Abrir retrospectiva"));
 
   expect(onPress).toHaveBeenCalledTimes(1);

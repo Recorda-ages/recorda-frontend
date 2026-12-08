@@ -249,20 +249,20 @@ afterEach(() => {
 });
 
 describe("MyProfileScreen", () => {
-  it("opens the retrospective story viewer from the top bar when a period is available", async () => {
+  it("opens the retrospective story viewer from the pill when a period is available", async () => {
     await renderLoaded();
     expect(screen.queryByTestId("retrospective-screen")).toBeNull();
 
     fireEvent.press(await screen.findByLabelText("Abrir retrospectiva"));
     fireEvent.press(await screen.findByTestId("retrospective-period-MONTHLY-2026-11"));
     expect(await screen.findByTestId("retrospective-screen")).toBeTruthy();
-    expect(screen.getByText("3 Recordas")).toBeTruthy();
+    expect(screen.getByLabelText("3 Recordas")).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText("Fechar"));
     expect(screen.queryByTestId("retrospective-screen")).toBeNull();
   });
 
-  it("hides the retrospective button when the user has no eligible periods", async () => {
+  it("hides the retrospective pill when the user has no eligible periods", async () => {
     mockGetAvailablePeriods.mockResolvedValueOnce({ periods: [] });
     await renderLoaded();
 
@@ -313,12 +313,13 @@ describe("MyProfileScreen", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the retrospective and settings buttons over the cover", async () => {
+  it("keeps a single menu button over the cover and the retrospective in the body", async () => {
     await renderLoaded();
 
-    expect(
-      within(screen.getByTestId("profile-top-bar")).getByLabelText("Configurações")
-    ).toBeTruthy();
+    const bar = within(screen.getByTestId("profile-top-bar"));
+    expect(bar.getByLabelText("Mais opções")).toBeTruthy();
+    expect(bar.queryByLabelText("Abrir retrospectiva")).toBeNull();
+    expect(await screen.findByTestId("retrospective-pill")).toBeTruthy();
   });
 
   it("shows a new account's profile without a favorite song", async () => {
@@ -523,12 +524,23 @@ describe("MyProfileScreen", () => {
   });
 
   describe("navigation", () => {
-    it("opens Settings from the gear", async () => {
+    it("opens Settings from the menu", async () => {
       await renderLoaded();
 
+      fireEvent.press(screen.getByRole("button", { name: "Mais opções" }));
       fireEvent.press(screen.getByRole("button", { name: "Configurações" }));
 
       expect(mockNavigate).toHaveBeenCalledWith("Settings");
+    });
+
+    it("opens the account screen from Editar perfil in the menu", async () => {
+      await renderLoaded();
+
+      fireEvent.press(screen.getByRole("button", { name: "Mais opções" }));
+      fireEvent.press(screen.getByRole("button", { name: "Editar perfil" }));
+
+      expect(mockNavigate).toHaveBeenCalledWith("Account");
+      expect(screen.queryByTestId("profile-menu")).toBeNull();
     });
 
     it("opens the followers and following lists on the right tab", async () => {
@@ -567,7 +579,7 @@ describe("MyProfileScreen", () => {
       renderScreen();
 
       expect(await screen.findByText("Não foi possível carregar o perfil.")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Configurações" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Mais opções" })).toBeTruthy();
       fireEvent.press(screen.getByRole("button", { name: "Tentar novamente" }));
 
       expect(await screen.findByTestId("profile-header")).toBeTruthy();

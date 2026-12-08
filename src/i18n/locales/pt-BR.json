@@ -358,6 +358,9 @@
     }
   },
   "profile": {
+    "menu": "Mais opções",
+    "menuClose": "Fechar menu",
+    "menuEditProfile": "Editar perfil",
     "musicTastes": {
       "title": "Gosto musical",
       "song": "Música favorita",
@@ -1040,6 +1043,10 @@
     "emptyPeriod": "Não há Recordas neste período."
   },
   "retrospective": {
+    "pillYear": "Seu {{year}}",
+    "pillRest": "em Recordas",
+    "pillHint": "Sua retrospectiva de {{year}}",
+    "listen": "Ouvir",
     "open": "Abrir retrospectiva",
     "title": "Sua retrospectiva",
     "close": "Fechar",
