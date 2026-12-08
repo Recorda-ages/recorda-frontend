@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -230,7 +229,7 @@ function CommentRow({
           onPress={onDelete}
           testID={`delete-comment-${comment.id}`}
         >
-          <Ionicons name="trash-outline" color={colors.neutrals[300]} size={22} />
+          <Icon color={colors.neutrals[300]} size={22} source="trash-can-outline" />
         </Pressable>
       ) : null}
     </View>

@@ -1,8 +1,7 @@
-import { ImageFormat, Skia } from "@shopify/react-native-skia";
-import { File, Paths } from "expo-file-system";
+import { PhotoFilterNative } from "./photoFilterNative";
 
 /**
- * Photo filters of the New Recorda review, as Skia 4x5 color matrices (rows R, G, B, A;
+ * Photo filters of the New Recorda review, as 4x5 color matrices (rows R, G, B, A;
  * columns R, G, B, A and an offset in 0–1). "original" has none: the photo goes as taken.
  */
 export type PhotoFilterId =
@@ -82,33 +81,27 @@ export function photoFilter(id: PhotoFilterId): PhotoFilter {
   return PHOTO_FILTERS.find((filter) => filter.id === id) ?? PHOTO_FILTERS[0];
 }
 
-/** JPEG quality of a filtered photo (0–100): the same as an unfiltered post (`PHOTO_COMPRESS`). */
-export const FILTERED_PHOTO_QUALITY = 95;
+/** JPEG quality of a filtered photo (0–1): the same as an unfiltered post (`PHOTO_COMPRESS`). */
+export const FILTERED_PHOTO_QUALITY = 0.95;
 
 /**
- * Draws the photo through the filter's color matrix and saves the result as a new JPEG,
- * so what is uploaded (or saved to the gallery) is what the review showed.
+ * Draws the photo through the filter's color matrix and saves the result as a new JPEG at
+ * the photo's full size, so what is uploaded (or saved to the gallery) is what the review showed.
  */
-export async function applyPhotoFilter(uri: string, matrix: readonly number[]): Promise<string> {
-  const image = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(uri));
-  if (!image) throw new Error("Unable to decode the photo");
-  const width = image.width();
-  const height = image.height();
-  const surface = Skia.Surface.MakeOffscreen(width, height) ?? Skia.Surface.Make(width, height);
-  if (!surface) throw new Error("Unable to create a drawing surface");
+export function applyPhotoFilter(uri: string, matrix: readonly number[]): Promise<string> {
+  return PhotoFilterNative.applyColorMatrix(uri, [...matrix], 0, FILTERED_PHOTO_QUALITY);
+}
 
-  const paint = Skia.Paint();
-  paint.setColorFilter(Skia.ColorFilter.MakeMatrix([...matrix]));
-  surface.getCanvas().drawImage(image, 0, 0, paint);
-  surface.flush();
-  // An offscreen (GPU) snapshot is read back to the CPU before it can be encoded.
-  const snapshot = surface.makeImageSnapshot();
-  const bytes = (snapshot.makeNonTextureImage() ?? snapshot).encodeToBytes(
-    ImageFormat.JPEG,
-    FILTERED_PHOTO_QUALITY
+/** Longest side, in pixels, of the filter previews on the review (main photo and thumbnails). */
+export const FILTER_PREVIEW_SIZE = 1280;
+const FILTER_PREVIEW_QUALITY = 0.85;
+
+/** A screen-sized copy of the photo through the filter, for the review's previews. */
+export function renderFilterPreview(uri: string, matrix: readonly number[]): Promise<string> {
+  return PhotoFilterNative.applyColorMatrix(
+    uri,
+    [...matrix],
+    FILTER_PREVIEW_SIZE,
+    FILTER_PREVIEW_QUALITY
   );
-
-  const file = new File(Paths.cache, `recorda-filter-${Date.now()}.jpg`);
-  await file.write(bytes);
-  return file.uri;
 }

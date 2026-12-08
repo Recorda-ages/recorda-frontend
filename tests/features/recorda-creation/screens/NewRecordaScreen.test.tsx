@@ -12,14 +12,8 @@ import { usePublishRecorda } from "@/features/recorda-publish";
 import { saveCardToGallery } from "@/features/share/services/cardExport";
 import { ApiError } from "@/services/api";
 
-import { mockWriteFile } from "../../../mocks/expoFileSystem";
+import { mockApplyColorMatrix } from "../../../mocks/photoFilterNative";
 import { mockRecordaDraft } from "../../../mocks/recordaDraft";
-import {
-  ImageFormat,
-  mockEncodeToBytes,
-  mockSetColorFilter,
-  Skia
-} from "../../../mocks/reactNativeSkia";
 
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
@@ -257,10 +251,45 @@ describe("photo filters", () => {
     expect(carousel.getByRole("button", { name: "Original" })).toBeSelected();
     expect(screen.queryByTestId("new-recorda-filtered-photo")).toBeNull();
 
+    // Each filter is rendered once, screen-sized, for its thumbnail and the main preview.
+    await waitFor(() => expect(mockApplyColorMatrix).toHaveBeenCalledTimes(7));
+    const photoUri = mockRecordaDraft.media?.uri;
+    for (const [uri, matrix, maxSize] of mockApplyColorMatrix.mock.calls) {
+      expect([uri, matrix.length, maxSize]).toEqual([photoUri, 20, 1280]);
+    }
+    expect(screen.getByTestId("photo-filter-thumb-original").props.source).toEqual({
+      uri: photoUri
+    });
+    expect(screen.getByTestId("photo-filter-thumb-sepia").props.source.uri).toMatch(
+      /recorda-filter-\d+\.jpg$/
+    );
+
     fireEvent.press(carousel.getByRole("button", { name: "Sépia" }));
 
     expect(carousel.getByRole("button", { name: "Sépia" })).toBeSelected();
-    expect(screen.getByTestId("new-recorda-filtered-photo")).toBeTruthy();
+    expect(screen.getByTestId("new-recorda-filtered-photo").props.source).toEqual(
+      screen.getByTestId("photo-filter-thumb-sepia").props.source
+    );
+  });
+
+  it("shows the original in place of a preview that failed, and retries it when chosen", async () => {
+    for (let i = 0; i < 7; i++) mockApplyColorMatrix.mockRejectedValueOnce(new Error("decode"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    await renderScreen();
+
+    await waitFor(() => expect(warn).toHaveBeenCalledTimes(7));
+    const original = { uri: mockRecordaDraft.media?.uri };
+    expect(screen.getByTestId("photo-filter-thumb-noir").props.source).toEqual(original);
+
+    fireEvent.press(screen.getByRole("button", { name: "Noir" }));
+
+    expect(screen.getByRole("button", { name: "Noir" })).toBeSelected();
+    expect(await screen.findByTestId("new-recorda-filtered-photo")).toBeTruthy();
+    expect(mockApplyColorMatrix).toHaveBeenCalledTimes(8);
+    expect(screen.getByTestId("photo-filter-thumb-noir").props.source.uri).toMatch(
+      /recorda-filter-\d+\.jpg$/
+    );
+    warn.mockRestore();
   });
 
   it("publishes the photo drawn through the chosen filter, and the original otherwise", async () => {
@@ -273,9 +302,12 @@ describe("photo filters", () => {
     const uploaded = mockPublish.mock.calls[0][0].media;
     expect(uploaded.uri).toMatch(/^file:\/\/\/cache\/recorda-filter-\d+\.jpg$/);
     expect(uploaded.type).toBe("PHOTO");
-    expect(mockSetColorFilter).toHaveBeenCalledTimes(1);
-    expect(mockEncodeToBytes).toHaveBeenCalledWith(ImageFormat.JPEG, 95);
-    expect(mockWriteFile).toHaveBeenCalledWith(uploaded.uri, expect.any(Uint8Array));
+    // Drawn at the photo's full size (0) and the posts' JPEG quality.
+    const calls = mockApplyColorMatrix.mock.calls;
+    const fullSize = calls.flatMap((call, index) => (call[2] === 0 ? [index] : []));
+    expect(fullSize).toHaveLength(1);
+    expect(calls[fullSize[0]]).toEqual([mockRecordaDraft.media?.uri, expect.any(Array), 0, 0.95]);
+    expect(await mockApplyColorMatrix.mock.results[fullSize[0]].value).toBe(uploaded.uri);
 
     fireEvent.press(screen.getByRole("button", { name: "Original" }));
     fireEvent.press(screen.getByTestId("new-recorda-publish"));
@@ -299,8 +331,9 @@ describe("photo filters", () => {
   });
 
   it("says so, and publishes nothing, when the filter can't be applied", async () => {
-    jest.mocked(Skia.Image.MakeImageFromEncoded).mockReturnValueOnce(null as never);
     await renderScreen();
+    await waitFor(() => expect(mockApplyColorMatrix).toHaveBeenCalledTimes(7));
+    mockApplyColorMatrix.mockRejectedValueOnce(new Error("decode failed"));
 
     fireEvent.press(screen.getByRole("button", { name: "Frio" }));
     fireEvent.press(screen.getByTestId("new-recorda-publish"));

@@ -1,61 +1,57 @@
-import { Canvas, ColorMatrix, Image as SkiaImage, type SkImage } from "@shopify/react-native-skia";
-import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
+  Image,
+  type ImageStyle,
   Pressable,
   ScrollView,
   type StyleProp,
   StyleSheet,
-  View,
-  type ViewStyle
+  View
 } from "react-native";
-import { useTranslation } from "react-i18next";
 
 import { AppText } from "@/components/ui";
 import { colors, fontFamily, radius, spacing } from "@/theme";
 
+import type { FilterPreviews } from "../hooks/useFilterPreviews";
 import { PHOTO_FILTERS, type PhotoFilterId } from "../utils/photoFilters";
 
 const THUMB_SIZE = 64;
 
 type FilteredImageProps = Readonly<{
-  image: SkImage;
-  matrix: readonly number[] | null;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<ImageStyle>;
   testID?: string;
+  uri: string;
 }>;
 
-/** The photo drawn through a color matrix, filling its box like `cover`. */
-export function FilteredImage({ image, matrix, style, testID }: FilteredImageProps) {
-  const [size, setSize] = useState({ height: 0, width: 0 });
-
+/** A rendered filter preview (or the photo itself), filling its box like `cover`. */
+export function FilteredImage({ style, testID, uri }: FilteredImageProps) {
   return (
-    <View
-      onLayout={(event) => setSize(event.nativeEvent.layout)}
+    <Image
+      accessibilityIgnoresInvertColors
       pointerEvents="none"
+      resizeMode="cover"
+      source={{ uri }}
       style={style}
       testID={testID}
-    >
-      <Canvas style={StyleSheet.absoluteFill}>
-        <SkiaImage fit="cover" height={size.height} image={image} width={size.width} x={0} y={0}>
-          {matrix ? <ColorMatrix matrix={[...matrix]} /> : null}
-        </SkiaImage>
-      </Canvas>
-    </View>
+    />
   );
 }
 
 type PhotoFilterCarouselProps = Readonly<{
   disabled?: boolean;
-  image: SkImage;
   onChange: (id: PhotoFilterId) => void;
+  /** The original photo: it stands in for a filter whose preview isn't ready yet. */
+  photoUri: string;
+  previews: FilterPreviews;
   selected: PhotoFilterId;
 }>;
 
 /** A row of the filters, each previewed on the photo itself; the chosen one is outlined. */
 export function PhotoFilterCarousel({
   disabled = false,
-  image,
   onChange,
+  photoUri,
+  previews,
   selected
 }: PhotoFilterCarouselProps) {
   const { t } = useTranslation();
@@ -81,7 +77,11 @@ export function PhotoFilterCarousel({
             testID={`photo-filter-${filter.id}`}
           >
             <View style={[styles.thumb, isSelected && styles.thumbSelected]}>
-              <FilteredImage image={image} matrix={filter.matrix} style={styles.thumbImage} />
+              <FilteredImage
+                style={styles.thumbImage}
+                testID={`photo-filter-thumb-${filter.id}`}
+                uri={previews[filter.id] ?? photoUri}
+              />
             </View>
             <AppText numberOfLines={1} style={[styles.label, isSelected && styles.labelSelected]}>
               {t(`newRecorda.filters.${filter.id}`)}

@@ -38,7 +38,20 @@
       ],
       "expo-secure-store",
       "expo-status-bar",
-      "expo-image",
+      [
+        "expo-image",
+        {
+          "disableLibdav1d": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "barcodeScannerEnabled": false,
+          "cameraPermission": "Allow Recorda to access your camera",
+          "microphonePermission": "Allow Recorda to access your microphone"
+        }
+      ],
       "expo-video",
       [
         "expo-media-library",

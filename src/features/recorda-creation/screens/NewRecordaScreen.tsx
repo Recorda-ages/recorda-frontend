@@ -1,5 +1,4 @@
 import { useNavigation } from "@react-navigation/native";
-import { useImage } from "@shopify/react-native-skia";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Image } from "expo-image";
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from "react";
@@ -37,6 +36,7 @@ import { MusicPickerSheet } from "../components/MusicPickerSheet";
 import { FilteredImage, PhotoFilterCarousel } from "../components/PhotoFilterCarousel";
 import { SongSoundToggle } from "../components/SongSoundToggle";
 import { useRecordaDraft } from "../context/RecordaDraftContext";
+import { useFilterPreviews } from "../hooks/useFilterPreviews";
 import { useSongPreviewPlayback } from "../hooks/useSongPreviewPlayback";
 import { applyPhotoFilter, photoFilter, type PhotoFilterId } from "../utils/photoFilters";
 import { toPublishRecordaDraft } from "../utils/toPublishRecordaDraft";
@@ -73,11 +73,12 @@ export function NewRecordaScreen() {
   // Filters apply to photos only. The choice belongs to the photo it was made on: a new
   // shot starts from the original.
   const photoUri = draft.media?.type === "photo" ? draft.media.uri : null;
-  const photo = useImage(photoUri);
   const [filterChoice, setFilterChoice] = useState<{ id: PhotoFilterId; uri: string } | null>(null);
   const filter = photoFilter(
     filterChoice && filterChoice.uri === photoUri ? filterChoice.id : "original"
   );
+  const previews = useFilterPreviews(photoUri, filter.id);
+  const filteredPreview = filter.matrix ? previews[filter.id] : undefined;
   const filteredUri = useRef<{ key: string; uri: string } | null>(null);
   const mentions = draft.mentions ?? [];
   const isPublishing = publishFlow.status === "uploading" || publishFlow.status === "creating";
@@ -218,22 +219,22 @@ export function NewRecordaScreen() {
                   shot={draft.media}
                 />
               ) : null}
-              {photo && filter.matrix ? (
+              {filteredPreview ? (
                 <FilteredImage
-                  image={photo}
-                  matrix={filter.matrix}
                   style={StyleSheet.absoluteFill}
                   testID="new-recorda-filtered-photo"
+                  uri={filteredPreview}
                 />
               ) : null}
             </View>
           </View>
 
-          {photo && photoUri ? (
+          {photoUri ? (
             <PhotoFilterCarousel
               disabled={isPublishing}
-              image={photo}
               onChange={(id) => setFilterChoice({ id, uri: photoUri })}
+              photoUri={photoUri}
+              previews={previews}
               selected={filter.id}
             />
           ) : null}

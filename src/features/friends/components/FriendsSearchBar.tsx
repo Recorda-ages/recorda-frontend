@@ -1,6 +1,6 @@
 import { StyleSheet, TextInput, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
+import { Icon } from "react-native-paper";
 
 import { colors, radius, spacing } from "@/theme";
 
@@ -22,7 +22,7 @@ export function FriendsSearchBar({ value, onChangeText }: Readonly<FriendsSearch
         value={value}
         onChangeText={onChangeText}
       />
-      <Ionicons color={colors.neutrals[500]} name="search" size={18} />
+      <Icon color={colors.neutrals[500]} size={18} source="magnify" />
     </View>
   );
 }
