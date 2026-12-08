@@ -1042,6 +1042,7 @@
     "close": "Cerrar",
     "previous": "Diapositiva anterior",
     "next": "Siguiente diapositiva",
+    "side": "Lado A",
     "step": "Paso {{current}} de {{total}}",
     "featuredSong": "Canción destacada",
     "recordasCount_one": "{{count}} Recorda",
@@ -1050,6 +1051,8 @@
       "eyebrow": "Tu período en música",
       "title_one": "{{count}} Recorda",
       "title_other": "{{count}} Recordas",
+      "unit_one": "Recorda",
+      "unit_other": "Recordas",
       "subtitle": "Momentos que encontraron una canción para quedarse."
     },
     "artists": {

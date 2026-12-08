@@ -6,6 +6,8 @@ import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/ui";
+import { GrooveBackground } from "@/components/ui/GrooveBackground";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { authApiClient, isApiUrl } from "@/services/api";
 import { baseColors, colors, radius, spacing, withOpacity } from "@/theme";
 
@@ -21,6 +23,21 @@ import type { RetrospectiveStory } from "../storyData";
 
 export const SLIDE_DURATION_MS = 5000;
 const LONG_PRESS_MS = 250;
+/** How far a slide slides in and out, and how long the needle-skip shake lasts. */
+const SLIDE_SHIFT = 26;
+/**
+ * Where the record's center sits for each slide, as fractions of the screen: the
+ * "camera" glides over the vinyl from one slide to the next. Mostly off screen, so
+ * the grooves cross it as wide arcs.
+ */
+const GROOVE_CENTERS = [
+  { x: 1.25, y: -0.2 },
+  { x: -0.35, y: 0.45 },
+  { x: 1.1, y: 1.2 },
+  { x: -0.2, y: -0.25 },
+  { x: 0.55, y: 1.35 },
+  { x: 0.5, y: 0.42 }
+] as const;
 
 type RetrospectiveScreenProps = Readonly<{
   onClose: () => void;
@@ -85,6 +102,12 @@ function StoryViewer({
   const [position] = useState(() => new Animated.Value(0));
   const elapsed = useRef(0);
   const audio = useFeaturedSong(story.featured_song?.preview_url ?? null, paused);
+  const reduceMotion = useReduceMotion();
+  const [motion] = useState(() => ({
+    pulse: new Animated.Value(0),
+    shake: new Animated.Value(0)
+  }));
+  const shown = useRef({ index, run });
 
   const { stop } = audio;
   const close = useCallback(() => {
@@ -109,6 +132,26 @@ function StoryViewer({
     elapsed.current = 0;
     position.setValue(isSummary ? index + 1 : index);
   }, [index, isSummary, position, run]);
+
+  // Na troca de faixa a agulha pula: o vinil treme, a luz pisca e o slide novo entra.
+  useEffect(() => {
+    const before = shown.current;
+    shown.current = { index, run };
+    if (before.index === index && before.run === run) return;
+    if (reduceMotion) return;
+    motion.shake.setValue(0);
+    Animated.parallel([
+      Animated.sequence(
+        [-4, 3, -2, 1, 0].map((toValue) =>
+          Animated.timing(motion.shake, { duration: 44, toValue, useNativeDriver: true })
+        )
+      ),
+      Animated.sequence([
+        Animated.timing(motion.pulse, { duration: 90, toValue: 0.9, useNativeDriver: true }),
+        Animated.timing(motion.pulse, { duration: 600, toValue: 0, useNativeDriver: true })
+      ])
+    ]).start();
+  }, [index, motion, reduceMotion, run]);
 
   // Pausar guarda o tempo já corrido; retomar continua dali.
   useEffect(() => {
@@ -139,6 +182,7 @@ function StoryViewer({
 
   return (
     <View style={styles.screen} testID="retrospective-screen">
+      <GrooveBackground centers={GROOVE_CENTERS} index={index} pulse={motion.pulse} />
       <View style={[styles.header, { paddingTop: insets.top + spacing[2] }]}>
         <StoryProgressBar activeIndex={index} count={stepCount} position={position} />
         <View style={styles.titleRow}>
@@ -166,7 +210,11 @@ function StoryViewer({
           <RetrospectiveSummaryCard onFinish={close} summary={summary} />
         ) : (
           <>
-            {slides[index]}
+            <Animated.View style={[styles.slide, { transform: [{ translateX: motion.shake }] }]}>
+              <SlideEnter key={`${index}-${run}`} still={reduceMotion}>
+                {slides[index]}
+              </SlideEnter>
+            </Animated.View>
             {/* Toques por cima do slide: esquerda volta, direita avança, segurar pausa. */}
             <View style={StyleSheet.absoluteFill}>
               <View style={styles.zones}>
@@ -192,6 +240,45 @@ function StoryViewer({
         )}
       </View>
     </View>
+  );
+}
+
+/** O slide novo entra pela direita, como a faixa seguinte do disco. */
+function SlideEnter({ children, still }: Readonly<{ children: ReactNode; still: boolean }>) {
+  const [enter] = useState(() => new Animated.Value(still ? 1 : 0));
+  useEffect(() => {
+    if (still) {
+      enter.setValue(1);
+      return;
+    }
+    const animation = Animated.spring(enter, {
+      damping: 18,
+      stiffness: 180,
+      toValue: 1,
+      useNativeDriver: true
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [enter, still]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.slide,
+        {
+          opacity: enter.interpolate({
+            extrapolate: "clamp",
+            inputRange: [0, 0.6],
+            outputRange: [0, 1]
+          }),
+          transform: [
+            { translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [SLIDE_SHIFT, 0] }) }
+          ]
+        }
+      ]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -261,6 +348,9 @@ const styles = StyleSheet.create({
   },
   screen: {
     backgroundColor: colors.neutrals[900],
+    flex: 1
+  },
+  slide: {
     flex: 1
   },
   step: {

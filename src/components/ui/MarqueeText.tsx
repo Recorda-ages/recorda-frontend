@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   type StyleProp,
@@ -9,6 +8,8 @@ import {
   View,
   type ViewStyle
 } from "react-native";
+
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 
 import { AppText } from "./Text";
 
@@ -96,24 +97,6 @@ export function MarqueeText({ children, containerStyle, style, testID }: Marquee
       </View>
     </View>
   );
-}
-
-function useReduceMotion() {
-  const [enabled, setEnabled] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (active) setEnabled(value);
-      })
-      .catch(() => undefined);
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setEnabled);
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-  return enabled;
 }
 
 const styles = StyleSheet.create({

@@ -1045,6 +1045,7 @@
     "close": "Fechar",
     "previous": "Slide anterior",
     "next": "Próximo slide",
+    "side": "Lado A",
     "step": "Etapa {{current}} de {{total}}",
     "featuredSong": "Música em destaque",
     "recordasCount_one": "{{count}} Recorda",
@@ -1053,6 +1054,8 @@
       "eyebrow": "Seu período em música",
       "title_one": "{{count}} Recorda",
       "title_other": "{{count}} Recordas",
+      "unit_one": "Recorda",
+      "unit_other": "Recordas",
       "subtitle": "Momentos que encontraram uma música para ficar."
     },
     "artists": {

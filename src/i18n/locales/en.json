@@ -1042,6 +1042,7 @@
     "close": "Close",
     "previous": "Previous slide",
     "next": "Next slide",
+    "side": "Side A",
     "step": "Step {{current}} of {{total}}",
     "featuredSong": "Featured song",
     "recordasCount_one": "{{count}} Recorda",
@@ -1050,6 +1051,8 @@
       "eyebrow": "Your period in music",
       "title_one": "{{count}} Recorda",
       "title_other": "{{count}} Recordas",
+      "unit_one": "Recorda",
+      "unit_other": "Recordas",
       "subtitle": "Moments that found a song to stay."
     },
     "artists": {

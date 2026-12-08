@@ -55,12 +55,25 @@ it("opens on the first slide and plays the featured song in a loop", async () =>
   await flush();
 
   expect(step(1)).toBeTruthy();
-  expect(screen.getByText("28 Recordas")).toBeTruthy();
+  expect(screen.getByLabelText("28 Recordas")).toBeTruthy();
   expect(screen.getAllByTestId(/^story-progress-segment-/)).toHaveLength(5);
   expect(authApiClient.get).toHaveBeenCalledWith("/api/v1/music/tracks/3135556/preview");
   expect(mockAudioPlayer.replace).toHaveBeenCalledWith(FRESH_PREVIEW);
   expect(mockAudioPlayer.loop).toBe(true);
   expect(mockAudioPlayer.play).toHaveBeenCalled();
+});
+
+it("counts the total up to the number of Recordas and moves the needle along Side A", async () => {
+  renderStory();
+  await flush();
+
+  advance(1600);
+  expect(screen.getByText("28")).toBeTruthy();
+  expect(screen.getByText("LADO A")).toBeTruthy();
+  expect(screen.getByText("A1")).toBeTruthy();
+
+  advance(SLIDE_DURATION_MS);
+  expect(screen.getByText("A2")).toBeTruthy();
 });
 
 it("advances every five seconds and closes after the last slide", async () => {
@@ -130,7 +143,7 @@ it("shows the five themed slides with the six metrics", async () => {
   await flush();
   const next = () => fireEvent.press(screen.getByLabelText("Próximo slide"));
 
-  expect(screen.getByText("28 Recordas")).toBeTruthy();
+  expect(screen.getByLabelText("28 Recordas")).toBeTruthy();
   next();
   expect(screen.getByText("Harder, Better, Faster, Stronger")).toBeTruthy();
   expect(screen.getByText("The Beatles")).toBeTruthy();

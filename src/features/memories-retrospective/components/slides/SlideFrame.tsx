@@ -1,38 +1,55 @@
-import type { PropsWithChildren } from "react";
-import { StyleSheet, View } from "react-native";
+import type { PropsWithChildren, ReactNode } from "react";
+import { Animated, StyleSheet } from "react-native";
 
 import { AppText } from "@/components/ui";
 import { baseColors, colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
+import { riseStyle, useEntrance } from "./useEntrance";
+
 type SlideFrameProps = PropsWithChildren<
   Readonly<{
     eyebrow: string;
+    /** Shown between the title and the subtitle, larger than both (a number, say). */
+    feature?: ReactNode;
     subtitle?: string;
-    title: string;
+    title?: string;
   }>
 >;
 
-/** Cabeçalho comum dos slides: rótulo verde, título grande e subtítulo. */
-export function SlideFrame({ children, eyebrow, subtitle, title }: SlideFrameProps) {
+/** Cabeçalho comum dos slides: rótulo verde, título grande e subtítulo, entrando em ordem. */
+export function SlideFrame({ children, eyebrow, feature, subtitle, title }: SlideFrameProps) {
+  const entrance = useEntrance(4);
+
   return (
-    <View style={styles.frame}>
-      <AppText style={styles.eyebrow} variant="buttonSmall">
-        {eyebrow}
-      </AppText>
-      <AppText style={styles.title} variant="headline2">
-        {title}
-      </AppText>
-      {subtitle ? (
-        <AppText style={styles.subtitle} variant="body1">
-          {subtitle}
+    <Animated.View style={styles.frame}>
+      <Animated.View style={riseStyle(entrance(0))}>
+        <AppText style={styles.eyebrow} variant="buttonSmall">
+          {eyebrow}
         </AppText>
+      </Animated.View>
+      {title ? (
+        <Animated.View style={riseStyle(entrance(1))}>
+          <AppText style={styles.title} variant="headline2">
+            {title}
+          </AppText>
+        </Animated.View>
       ) : null}
-      <View style={styles.body}>{children}</View>
-    </View>
+      {feature}
+      {subtitle ? (
+        <Animated.View style={riseStyle(entrance(2))}>
+          <AppText style={styles.subtitle} variant="body1">
+            {subtitle}
+          </AppText>
+        </Animated.View>
+      ) : null}
+      {children ? (
+        <Animated.View style={[styles.body, riseStyle(entrance(3), 6)]}>{children}</Animated.View>
+      ) : null}
+    </Animated.View>
   );
 }
 
-/** Card escuro com borda, usado nos rankings e números. */
+/** Estilos comuns: a lista de faixas (rankings) e os números. */
 export const slideStyles = StyleSheet.create({
   card: {
     backgroundColor: withOpacity(baseColors.white, 0.06),
@@ -64,15 +81,19 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: colors.primary[500],
+    letterSpacing: 2.5,
     textTransform: "uppercase"
   },
   frame: {
     flex: 1,
-    paddingHorizontal: spacing[4]
+    justifyContent: "center",
+    paddingBottom: spacing[10],
+    paddingHorizontal: spacing[6]
   },
   subtitle: {
     color: colors.neutrals[300],
-    marginTop: spacing[2]
+    marginTop: spacing[2],
+    maxWidth: 280
   },
   title: {
     color: baseColors.white,
