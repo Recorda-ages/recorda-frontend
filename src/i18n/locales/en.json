@@ -758,6 +758,18 @@
     }
   },
   "userSearch": {
+    "title": "Search",
+    "subtitle": "Find people with your taste.",
+    "placeholder": "Search by @username",
+    "affinity": "{{value}}%",
+    "affinityA11y": "{{value}}% taste in common",
+    "weeklyTrend": "Made this week's trend",
+    "seeTrend": "See trend",
+    "openMakerA11y": "Open @{{username}}'s profile",
+    "recent": "Recent searches",
+    "clearRecent": "Clear",
+    "openRecentA11y": "Open @{{username}}'s profile",
+    "clearQuery": "Clear search",
     "back": "Back",
     "header": "Search",
     "search": "Search",
@@ -766,7 +778,7 @@
     "searchError": "Could not search users.",
     "retry": "Try again",
     "empty": "No users found. Try another username.",
-    "suggestions": "Suggested profiles"
+    "suggestions": "Taste like yours"
   },
   "follow": {
     "follow": "Follow",

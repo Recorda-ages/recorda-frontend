@@ -761,6 +761,18 @@
     }
   },
   "userSearch": {
+    "title": "Buscar",
+    "subtitle": "Encontre gente com o seu gosto.",
+    "placeholder": "Buscar por @usuário",
+    "affinity": "{{value}}%",
+    "affinityA11y": "{{value}}% de gosto em comum",
+    "weeklyTrend": "Fizeram a trend da semana",
+    "seeTrend": "Ver trend",
+    "openMakerA11y": "Abrir o perfil de @{{username}}",
+    "recent": "Buscas recentes",
+    "clearRecent": "Limpar",
+    "openRecentA11y": "Abrir o perfil de @{{username}}",
+    "clearQuery": "Limpar busca",
     "back": "Voltar",
     "header": "Pesquisar",
     "search": "Buscar",
@@ -769,7 +781,7 @@
     "searchError": "Não foi possível buscar usuários.",
     "retry": "Tentar novamente",
     "empty": "Nenhum usuário encontrado. Tente outro nome de usuário.",
-    "suggestions": "Perfis sugeridos"
+    "suggestions": "Gosto parecido com o seu"
   },
   "follow": {
     "follow": "Seguir",

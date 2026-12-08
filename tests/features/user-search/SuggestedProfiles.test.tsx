@@ -62,8 +62,8 @@ beforeEach(() => {
   } as unknown as ReturnType<typeof useFollowMutation>);
   suggestions({
     data: [
-      { affinity: 0.9, avatar_url: null, user_id: "u1", username: "ana" },
-      { affinity: 0.5, avatar_url: null, user_id: "u2", username: "bruno" }
+      { affinity: 90, avatar_url: null, user_id: "u1", username: "ana" },
+      { affinity: 49.6, avatar_url: null, user_id: "u2", username: "bruno" }
     ]
   });
 });
@@ -72,7 +72,10 @@ describe("SuggestedProfiles", () => {
   it("lists each suggestion with its username under the photo", () => {
     renderSuggestions();
 
-    expect(screen.getByText("Perfis sugeridos")).toBeTruthy();
+    expect(screen.getByText("Gosto parecido com o seu")).toBeTruthy();
+    // Affinity comes from 0 to 100, rounded.
+    expect(screen.getByLabelText("90% de gosto em comum")).toBeTruthy();
+    expect(screen.getByText("50%")).toBeTruthy();
     expect(screen.getByText("ana")).toBeTruthy();
     expect(screen.getByText("bruno")).toBeTruthy();
     expect(screen.getByLabelText("Seguir ana")).toBeTruthy();
