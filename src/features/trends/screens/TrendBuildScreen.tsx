@@ -2,6 +2,7 @@ import { type RouteProp, useNavigation, useRoute } from "@react-navigation/nativ
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,6 +35,7 @@ import { ApiError } from "@/services/api";
 import { colors, fontFamily, spacing } from "@/theme";
 
 import { TrendTemplate } from "../components/TrendTemplate";
+import { TrendThemeCarousel } from "../components/TrendThemeCarousel";
 import { useTrendCardExport } from "../hooks/useTrendCardExport";
 import { usePublishTrendResponse } from "../hooks/useTrendMutations";
 import { useTrendItemSearch } from "../hooks/useTrendItemSearch";
@@ -48,6 +50,11 @@ const ITEM_TYPES: TrendItemType[] = ["ALBUM", "ARTIST", "TRACK"];
 const SEARCH_DEBOUNCE_MS = 300;
 /** Width the card is drawn at for export (its design size); captured at 1080x1920. */
 const EXPORT_WIDTH = 360;
+const LAYOUT_ICONS: Record<TrendLayout, string> = {
+  GRID: "view-grid",
+  HERO: "image-area",
+  LIST: "view-sequential"
+};
 
 function useDebounced(value: string, delay: number) {
   const [debounced, setDebounced] = useState(value);
@@ -254,43 +261,55 @@ export function TrendBuildScreen() {
           <ScrollView contentContainerStyle={styles.styleContent}>
             {viaChip}
             <View style={styles.preview}>
-              <TrendTemplate
-                itemCount={itemCount}
-                itemType={trend.item_type}
-                items={picksToTemplateItems(slots)}
-                layout={activeLayout}
+              <TrendThemeCarousel
+                onChange={setTheme}
+                renderCard={(option, cardWidth) => (
+                  <TrendTemplate
+                    itemCount={itemCount}
+                    itemType={trend.item_type}
+                    items={picksToTemplateItems(slots)}
+                    layout={activeLayout}
+                    theme={option}
+                    title={trend.title}
+                    width={cardWidth}
+                  />
+                )}
                 theme={theme}
-                title={trend.title}
+                themes={TREND_THEMES}
                 width={previewWidth}
               />
             </View>
-            <AppText style={styles.label}>{t("trends.build.theme")}</AppText>
-            <View style={styles.chips}>
-              {TREND_THEMES.map((option) => (
-                <Chip
-                  key={option}
-                  label={t(`trends.themes.${option}`)}
-                  onPress={() => setTheme(option)}
-                  selected={theme === option}
-                  testID={`trend-theme-${option}`}
-                />
-              ))}
-            </View>
             {layouts.length > 1 ? (
-              <>
-                <AppText style={styles.label}>{t("trends.build.layout")}</AppText>
-                <View style={styles.chips}>
-                  {layouts.map((option) => (
-                    <Chip
+              <View
+                accessibilityLabel={t("trends.build.layout")}
+                accessibilityRole="radiogroup"
+                style={styles.segmented}
+              >
+                {layouts.map((option) => {
+                  const selected = activeLayout === option;
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
                       key={option}
-                      label={t(`trends.layouts.${option}`)}
                       onPress={() => setLayout(option)}
-                      selected={activeLayout === option}
+                      style={[styles.segment, selected && styles.segmentSelected]}
                       testID={`trend-layout-${option}`}
-                    />
-                  ))}
-                </View>
-              </>
+                    >
+                      <Icon
+                        color={selected ? "#141414" : "#A9A9A9"}
+                        size={14}
+                        source={LAYOUT_ICONS[option]}
+                      />
+                      <AppText
+                        style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}
+                      >
+                        {t(`trends.layouts.${option}`)}
+                      </AppText>
+                    </Pressable>
+                  );
+                })}
+              </View>
             ) : null}
           </ScrollView>
           <View
@@ -315,16 +334,25 @@ export function TrendBuildScreen() {
             />
           </View>
           <View style={styles.footer}>
-            <View style={styles.exportRow}>
-              <ExportButton
+            <View style={styles.destinations}>
+              <Destination
+                disabled={cardExport.pending !== null}
+                icon="instagram"
+                label={t("trendExport.stories")}
+                loading={cardExport.pending === "stories"}
+                onPress={() => void cardExport.exportCard("stories")}
+                testID="trend-build-stories"
+                tone="stories"
+              />
+              <Destination
                 disabled={cardExport.pending !== null}
                 icon="export-variant"
-                label={t("trendExport.share")}
+                label={t("trendExport.more")}
                 loading={cardExport.pending === "share"}
                 onPress={() => void cardExport.exportCard("share")}
                 testID="trend-build-share"
               />
-              <ExportButton
+              <Destination
                 disabled={cardExport.pending !== null}
                 icon="download"
                 label={t("trendExport.save")}
@@ -334,7 +362,7 @@ export function TrendBuildScreen() {
               />
             </View>
             <Button
-              label={t("trends.build.post")}
+              label={t("trends.build.publish")}
               loading={publish.isPending}
               onPress={submit}
               testID="trend-build-post"
@@ -494,13 +522,15 @@ export function TrendBuildScreen() {
   );
 }
 
-function ExportButton({
+/** A round share destination with its name under it, as in the system share sheets. */
+function Destination({
   disabled,
   icon,
   label,
   loading,
   onPress,
-  testID
+  testID,
+  tone
 }: Readonly<{
   disabled: boolean;
   icon: string;
@@ -508,7 +538,13 @@ function ExportButton({
   loading: boolean;
   onPress: () => void;
   testID: string;
+  tone?: "stories";
 }>) {
+  const circle = loading ? (
+    <ActivityIndicator color="#FFFFFF" size="small" />
+  ) : (
+    <Icon color="#FFFFFF" size={22} source={icon} />
+  );
   return (
     <Pressable
       accessibilityLabel={label}
@@ -516,15 +552,26 @@ function ExportButton({
       accessibilityState={{ busy: loading, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.exportButton, disabled && !loading ? styles.disabled : null]}
+      style={({ pressed }) => [
+        styles.destination,
+        disabled && !loading ? styles.disabled : null,
+        pressed ? styles.destinationPressed : null
+      ]}
       testID={testID}
     >
-      {loading ? (
-        <ActivityIndicator color={colors.primary[400]} size="small" />
+      {tone === "stories" ? (
+        <LinearGradient
+          colors={["#F09433", "#DC2743", "#BC1888"]}
+          end={{ x: 1, y: 0 }}
+          start={{ x: 0, y: 1 }}
+          style={styles.destinationCircle}
+        >
+          {circle}
+        </LinearGradient>
       ) : (
-        <Icon color="#EAEAEA" size={18} source={icon} />
+        <View style={[styles.destinationCircle, styles.destinationPlain]}>{circle}</View>
       )}
-      <AppText style={styles.exportLabel}>{label}</AppText>
+      <AppText style={styles.destinationLabel}>{label}</AppText>
     </Pressable>
   );
 }
@@ -585,33 +632,43 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: spacing[4]
   },
+  destination: {
+    alignItems: "center",
+    gap: 6,
+    width: 72
+  },
+  destinationCircle: {
+    alignItems: "center",
+    borderRadius: 25,
+    height: 50,
+    justifyContent: "center",
+    width: 50
+  },
+  destinationLabel: {
+    color: "#BFBFBF",
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11
+  },
+  destinationPlain: {
+    backgroundColor: "#1D1D1F",
+    borderColor: "#2E2E30",
+    borderWidth: 1
+  },
+  destinationPressed: {
+    transform: [{ scale: 0.94 }]
+  },
+  destinations: {
+    flexDirection: "row",
+    justifyContent: "space-evenly"
+  },
   disabled: {
     opacity: 0.4
-  },
-  exportButton: {
-    alignItems: "center",
-    backgroundColor: "#292929",
-    borderRadius: 14,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    minHeight: 48
   },
   // Drawn at its design size outside the screen, only to be captured.
   exportCard: {
     left: -10_000,
     position: "absolute",
     top: 0
-  },
-  exportLabel: {
-    color: "#EAEAEA",
-    fontFamily: fontFamily.primary.semiBold,
-    fontSize: 14
-  },
-  exportRow: {
-    flexDirection: "row",
-    gap: 10
   },
   feedback: {
     gap: spacing[3],
@@ -627,12 +684,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: spacing[3]
   },
-  label: {
-    color: "#E7F2EC",
-    fontFamily: fontFamily.primary.semiBold,
-    fontSize: 14,
-    marginTop: spacing[5]
-  },
   listContent: {
     paddingBottom: spacing[4],
     paddingHorizontal: H_PADDING
@@ -641,11 +692,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutrals[800]
   },
   preview: {
-    alignItems: "center",
-    alignSelf: "center",
-    borderRadius: 20,
-    marginTop: spacing[3],
-    overflow: "hidden"
+    alignSelf: "stretch",
+    marginTop: spacing[3]
   },
   prompt: {
     color: "#C2D4CB",
@@ -726,6 +774,35 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     marginTop: spacing[2]
+  },
+  segment: {
+    alignItems: "center",
+    borderRadius: 999,
+    flexDirection: "row",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7
+  },
+  segmentLabel: {
+    color: "#A9A9A9",
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 12
+  },
+  segmentLabelSelected: {
+    color: "#141414"
+  },
+  segmentSelected: {
+    backgroundColor: "#EDE6D6"
+  },
+  segmented: {
+    alignSelf: "center",
+    backgroundColor: "#1D1D1F",
+    borderColor: "#2E2E30",
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: "row",
+    marginTop: spacing[4],
+    padding: 3
   },
   styleContent: {
     paddingBottom: spacing[4],

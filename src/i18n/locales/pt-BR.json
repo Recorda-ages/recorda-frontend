@@ -1180,6 +1180,7 @@
       "GRID": "Grade"
     },
     "build": {
+      "publish": "Publicar no Recorda",
       "pickTitle": "Suas escolhas",
       "styleTitle": "Seu card",
       "counter": "{{filled}} de {{count}} escolhidos",
@@ -1376,6 +1377,8 @@
     "signInPosted": "Bem-vindo de volta. Card postado."
   },
   "trendExport": {
+    "more": "Mais",
+    "stories": "Stories",
     "inviteAfter": "e faça o seu",
     "inviteBefore": "Baixe o",
     "share": "Compartilhar",

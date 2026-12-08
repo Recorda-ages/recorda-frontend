@@ -1177,6 +1177,7 @@
       "GRID": "Cuadrícula"
     },
     "build": {
+      "publish": "Publicar en Recorda",
       "pickTitle": "Tus elecciones",
       "styleTitle": "Tu tarjeta",
       "counter": "{{filled}} de {{count}} elegidos",
@@ -1373,6 +1374,8 @@
     "signInPosted": "Bienvenido de nuevo. Tarjeta publicada."
   },
   "trendExport": {
+    "more": "Más",
+    "stories": "Stories",
     "inviteAfter": "y haz el tuyo",
     "inviteBefore": "Descarga",
     "share": "Compartir",

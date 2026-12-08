@@ -4,9 +4,13 @@ import { Platform, type View } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
 import { useToast } from "@/components/ui";
-import { saveCardToGallery, shareCardGeneric } from "@/features/share/services/cardExport";
+import {
+  saveCardToGallery,
+  shareCardGeneric,
+  shareCardToInstagramStories
+} from "@/features/share/services/cardExport";
 
-export type TrendCardExportAction = "save" | "share";
+export type TrendCardExportAction = "save" | "share" | "stories";
 
 /** Full HD portrait (9:16), the size Instagram Stories expects. */
 const CAPTURE_OPTIONS = {
@@ -23,8 +27,9 @@ function isCancelled(error: unknown) {
 }
 
 /**
- * Exports a trend card (drawn full size, off screen) as a PNG: the system share sheet or
- * the photo gallery. No account needed. Cancelling the share sheet says nothing.
+ * Exports a trend card (drawn full size, off screen) as a PNG: Instagram Stories (or the
+ * system share sheet when Instagram is not there), the system share sheet or the photo
+ * gallery. No account needed. Cancelling the share sheet says nothing.
  */
 export function useTrendCardExport(cardRef: RefObject<ComponentRef<typeof View> | null>) {
   const { t } = useTranslation();
@@ -40,6 +45,10 @@ export function useTrendCardExport(cardRef: RefObject<ComponentRef<typeof View> 
       try {
         if (!cardRef.current) throw new Error("The trend card is not mounted.");
         const uri = await captureRef(cardRef, CAPTURE_OPTIONS);
+        if (action === "stories") {
+          await shareCardToInstagramStories(uri);
+          return;
+        }
         if (action === "share") {
           await shareCardGeneric(uri);
           return;

@@ -1177,6 +1177,7 @@
       "GRID": "Grid"
     },
     "build": {
+      "publish": "Post on Recorda",
       "pickTitle": "Your picks",
       "styleTitle": "Your card",
       "counter": "{{filled}} of {{count}} picked",
@@ -1373,6 +1374,8 @@
     "signInPosted": "Welcome back. Card posted."
   },
   "trendExport": {
+    "more": "More",
+    "stories": "Stories",
     "inviteAfter": "and make yours",
     "inviteBefore": "Get",
     "share": "Share",
