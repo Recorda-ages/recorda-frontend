@@ -12,6 +12,9 @@ coverage/
 # Native build output
 android/
 ios/
+# ...but the local Expo modules keep their native code
+!/modules/*/android/
+!/modules/*/ios/
 
 # Logs
 npm-debug.log*
