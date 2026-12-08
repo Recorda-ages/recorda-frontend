@@ -12,7 +12,7 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppText, ScreenHeader } from "@/components/ui";
-import { fontFamily } from "@/theme";
+import { colors, fontFamily } from "@/theme";
 
 type SignUpScaffoldProps = Readonly<{
   backLabel: string;
@@ -92,7 +92,7 @@ const FLOATING_BACK_SIZE = 44;
 
 export const signUpStyles = StyleSheet.create({
   error: {
-    color: "#E45D51",
+    color: colors.error[200],
     fontFamily: fontFamily.primary.regular,
     fontSize: 12.5,
     marginTop: 6
@@ -118,7 +118,7 @@ export const signUpStyles = StyleSheet.create({
     paddingHorizontal: 12
   },
   inputError: {
-    borderColor: "#E45D51"
+    borderColor: colors.error[200]
   },
   label: {
     color: "#EAEAEA",
