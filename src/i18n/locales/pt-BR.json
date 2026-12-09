@@ -358,6 +358,9 @@
     }
   },
   "profile": {
+    "menu": "Mais opções",
+    "menuClose": "Fechar menu",
+    "menuEditProfile": "Editar perfil",
     "musicTastes": {
       "title": "Gosto musical",
       "song": "Música favorita",
@@ -1040,11 +1043,16 @@
     "emptyPeriod": "Não há Recordas neste período."
   },
   "retrospective": {
+    "pillYear": "Seu {{year}}",
+    "pillRest": "em Recordas",
+    "pillHint": "Sua retrospectiva de {{year}}",
+    "listen": "Ouvir",
     "open": "Abrir retrospectiva",
     "title": "Sua retrospectiva",
     "close": "Fechar",
     "previous": "Slide anterior",
     "next": "Próximo slide",
+    "side": "Lado A",
     "step": "Etapa {{current}} de {{total}}",
     "featuredSong": "Música em destaque",
     "recordasCount_one": "{{count}} Recorda",
@@ -1053,6 +1061,8 @@
       "eyebrow": "Seu período em música",
       "title_one": "{{count}} Recorda",
       "title_other": "{{count}} Recordas",
+      "unit_one": "Recorda",
+      "unit_other": "Recordas",
       "subtitle": "Momentos que encontraram uma música para ficar."
     },
     "artists": {
@@ -1170,6 +1180,7 @@
       "GRID": "Grade"
     },
     "build": {
+      "publish": "Publicar no Recorda",
       "pickTitle": "Suas escolhas",
       "styleTitle": "Seu card",
       "counter": "{{filled}} de {{count}} escolhidos",
@@ -1366,6 +1377,8 @@
     "signInPosted": "Bem-vindo de volta. Card postado."
   },
   "trendExport": {
+    "more": "Mais",
+    "stories": "Stories",
     "inviteAfter": "e faça o seu",
     "inviteBefore": "Baixe o",
     "share": "Compartilhar",

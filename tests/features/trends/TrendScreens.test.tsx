@@ -353,7 +353,7 @@ describe("WeeklyTrendScreen", () => {
 
     expect(await screen.findByTestId("weekly-trend-title", {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText("A trend da semana é…")).toBeTruthy();
-    expect(screen.getByText("3 álbuns que contam")).toBeTruthy();
+    expect(screen.getByLabelText("3 álbuns que contam")).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("weekly-trend-start"));
     expect(mockReplace).toHaveBeenCalledWith("TrendBuild", { trendId: "trend-1" });

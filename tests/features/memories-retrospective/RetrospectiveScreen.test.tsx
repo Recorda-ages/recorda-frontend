@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
-import { RetrospectiveButton } from "@/features/memories-retrospective/components/RetrospectiveButton";
+import { RetrospectivePill } from "@/features/memories-retrospective/components/RetrospectivePill";
 import { retrospectiveServiceMock } from "@/features/memories-retrospective/mocks/retrospectiveMock";
 import {
   RetrospectiveScreen,
@@ -55,12 +55,25 @@ it("opens on the first slide and plays the featured song in a loop", async () =>
   await flush();
 
   expect(step(1)).toBeTruthy();
-  expect(screen.getByText("28 Recordas")).toBeTruthy();
+  expect(screen.getByLabelText("28 Recordas")).toBeTruthy();
   expect(screen.getAllByTestId(/^story-progress-segment-/)).toHaveLength(5);
   expect(authApiClient.get).toHaveBeenCalledWith("/api/v1/music/tracks/3135556/preview");
   expect(mockAudioPlayer.replace).toHaveBeenCalledWith(FRESH_PREVIEW);
   expect(mockAudioPlayer.loop).toBe(true);
   expect(mockAudioPlayer.play).toHaveBeenCalled();
+});
+
+it("counts the total up to the number of Recordas and moves the needle along Side A", async () => {
+  renderStory();
+  await flush();
+
+  advance(1600);
+  expect(screen.getByText("28")).toBeTruthy();
+  expect(screen.getByText("LADO A")).toBeTruthy();
+  expect(screen.getByText("A1")).toBeTruthy();
+
+  advance(SLIDE_DURATION_MS);
+  expect(screen.getByText("A2")).toBeTruthy();
 });
 
 it("advances every five seconds and closes after the last slide", async () => {
@@ -130,7 +143,7 @@ it("shows the five themed slides with the six metrics", async () => {
   await flush();
   const next = () => fireEvent.press(screen.getByLabelText("Próximo slide"));
 
-  expect(screen.getByText("28 Recordas")).toBeTruthy();
+  expect(screen.getByLabelText("28 Recordas")).toBeTruthy();
   next();
   expect(screen.getByText("Harder, Better, Faster, Stronger")).toBeTruthy();
   expect(screen.getByText("The Beatles")).toBeTruthy();
@@ -263,10 +276,12 @@ it("renders nothing while not visible", () => {
   expect(screen.queryByTestId("retrospective-screen")).toBeNull();
 });
 
-it("opens the retrospective from the button", () => {
+it("opens the retrospective from the pill", () => {
   const onPress = jest.fn();
-  render(<RetrospectiveButton onPress={onPress} size={28} />);
+  render(<RetrospectivePill onPress={onPress} year={2026} />);
 
+  expect(screen.getByText("Seu 2026")).toBeTruthy();
+  expect(screen.getByText("Ouvir")).toBeTruthy();
   fireEvent.press(screen.getByLabelText("Abrir retrospectiva"));
 
   expect(onPress).toHaveBeenCalledTimes(1);

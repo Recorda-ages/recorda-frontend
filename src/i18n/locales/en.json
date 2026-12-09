@@ -357,6 +357,9 @@
     }
   },
   "profile": {
+    "menu": "More options",
+    "menuClose": "Close menu",
+    "menuEditProfile": "Edit profile",
     "musicTastes": {
       "title": "Music taste",
       "song": "Favorite song",
@@ -1037,11 +1040,16 @@
     "emptyPeriod": "There are no Recordas in this period."
   },
   "retrospective": {
+    "pillYear": "Your {{year}}",
+    "pillRest": "in Recordas",
+    "pillHint": "Your {{year}} recap",
+    "listen": "Play",
     "open": "Open recap",
     "title": "Your recap",
     "close": "Close",
     "previous": "Previous slide",
     "next": "Next slide",
+    "side": "Side A",
     "step": "Step {{current}} of {{total}}",
     "featuredSong": "Featured song",
     "recordasCount_one": "{{count}} Recorda",
@@ -1050,6 +1058,8 @@
       "eyebrow": "Your period in music",
       "title_one": "{{count}} Recorda",
       "title_other": "{{count}} Recordas",
+      "unit_one": "Recorda",
+      "unit_other": "Recordas",
       "subtitle": "Moments that found a song to stay."
     },
     "artists": {
@@ -1167,6 +1177,7 @@
       "GRID": "Grid"
     },
     "build": {
+      "publish": "Post on Recorda",
       "pickTitle": "Your picks",
       "styleTitle": "Your card",
       "counter": "{{filled}} of {{count}} picked",
@@ -1363,6 +1374,8 @@
     "signInPosted": "Welcome back. Card posted."
   },
   "trendExport": {
+    "more": "More",
+    "stories": "Stories",
     "inviteAfter": "and make yours",
     "inviteBefore": "Get",
     "share": "Share",

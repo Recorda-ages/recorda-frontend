@@ -7,6 +7,7 @@ import { radius } from "@/theme";
 
 import type { RetrospectiveStory } from "../../storyData";
 import { SlideFrame, slideStyles } from "./SlideFrame";
+import { TrackList } from "./TrackList";
 
 type TopArtistsSlideProps = Readonly<{
   artists: RetrospectiveStory["top_artists"];
@@ -39,19 +40,13 @@ export function TopArtistsSlide({ artists, featuredSong }: TopArtistsSlideProps)
           </View>
         </View>
       ) : null}
-      {artists.map((artist, index) => (
-        <View key={artist.name} style={[slideStyles.card, slideStyles.row]}>
-          <AppText style={slideStyles.value} variant="buttonLarge">
-            {index + 1}
-          </AppText>
-          <AppText style={[slideStyles.white, styles.name]} variant="body1">
-            {artist.name}
-          </AppText>
-          <AppText style={slideStyles.muted} variant="body2">
-            {t("retrospective.recordasCount", { count: artist.recordas_count })}
-          </AppText>
-        </View>
-      ))}
+      <TrackList
+        rows={artists.map((artist) => ({
+          detail: t("retrospective.recordasCount", { count: artist.recordas_count }),
+          key: artist.name,
+          name: artist.name
+        }))}
+      />
     </SlideFrame>
   );
 }
@@ -61,8 +56,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     height: 48,
     width: 48
-  },
-  name: {
-    flex: 1
   }
 });

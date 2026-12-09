@@ -4,7 +4,11 @@ import { captureRef } from "react-native-view-shot";
 
 import { getStartedService } from "@/features/get-started/api/getStartedService";
 import { firstTrendDraft } from "@/features/get-started/state/firstTrendDraft";
-import { saveCardToGallery, shareCardGeneric } from "@/features/share/services/cardExport";
+import {
+  saveCardToGallery,
+  shareCardGeneric,
+  shareCardToInstagramStories
+} from "@/features/share/services/cardExport";
 
 import { musicService } from "@/features/music/services/musicService";
 import { trendService } from "@/features/trends/api/trendService";
@@ -33,6 +37,7 @@ jest.mock("@react-navigation/native", () => ({
 
 jest.mock("react-native-view-shot", () => ({ captureRef: jest.fn() }));
 jest.mock("@/features/share/services/cardExport", () => ({
+  shareCardToInstagramStories: jest.fn(),
   saveCardToGallery: jest.fn(),
   shareCardGeneric: jest.fn()
 }));
@@ -336,6 +341,20 @@ describe("TrendBuildScreen", () => {
       trendId: "trend-1"
     });
     firstTrendDraft.clear();
+  });
+
+  it("sends the card to Instagram Stories from its destination", async () => {
+    jest.mocked(captureRef).mockResolvedValue("file:///card.png");
+    jest.mocked(shareCardToInstagramStories).mockResolvedValueOnce("shared");
+    renderWithProviders(<TrendBuildScreen />);
+
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    fireEvent.press(await screen.findByTestId("trend-build-stories"));
+    await waitFor(() =>
+      expect(shareCardToInstagramStories).toHaveBeenCalledWith("file:///card.png")
+    );
+    expect(screen.getByText("Publicar no Recorda")).toBeTruthy();
   });
 
   it("shares or saves the card as a full HD image, without an account", async () => {
