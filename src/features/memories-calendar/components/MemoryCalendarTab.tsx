@@ -1,12 +1,14 @@
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { Button, ErrorState } from "@/components/ui";
 import { spacing } from "@/theme";
 
 import { useMemoryCalendar } from "../hooks/useMemoryCalendar";
-import { DayMemoriesViewerModal } from "./DayMemoriesViewerModal";
 import { MemoryCalendarGrid } from "./MemoryCalendarGrid";
 
 function currentMonth() {
@@ -15,15 +17,15 @@ function currentMonth() {
 }
 
 /**
- * The Calendar tab of the signed-in user's profile: the month grid, a skeleton of its days
- * while it loads, and the day viewer for a day with Recordas. The header stays on screen in
+ * The Calendar tab of a profile: the month grid and a skeleton of its days while it loads.
+ * Tapping a day with Recordas opens its first Recorda on the usual Recorda screen. The header stays on screen in
  * every state, so another month is always one arrow away.
  */
 export function MemoryCalendarTab({ userId }: Readonly<{ userId?: string }>) {
   const { t } = useTranslation();
   const [today] = useState(currentMonth);
   const [visibleMonth, setVisibleMonth] = useState(today);
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { month, year } = visibleMonth;
   const calendar = useMemoryCalendar(year, month, userId);
 
@@ -37,9 +39,10 @@ export function MemoryCalendarTab({ userId }: Readonly<{ userId?: string }>) {
           setVisibleMonth({ month: nextMonth, year: nextYear })
         }
         onSelectDay={(day) => {
-          if (day.count > 0) setSelectedDate(day.date);
+          if (day.count > 0 && day.first_recorda_id) {
+            navigation.navigate("PublishedRecorda", { postId: day.first_recorda_id });
+          }
         }}
-        selectedDate={selectedDate}
         year={year}
       />
       {calendar.isError ? (
@@ -52,14 +55,6 @@ export function MemoryCalendarTab({ userId }: Readonly<{ userId?: string }>) {
             variant="secondary"
           />
         </View>
-      ) : null}
-      {selectedDate ? (
-        <DayMemoriesViewerModal
-          date={selectedDate}
-          onClose={() => setSelectedDate(null)}
-          userId={userId}
-          visible
-        />
       ) : null}
     </View>
   );
