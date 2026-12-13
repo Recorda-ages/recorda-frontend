@@ -2,7 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type NativeScrollEvent,
@@ -16,7 +16,14 @@ import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { Button, ErrorState, Loading } from "@/components/ui";
+import {
+  Button,
+  ErrorState,
+  Loading,
+  type AnchorView,
+  measureAnchor,
+  type MenuAnchor
+} from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { MemoryCalendarTab } from "@/features/memories-calendar/components/MemoryCalendarTab";
 import { DynamicMetricsDashboard } from "@/features/memories-metrics/components/DynamicMetricsDashboard";
@@ -30,7 +37,7 @@ import { colors, spacing } from "@/theme";
 
 import { AvatarPickerMenu } from "../components/AvatarPickerMenu";
 import { MusicTastesSheet } from "../components/MusicTastesSheet";
-import { ProfileMenuSheet } from "../components/ProfileMenuSheet";
+import { OwnProfileMenu } from "../components/OwnProfileMenu";
 import { PROFILE_COVER_BODY_HEIGHT, ProfileCoverHeader } from "../components/ProfileCoverHeader";
 import { ProfileTabs, type ProfileTab } from "../components/ProfileTabs";
 import { canLoadMore, RecordaGrid } from "../components/RecordaGrid";
@@ -76,10 +83,13 @@ export function MyProfileScreen() {
   const [activeTab, setActiveTab] = useState<ProfileTab>("recordas");
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const [isAvatarMenuVisible, setIsAvatarMenuVisible] = useState(false);
+  const [avatarMenuAnchor, setAvatarMenuAnchor] = useState<MenuAnchor | null>(null);
   const [isRemoveDialogVisible, setIsRemoveDialogVisible] = useState(false);
   const [isRetrospectiveOpen, setIsRetrospectiveOpen] = useState(false);
   const [isMusicTastesOpen, setIsMusicTastesOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
+  const menuButtonRef = useRef<AnchorView>(null);
   const blurCount = useBlurCount(navigation);
 
   const uploadAvatar = useUploadAvatarMutation(myUserId ?? "");
@@ -152,10 +162,10 @@ export function MyProfileScreen() {
                 favoriteSong={toHeaderSong(data.favorite_song)}
                 name={data.name}
                 onOpenMusicTastes={() => setIsMusicTastesOpen(true)}
-                onEditCover={() => navigation.navigate("ProfileCoverEdit")}
-                onEditAvatar={() => {
+                onEditAvatar={(avatarView) => {
                   // One avatar operation at a time, so a DELETE can't land after a newer PUT.
                   if (!uploadAvatar.isPending && !removeAvatar.isPending) {
+                    measureAnchor(avatarView, setAvatarMenuAnchor);
                     setIsAvatarMenuVisible(true);
                   }
                 }}
@@ -171,8 +181,10 @@ export function MyProfileScreen() {
                 username={data.username}
               />
             }
+            anchorRect={avatarMenuAnchor}
             hasAvatar={Boolean(data.profile_picture_url)}
             onDismiss={() => setIsAvatarMenuVisible(false)}
+            onEditCover={() => navigation.navigate("ProfileCoverEdit")}
             onPick={(uri) => uploadAvatar.mutate(uri)}
             onRemove={() => setIsRemoveDialogVisible(true)}
             visible={isAvatarMenuVisible}
@@ -260,14 +272,19 @@ export function MyProfileScreen() {
           accessibilityLabel={t("profile.menu")}
           accessibilityRole="button"
           hitSlop={8}
-          onPress={() => setIsMenuOpen(true)}
+          onPress={() => {
+            measureAnchor(menuButtonRef.current, setMenuAnchor);
+            setIsMenuOpen(true);
+          }}
+          ref={menuButtonRef}
           style={styles.barButton}
           testID="profile-menu-button"
         >
           <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="dots-horizontal" />
         </Pressable>
       </View>
-      <ProfileMenuSheet
+      <OwnProfileMenu
+        anchor={menuAnchor}
         onClose={() => setIsMenuOpen(false)}
         onEditProfile={() => navigation.navigate("Account")}
         onSettings={() => navigation.navigate("Settings")}

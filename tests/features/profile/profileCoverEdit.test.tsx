@@ -137,9 +137,8 @@ describe("coverImagesFor", () => {
   });
 });
 
-describe("Editar capa button", () => {
-  it("shows on the cover only when the screen offers editing", () => {
-    const onEditCover = jest.fn();
+describe("Editar capa", () => {
+  it("is no longer a button on the cover; it lives in the avatar sheet", () => {
     render(
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={new QueryClient()}>
@@ -149,14 +148,14 @@ describe("Editar capa button", () => {
             coverImageUrls={[]}
             favoriteSong={null}
             name="Natalia"
-            onEditCover={onEditCover}
+            onEditAvatar={jest.fn()}
             username="natalia"
           />
         </QueryClientProvider>
       </I18nextProvider>
     );
-    fireEvent.press(screen.getByRole("button", { name: "Editar capa" }));
-    expect(onEditCover).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("profile-edit-cover")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Editar capa" })).toBeNull();
   });
 });
 

@@ -130,6 +130,31 @@ describe("AvatarPickerMenu", () => {
       renderMenu({ hasAvatar: false });
       expect(screen.queryByTestId("avatar-menu-remove")).toBeNull();
     });
+
+    it("offers Editar capa only when the screen can edit the cover", () => {
+      renderMenu();
+      expect(screen.queryByTestId("avatar-menu-cover")).toBeNull();
+    });
+
+    it("closes the sheet and opens the cover editor from Editar capa", () => {
+      const onDismiss = jest.fn();
+      const onEditCover = jest.fn();
+      render(
+        <AvatarPickerMenu
+          anchor={<></>}
+          hasAvatar={false}
+          onDismiss={onDismiss}
+          onEditCover={onEditCover}
+          onPick={jest.fn()}
+          onRemove={jest.fn()}
+          visible={true}
+        />,
+        { wrapper: makeWrapper(queryClient) }
+      );
+      fireEvent.press(screen.getByRole("button", { name: "Editar capa" }));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(onEditCover).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("gallery pick", () => {

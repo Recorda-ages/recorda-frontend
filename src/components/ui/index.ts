@@ -12,3 +12,10 @@ export { SCREEN_HEADER_HEIGHT, ScreenHeader } from "./ScreenHeader";
 export { ToastProvider, useToast } from "./ToastProvider";
 export { AppText, Text } from "./Text";
 export { GlassBackground, VIGNETTE_BASE_COLOR } from "./GlassBackground";
+export {
+  AnchoredMenu,
+  type AnchoredMenuItem,
+  type AnchorView,
+  measureAnchor,
+  type MenuAnchor
+} from "./AnchoredMenu";

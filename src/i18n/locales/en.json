@@ -436,6 +436,7 @@
     "back": "Back",
     "unavailable": "This profile isn't available.",
     "report": "Report profile",
+    "avatarMenuTitle": "Profile photo",
     "avatarMenuCamera": "Take photo",
     "avatarMenuGallery": "Choose from gallery",
     "avatarMenuRemove": "Remove photo",
