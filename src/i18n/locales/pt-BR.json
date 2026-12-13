@@ -835,6 +835,7 @@
     }
   },
   "camera": {
+    "adjustPhotoHint": "Pince ou arraste para ajustar",
     "permissionTitle": "Grave o momento e a trilha",
     "permissionMessage": "O Recorda usa a câmera para registrar o momento e o microfone para o áudio do vídeo.",
     "permissionAction": "Permitir acesso",

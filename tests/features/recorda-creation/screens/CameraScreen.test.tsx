@@ -588,6 +588,74 @@ describe("CameraScreen", () => {
     expect(mockSetMedia).toHaveBeenCalledWith({ type: "photo", uri: "file://compressed.jpg" });
   });
 
+  /** A responder event with these finger positions, as PanResponder reads it. */
+  function touchEvent(points: readonly (readonly [number, number])[], timestamp: number) {
+    const touches = points.map(([pageX, pageY], identifier) => ({ identifier, pageX, pageY }));
+    return {
+      nativeEvent: { changedTouches: touches, touches },
+      touchHistory: {
+        indexOfSingleActiveTouch: 0,
+        mostRecentTimeStamp: timestamp,
+        numberActiveTouches: touches.length,
+        touchBank: touches.map(({ pageX, pageY }) => ({
+          currentPageX: pageX,
+          currentPageY: pageY,
+          currentTimeStamp: timestamp,
+          previousPageX: pageX,
+          previousPageY: pageY,
+          previousTimeStamp: timestamp,
+          startPageX: pageX,
+          startPageY: pageY,
+          startTimeStamp: timestamp,
+          touchActive: true
+        }))
+      }
+    };
+  }
+
+  it("lets the person pinch the photo and posts the zoomed part", async () => {
+    await takePhoto();
+    await waitFor(() => expect(mockSetMedia).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("camera-adjust-hint")).toBeTruthy();
+
+    fireEvent(screen.getByTestId("camera-shot-photo"), "load", {
+      nativeEvent: { source: { height: 4000, width: 3000 } }
+    });
+    const stage = screen.getByTestId("camera-shot-adjust");
+    fireEvent(
+      stage,
+      "responderGrant",
+      touchEvent(
+        [
+          [100, 200],
+          [200, 200]
+        ],
+        1
+      )
+    );
+    fireEvent(
+      stage,
+      "responderMove",
+      touchEvent(
+        [
+          [50, 200],
+          [250, 200]
+        ],
+        2
+      )
+    );
+    await act(async () => {
+      fireEvent(stage, "responderRelease", touchEvent([], 3));
+    });
+
+    await waitFor(() => expect(mockSetMedia).toHaveBeenCalledTimes(2));
+    // Twice the spread is a 2x zoom: half of what the first, centered crop kept.
+    const [first, zoomed] = imageManipulatorMock.mockCrop.mock.calls.map(([rect]) => rect);
+    expect(zoomed.width).toBeCloseTo(first.width / 2, -1);
+    expect(zoomed.originX).toBeGreaterThan(first.originX);
+    expect(screen.queryByTestId("camera-adjust-hint")).toBeNull();
+  });
+
   it("keeps a video as recorded, without processing it", async () => {
     jest.useFakeTimers();
     await renderCamera();

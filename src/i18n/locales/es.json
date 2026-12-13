@@ -832,6 +832,7 @@
     }
   },
   "camera": {
+    "adjustPhotoHint": "Pellizca o arrastra para ajustar",
     "permissionTitle": "Graba el momento y su banda sonora",
     "permissionMessage": "Recorda usa la cámara para registrar el momento y el micrófono para el audio del video.",
     "permissionAction": "Permitir acceso",

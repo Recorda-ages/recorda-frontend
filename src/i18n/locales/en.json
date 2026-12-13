@@ -832,6 +832,7 @@
     }
   },
   "camera": {
+    "adjustPhotoHint": "Pinch or drag to adjust",
     "permissionTitle": "Capture the moment and its soundtrack",
     "permissionMessage": "Recorda uses the camera to capture the moment and the microphone for the video's audio.",
     "permissionAction": "Allow access",
