@@ -7,7 +7,7 @@ import { followService } from "@/features/follow/services/followService";
 import { reportService } from "@/features/moderation/services/reportService";
 import { memoryCalendarMock } from "@/features/memories-calendar/mocks/memoryCalendarMock";
 import { memoryCalendarService } from "@/features/memories-calendar/services/memoryCalendarService";
-import { PROFILE_AVATAR_CENTER_Y, UserProfileScreen } from "@/features/profile";
+import { UserProfileScreen } from "@/features/profile";
 import { userMetricsService } from "@/features/memories-metrics/services/userMetricsService";
 import { profileService } from "@/features/profile/services/profileService";
 import type { ProfileRead, RecordaGridItem, RecordaGridPage } from "@/features/profile/types";
@@ -332,24 +332,24 @@ describe("UserProfileScreen", () => {
       expect(screen.queryByTestId("profile-streak-hint")).toBeNull();
     });
 
-    it("titles the top bar with the user's name and goes back", async () => {
+    it("shows the name under the cover and goes back from the floating button", async () => {
       await renderProfile(makeProfile());
 
-      const titles = screen.getAllByText("Lucas Almeida");
-      expect(titles).toHaveLength(2);
-
+      expect(screen.getAllByText("Lucas Almeida")).toHaveLength(1);
       fireEvent.press(screen.getByRole("button", { name: "Voltar" }));
       expect(mockGoBack).toHaveBeenCalledTimes(1);
     });
 
-    it("draws the glow behind the layout, centered on the avatar", async () => {
+    it("uses the same cover header as the own profile, with the follow button in it", async () => {
       await renderProfile(makeProfile());
 
-      const glow = screen.getByTestId("profile-glow", { includeHiddenElements: true });
-      // Insets are 0 in tests: top bar (56) + avatar center (PROFILE_AVATAR_CENTER_Y) - half
-      // the glow (220). It sits outside the ScrollView, so scrolling can't clip it.
-      expect(glow).toHaveStyle({ top: 56 + PROFILE_AVATAR_CENTER_Y - 220 });
-      expect(within(screen.getByTestId("profile-header")).queryByTestId("profile-glow")).toBeNull();
+      const header = within(screen.getByTestId("profile-header"));
+      expect(screen.getByTestId("profile-cover", { includeHiddenElements: true })).toBeTruthy();
+      expect(header.getByRole("button", { name: /Seguir/ })).toBeTruthy();
+      expect(screen.queryByTestId("profile-glow", { includeHiddenElements: true })).toBeNull();
+      expect(
+        within(screen.getByTestId("user-profile-top-bar")).getByLabelText("Voltar")
+      ).toBeTruthy();
     });
 
     it("shows the user's favorite artist and genre chips", async () => {

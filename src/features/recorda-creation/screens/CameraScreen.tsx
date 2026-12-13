@@ -23,7 +23,7 @@ import { CapturedMedia, type CapturedShot } from "../components/CapturedMedia";
 import { GlossButton } from "../components/GlossButton";
 import { MusicPickerSheet } from "../components/MusicPickerSheet";
 import { useRecordaDraft } from "../context/RecordaDraftContext";
-import { cropPhotoToFrame } from "../utils/cropToFrame";
+import { cropPhotoToFrame, NO_PHOTO_ADJUST, type PhotoAdjust } from "../utils/cropToFrame";
 import { PinchZoomTracker } from "../utils/pinchZoom";
 
 const HOLD_THRESHOLD_MS = 300;
@@ -47,6 +47,10 @@ export function CameraScreen() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isMusicSheetOpen, setIsMusicSheetOpen] = useState(false);
   const isConfirmingRef = useRef(false);
+  // Only the latest crop lands in the draft, when the person keeps adjusting the photo.
+  const cropRequestRef = useRef(0);
+  // The hint goes away once the person has moved this photo.
+  const [adjustedUri, setAdjustedUri] = useState<string | null>(null);
   const draft = useRecordaDraft();
   // Continuar without a song opens the music sheet first, then goes on once one is picked.
   const continueAfterSongRef = useRef(false);
@@ -541,29 +545,38 @@ export function CameraScreen() {
     setShot(null);
   }
 
-  /** Prepares media as soon as it enters the frame, preserving a song chosen beforehand. */
-  async function prepareCapturedMedia(captured: CapturedShot) {
-    if (isConfirmingRef.current) return;
+  /**
+   * Prepares media as soon as it enters the frame, preserving a song chosen beforehand, and
+   * again each time the person zooms or moves the photo.
+   */
+  async function prepareCapturedMedia(captured: CapturedShot, adjust = NO_PHOTO_ADJUST) {
+    if (adjust === NO_PHOTO_ADJUST && isConfirmingRef.current) return;
 
+    const request = ++cropRequestRef.current;
     isConfirmingRef.current = true;
     setIsConfirming(true);
 
     try {
       const uri =
         captured.type === "photo"
-          ? await cropPhotoToFrame(captured.uri, frame.width / frame.height)
+          ? await cropPhotoToFrame(captured.uri, frame, adjust)
           : captured.uri;
 
-      draft.setMedia({ type: captured.type, uri });
+      if (request === cropRequestRef.current) draft.setMedia({ type: captured.type, uri });
     } catch (error) {
       console.log("erro ao preparar a mídia:", error);
     } finally {
-      isConfirmingRef.current = false;
-
-      if (isMountedRef.current) {
-        setIsConfirming(false);
+      if (request === cropRequestRef.current) {
+        isConfirmingRef.current = false;
+        if (isMountedRef.current) setIsConfirming(false);
       }
     }
+  }
+
+  function handlePhotoAdjust(adjust: PhotoAdjust) {
+    if (!shot || shot.type !== "photo") return;
+    setAdjustedUri(shot.uri);
+    void prepareCapturedMedia(shot, adjust);
   }
 
   function handleContinue() {
@@ -656,7 +669,7 @@ export function CameraScreen() {
         </Pressable>
         {/* Same rectangle as a post's media in the Feed: what is framed here is what is posted. */}
         <View
-          {...pinchHandlers}
+          {...(showsLiveCamera ? pinchHandlers : null)}
           style={[styles.frame, { borderRadius: frame.radius, height: frame.height }]}
           testID="camera-stage"
         >
@@ -686,7 +699,27 @@ export function CameraScreen() {
             />
           ) : null}
 
-          {shot ? <CapturedMedia active={isFocused && isForeground} shot={shot} /> : null}
+          {shot ? (
+            <CapturedMedia
+              active={isFocused && isForeground}
+              adjustable={
+                shot.type === "photo"
+                  ? {
+                      frame: { height: frame.height, width: frame.width },
+                      onAdjustEnd: handlePhotoAdjust
+                    }
+                  : undefined
+              }
+              shot={shot}
+            />
+          ) : null}
+
+          {shot?.type === "photo" && adjustedUri !== shot.uri ? (
+            <View pointerEvents="none" style={styles.adjustHint} testID="camera-adjust-hint">
+              <Icon color={colors.neutrals[100]} size={14} source="gesture-pinch" />
+              <AppText style={styles.adjustHintLabel}>{t("camera.adjustPhotoHint")}</AppText>
+            </View>
+          ) : null}
 
           {showsLiveCamera && canPickLens && !isRecording ? (
             <View style={styles.lenses} testID="camera-lens-picker">
@@ -864,6 +897,23 @@ const styles = StyleSheet.create({
     right: 22,
     top: 18,
     width: 39
+  },
+  adjustHint: {
+    alignItems: "center",
+    alignSelf: "center",
+    backgroundColor: withOpacity("#000000", 0.5),
+    borderRadius: 999,
+    bottom: 14,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    position: "absolute"
+  },
+  adjustHintLabel: {
+    color: colors.neutrals[100],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 12
   },
   frame: {
     backgroundColor: colors.neutrals[900],

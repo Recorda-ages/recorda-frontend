@@ -41,6 +41,7 @@ jest.mock("@/features/profile/components/AvatarPickerMenu", () => {
       anchor,
       hasAvatar,
       onDismiss,
+      onEditCover,
       onPick,
       onRemove,
       visible
@@ -58,6 +59,15 @@ jest.mock("@/features/profile/components/AvatarPickerMenu", () => {
                 onPick("file://compressed.jpg");
               }}
             />
+            {onEditCover ? (
+              <Pressable
+                testID="avatar-menu-cover"
+                onPress={() => {
+                  onDismiss();
+                  onEditCover();
+                }}
+              />
+            ) : null}
             {hasAvatar ? (
               <Pressable
                 testID="avatar-menu-remove"
@@ -599,6 +609,16 @@ describe("MyProfileScreen", () => {
 });
 
 describe("MyProfileScreen avatar", () => {
+  it("edits the cover from the avatar sheet, with no button on the cover", async () => {
+    mockGetMyProfile.mockResolvedValue(PROFILE);
+    await renderLoaded();
+
+    expect(screen.queryByTestId("profile-edit-cover")).toBeNull();
+    fireEvent.press(screen.getByTestId("profile-edit-avatar"));
+    fireEvent.press(await screen.findByTestId("avatar-menu-cover"));
+    expect(mockNavigate).toHaveBeenCalledWith("ProfileCoverEdit");
+  });
+
   it("removes the photo through the edit menu and the confirmation dialog", async () => {
     mockGetMyProfile.mockResolvedValue({ ...PROFILE, profile_picture_url: "/media/me.jpg" });
     mockDeleteAvatar.mockResolvedValue(undefined);

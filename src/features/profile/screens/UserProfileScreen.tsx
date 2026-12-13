@@ -30,8 +30,7 @@ import { ApiError } from "@/services/api";
 import { ProfileTrendsTab } from "@/features/trends";
 import { colors, fontFamily, radius, spacing } from "@/theme";
 
-import { ProfileGlow } from "../components/ProfileGlow";
-import { PROFILE_AVATAR_CENTER_Y, ProfileHeader } from "../components/ProfileHeader";
+import { PROFILE_COVER_BODY_HEIGHT, ProfileCoverHeader } from "../components/ProfileCoverHeader";
 import { ProfilePrivateNotice } from "../components/ProfilePrivateNotice";
 import { ProfileTabs, type ProfileTab } from "../components/ProfileTabs";
 import { useBlurCount } from "../hooks/useBlurCount";
@@ -43,8 +42,9 @@ import { useProfileRecordas } from "../hooks/useProfileRecordas";
 import { useUserProfile } from "../hooks/useUserProfile";
 import { profileMusicTastesQueryKey, profileRecordasQueryKey } from "../queryKeys";
 import type { ProfileRead } from "../types";
+import { coverImagesFor, profileCoverImages } from "../utils/profileCoverImages";
 
-const BAR_ICON_SIZE = 28;
+const BAR_ICON_SIZE = 22;
 const BAR_BUTTON_SIZE = 40;
 const TOP_BAR_HEIGHT = BAR_BUTTON_SIZE + spacing[2] * 2;
 const MENU_ICON_SIZE = 20;
@@ -52,9 +52,11 @@ const MENU_ICON_SIZE = 20;
 const LOAD_MORE_THRESHOLD = 400;
 
 /**
- * Another user's profile (#255). What the viewer may see comes only from
- * `can_view_content`; follow state and counters always come from the query, which the
- * follow mutation invalidates. The signed-in user is sent on to the Profile tab.
+ * Another user's profile (#255), with the same cover header as the own profile: the
+ * person's cover runs under the status bar and the back and menu buttons float over it.
+ * What the viewer may see comes only from `can_view_content`; follow state and counters
+ * always come from the query, which the follow mutation invalidates. The signed-in user is
+ * sent on to the Profile tab.
  */
 export function UserProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -145,58 +147,60 @@ export function UserProfileScreen() {
   return (
     <View style={styles.screen} testID="user-profile-screen">
       <StatusBar style="light" />
-      {/* Fixed behind the top bar and the scroll, centered on the avatar at rest. */}
-      <ProfileGlow centerY={insets.top + TOP_BAR_HEIGHT + PROFILE_AVATAR_CENTER_Y} />
-      <SafeAreaView edges={["top"]} style={styles.content}>
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityLabel={t("profile.back")}
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => navigation.goBack()}
-            style={styles.barButton}
-          >
-            <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="chevron-left" />
-          </Pressable>
-          <AppText numberOfLines={1} style={styles.topBarTitle} variant="headline4">
-            {data?.name ?? ""}
-          </AppText>
-          <Pressable
-            accessibilityLabel={t("feed.more")}
-            accessibilityRole="button"
-            disabled={!data}
-            hitSlop={8}
-            onPress={() => setIsMenuOpen(true)}
-            style={styles.barButton}
-          >
-            <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="dots-horizontal" />
-          </Pressable>
-        </View>
-
-        {data ? (
-          <ProfileContent
-            activeTab={activeTab}
-            blurCount={blurCount}
-            isRefreshing={isPullRefreshing}
-            onLoadMore={loadMore}
-            onPressRecorda={(recordaId) =>
-              navigation.navigate("ProfileRecordas", {
-                recordaId,
-                userId,
-                username: data.username
-              })
-            }
-            onRefresh={() => void refresh()}
-            onScroll={handleScroll}
-            onTabChange={setActiveTab}
-            profile={data}
-            recordas={recordas}
-            tastes={tastes.data}
-          />
-        ) : (
+      {data ? (
+        <ProfileContent
+          activeTab={activeTab}
+          blurCount={blurCount}
+          coverHeight={insets.top + PROFILE_COVER_BODY_HEIGHT}
+          isRefreshing={isPullRefreshing}
+          onLoadMore={loadMore}
+          onPressRecorda={(recordaId) =>
+            navigation.navigate("ProfileRecordas", {
+              recordaId,
+              userId,
+              username: data.username
+            })
+          }
+          onRefresh={() => void refresh()}
+          onScroll={handleScroll}
+          onTabChange={setActiveTab}
+          profile={data}
+          recordas={recordas}
+          refreshOffset={insets.top}
+          tastes={tastes.data}
+        />
+      ) : (
+        <View style={[styles.content, { paddingTop: insets.top + TOP_BAR_HEIGHT }]}>
           <ProfileStatus profile={profile} />
-        )}
-      </SafeAreaView>
+        </View>
+      )}
+
+      {/* Floats over the cover and stays put while the profile scrolls. */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.topBar, { top: insets.top + spacing[2] }]}
+        testID="user-profile-top-bar"
+      >
+        <Pressable
+          accessibilityLabel={t("profile.back")}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => navigation.goBack()}
+          style={styles.barButton}
+        >
+          <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="chevron-left" />
+        </Pressable>
+        <Pressable
+          accessibilityLabel={t("feed.more")}
+          accessibilityRole="button"
+          disabled={!data}
+          hitSlop={8}
+          onPress={() => setIsMenuOpen(true)}
+          style={styles.barButton}
+        >
+          <Icon color={colors.neutrals[100]} size={BAR_ICON_SIZE} source="dots-horizontal" />
+        </Pressable>
+      </View>
 
       {isMenuOpen ? (
         <ProfileMenu
@@ -215,6 +219,7 @@ export function UserProfileScreen() {
 type ProfileContentProps = Readonly<{
   activeTab: ProfileTab;
   blurCount: number;
+  coverHeight: number;
   isRefreshing: boolean;
   onLoadMore: () => void;
   onPressRecorda: (recordaId: string) => void;
@@ -223,12 +228,14 @@ type ProfileContentProps = Readonly<{
   onTabChange: (tab: ProfileTab) => void;
   profile: ProfileRead;
   recordas: ReturnType<typeof useProfileRecordas>;
+  refreshOffset: number;
   tastes: ProfileMusicChips | undefined;
 }>;
 
 function ProfileContent({
   activeTab,
   blurCount,
+  coverHeight,
   isRefreshing,
   onLoadMore,
   onPressRecorda,
@@ -237,11 +244,17 @@ function ProfileContent({
   onTabChange,
   profile,
   recordas,
+  refreshOffset,
   tastes
 }: ProfileContentProps) {
   const song = profile.favorite_song;
   const [isMusicTastesOpen, setIsMusicTastesOpen] = useState(false);
   const privateNotice = profile.can_view_content ? undefined : <ProfilePrivateNotice />;
+  const items = recordas.data?.pages.flatMap((page) => page.items) ?? [];
+  const coverImageUrls = coverImagesFor(
+    profile.cover,
+    profileCoverImages(song, tastes?.artists ?? [], profile.can_view_content ? items : [])
+  );
 
   return (
     <ScrollView
@@ -250,6 +263,7 @@ function ProfileContent({
       refreshControl={
         <RefreshControl
           onRefresh={onRefresh}
+          progressViewOffset={refreshOffset}
           refreshing={isRefreshing}
           tintColor={colors.neutrals[100]}
         />
@@ -258,7 +272,7 @@ function ProfileContent({
       showsVerticalScrollIndicator={false}
       testID="user-profile-scroll"
     >
-      <ProfileHeader
+      <ProfileCoverHeader
         actionSlot={
           <FollowButton
             size="block"
@@ -269,6 +283,8 @@ function ProfileContent({
         }
         avatarUrl={profile.profile_picture_url}
         counts={profile.can_view_content ? profile.counts : null}
+        coverHeight={coverHeight}
+        coverImageUrls={coverImageUrls}
         // First item of each, as on the own profile; tapping one opens them all.
         favoriteArtists={tastes?.artists.slice(0, 1)}
         favoriteGenres={tastes?.genres.slice(0, 1)}
@@ -285,7 +301,7 @@ function ProfileContent({
         name={profile.name}
         onOpenMusicTastes={() => setIsMusicTastesOpen(true)}
         songStopToken={blurCount}
-        streakSlot={<StreakBadge profile={profile} />}
+        streakSlot={<StreakBadge compact profile={profile} />}
         username={profile.username}
       />
       <MusicTastesSheet
@@ -309,7 +325,7 @@ function ProfileContent({
                 hasNextPage={recordas.hasNextPage}
                 isFetchNextPageError={recordas.isFetchNextPageError}
                 isFetchingNextPage={recordas.isFetchingNextPage}
-                items={recordas.data?.pages.flatMap((page) => page.items) ?? []}
+                items={items}
                 onLoadMore={onLoadMore}
                 onPressItem={onPressRecorda}
                 onRetry={() => void recordas.refetch()}
@@ -382,8 +398,13 @@ function ProfileMenu({
 }
 
 const styles = StyleSheet.create({
+  // Glass circle over the cover, as on the own profile.
   barButton: {
     alignItems: "center",
+    backgroundColor: "rgba(21,21,21,0.45)",
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: BAR_BUTTON_SIZE / 2,
+    borderWidth: 1,
     height: BAR_BUTTON_SIZE,
     justifyContent: "center",
     width: BAR_BUTTON_SIZE
@@ -422,24 +443,18 @@ const styles = StyleSheet.create({
     flex: 1
   },
   scrollContent: {
-    paddingBottom: spacing[6],
-    paddingHorizontal: spacing[5]
+    paddingBottom: spacing[6]
   },
   tabs: {
-    marginTop: spacing[6]
+    marginTop: spacing[4],
+    paddingHorizontal: spacing[5]
   },
   topBar: {
-    alignItems: "center",
     flexDirection: "row",
-    gap: spacing[2],
-    height: TOP_BAR_HEIGHT,
-    paddingHorizontal: spacing[3]
-  },
-  topBarTitle: {
-    color: colors.neutrals[100],
-    flex: 1,
-    fontFamily: fontFamily.primary.bold,
-    textAlign: "center"
+    justifyContent: "space-between",
+    left: spacing[4],
+    position: "absolute",
+    right: spacing[4]
   },
   unavailable: {
     color: colors.neutrals[100],

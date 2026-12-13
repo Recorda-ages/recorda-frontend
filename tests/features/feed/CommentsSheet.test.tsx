@@ -1,12 +1,14 @@
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Keyboard, type KeyboardEvent, StyleSheet } from "react-native";
 
 import { CommentsSheet } from "@/features/feed/components/CommentsSheet";
 
 jest.mock("@/features/auth/hooks/useCurrentUser", () => ({ useCurrentUser: () => null }));
+let mockComments: unknown[] = [];
 jest.mock("@/features/feed/hooks/useRecordaComments", () => ({
   useRecordaComments: () => ({
-    comments: { data: [], isError: false, isPending: false, refetch: jest.fn() },
+    comments: { data: mockComments, isError: false, isPending: false, refetch: jest.fn() },
     createComment: { isError: false, isPending: false, mutateAsync: jest.fn() },
     removeComment: { isError: false, isPending: false, mutate: jest.fn() }
   })
@@ -48,4 +50,46 @@ it("sits right on the keyboard and stays below the status bar", () => {
 
   act(() => listeners.keyboardWillHide({} as KeyboardEvent));
   expect(sheetStyle().height).toBe(closedHeight);
+});
+
+it("shows each commenter's photo beside the comment and opens the profile from it", () => {
+  mockComments = [
+    {
+      avatar_url: "https://cdn.example.com/ana.jpg",
+      comment_id: "c-1",
+      content: "Que música",
+      created_at: "2026-12-01T10:00:00Z",
+      user_id: "u-2",
+      username: "ana"
+    },
+    {
+      avatar_url: null,
+      comment_id: "c-2",
+      content: "Demais",
+      created_at: "2026-12-01T10:01:00Z",
+      user_id: "u-3",
+      username: "bia"
+    }
+  ];
+  const onOpenProfile = jest.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CommentsSheet
+        authorId="u-1"
+        onClose={jest.fn()}
+        onOpenProfile={onOpenProfile}
+        recordaId="r-1"
+        visible
+      />
+    </QueryClientProvider>
+  );
+
+  const photo = screen.getByTestId("comments-sheet-avatar-c-1", { includeHiddenElements: true });
+  expect(photo).toBeTruthy();
+  expect(
+    screen.getByTestId("comments-sheet-avatar-c-2", { includeHiddenElements: true })
+  ).toBeTruthy();
+  fireEvent.press(photo);
+  expect(onOpenProfile).toHaveBeenCalledWith("u-2");
+  mockComments = [];
 });

@@ -1,11 +1,11 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
-import { AppText, MarqueeText } from "@/components/ui";
+import { type AnchorView, AppText, MarqueeText } from "@/components/ui";
 import { resolveApiAssetUrl, useAuthImageSource } from "@/services/api";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 import { deezerImageAtSize } from "@/utils/deezerImage";
@@ -27,11 +27,12 @@ export const PROFILE_COVER_MAX_IMAGES = 4;
 const AVATAR_SIZE = 96;
 const AVATAR_OVERLAP = 50;
 const EDIT_BADGE_SIZE = 30;
-const EDIT_COVER_HEIGHT = 30;
 const PLAYER_ART_SIZE = 48;
 const PLAY_BUTTON_SIZE = 40;
 
 type ProfileCoverHeaderProps = Readonly<{
+  /** Under the name, e.g. the follow button on someone else's profile. */
+  actionSlot?: ReactNode;
   avatarUrl: string | null;
   avatarUploadingOverlay?: boolean;
   counts?: ProfileHeaderCounts | null;
@@ -43,9 +44,8 @@ type ProfileCoverHeaderProps = Readonly<{
   favoriteGenres?: readonly ProfileHeaderMusicItem[];
   favoriteSong: ProfileHeaderFavoriteSong | null;
   name: string;
-  onEditAvatar?: () => void;
-  /** Shows the "Editar capa" button on the cover. */
-  onEditCover?: () => void;
+  /** Gets the avatar view, so a menu can open from it. */
+  onEditAvatar?: (avatarView: AnchorView | null) => void;
   onPressFollowers?: () => void;
   onPressFollowing?: () => void;
   /** Changing it stops the favorite song preview, e.g. when another screen covers the profile. */
@@ -67,6 +67,7 @@ type ProfileCoverHeaderProps = Readonly<{
  * The screen draws the top buttons over the cover, so they stay reachable while scrolling.
  */
 export function ProfileCoverHeader({
+  actionSlot,
   avatarUploadingOverlay = false,
   avatarUrl,
   counts,
@@ -78,7 +79,6 @@ export function ProfileCoverHeader({
   name,
   onEditAvatar,
   onOpenMusicTastes,
-  onEditCover,
   onPressFollowers,
   onPressFollowing,
   songStopToken = 0,
@@ -92,23 +92,6 @@ export function ProfileCoverHeader({
   return (
     <View testID="profile-header">
       <ProfileCover height={coverHeight} imageUrls={coverImageUrls} />
-      {onEditCover ? (
-        <Pressable
-          accessibilityLabel={t("profile.cover.edit")}
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={onEditCover}
-          style={({ pressed }) => [
-            styles.editCover,
-            { top: coverHeight - AVATAR_OVERLAP - EDIT_COVER_HEIGHT - 12 },
-            pressed ? styles.editCoverPressed : null
-          ]}
-          testID="profile-edit-cover"
-        >
-          <Icon color={colors.neutrals[100]} size={15} source="image-edit-outline" />
-          <AppText style={styles.editCoverLabel}>{t("profile.cover.edit")}</AppText>
-        </Pressable>
-      ) : null}
 
       <View style={styles.body}>
         <View style={styles.identityRow}>
@@ -151,6 +134,8 @@ export function ProfileCoverHeader({
         <AppText numberOfLines={1} style={styles.username}>
           @{username}
         </AppText>
+
+        {actionSlot ? <View style={styles.action}>{actionSlot}</View> : null}
 
         {favoriteSong ? <FavoriteSongPlayer song={favoriteSong} stopToken={songStopToken} /> : null}
 
@@ -259,13 +244,14 @@ function CoverTile({ index, url }: Readonly<{ index: number; url: string }>) {
 type ProfileCoverAvatarProps = Readonly<{
   avatarUrl: string | null;
   name: string;
-  onEdit?: () => void;
+  onEdit?: (avatarView: AnchorView | null) => void;
   uploading: boolean;
 }>;
 
 function ProfileCoverAvatar({ avatarUrl, name, onEdit, uploading }: ProfileCoverAvatarProps) {
   const { t } = useTranslation();
   const source = useAuthImageSource(avatarUrl ? resolveApiAssetUrl(avatarUrl) : null);
+  const pressableRef = useRef<AnchorView>(null);
 
   const avatar = (
     <View style={styles.avatarRing}>
@@ -300,7 +286,8 @@ function ProfileCoverAvatar({ avatarUrl, name, onEdit, uploading }: ProfileCover
     <Pressable
       accessibilityLabel={t("profile.editAvatarA11y")}
       accessibilityRole="button"
-      onPress={onEdit}
+      onPress={() => onEdit(pressableRef.current)}
+      ref={pressableRef}
       testID="profile-edit-avatar"
     >
       {avatar}
@@ -378,26 +365,8 @@ function FavoriteSongPlayer({ song, stopToken }: FavoriteSongPlayerProps) {
 }
 
 const styles = StyleSheet.create({
-  editCover: {
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.45)",
-    borderColor: "rgba(255,255,255,0.18)",
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 6,
-    height: EDIT_COVER_HEIGHT,
-    paddingHorizontal: 12,
-    position: "absolute",
-    right: 16
-  },
-  editCoverLabel: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.semiBold,
-    fontSize: 12
-  },
-  editCoverPressed: {
-    opacity: 0.8
+  action: {
+    marginTop: spacing[3]
   },
   avatar: {
     borderRadius: AVATAR_SIZE / 2,

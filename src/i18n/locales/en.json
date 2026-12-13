@@ -436,6 +436,7 @@
     "back": "Back",
     "unavailable": "This profile isn't available.",
     "report": "Report profile",
+    "avatarMenuTitle": "Profile photo",
     "avatarMenuCamera": "Take photo",
     "avatarMenuGallery": "Choose from gallery",
     "avatarMenuRemove": "Remove photo",
@@ -864,6 +865,7 @@
     }
   },
   "camera": {
+    "adjustPhotoHint": "Pinch or drag to adjust",
     "permissionTitle": "Capture the moment and its soundtrack",
     "permissionMessage": "Recorda uses the camera to capture the moment and the microphone for the video's audio.",
     "permissionAction": "Allow access",

@@ -14,17 +14,35 @@ import {
   useWindowDimensions,
   View
 } from "react-native";
+import { Image } from "expo-image";
 import { Icon } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { DeleteCommentDialog } from "@/features/recorda-view/components/DeleteCommentDialog";
+import { useAuthImageSource } from "@/services/api";
 import { baseColors, colors, fontFamily, withOpacity } from "@/theme";
 
 import { type CommentsSource, useRecordaComments } from "../hooks/useRecordaComments";
 import type { FeedComment } from "../types";
 import { toFeedComment } from "../utils/toFeedComment";
+
+const AVATAR_SIZE = 32;
+
+/** The commenter's photo, or a neutral person icon. The author name beside it carries the label. */
+function CommentAvatar({ url }: Readonly<{ url?: string | null }>) {
+  const source = useAuthImageSource(url ?? null);
+  return (
+    <View style={styles.avatar}>
+      {source ? (
+        <Image source={source} style={StyleSheet.absoluteFill} />
+      ) : (
+        <Icon color={colors.neutrals[400]} size={18} source="account" />
+      )}
+    </View>
+  );
+}
 
 const COMMENT_MAX_LENGTH = 500;
 /** The sheet covers the screen from this fraction of its height down. */
@@ -139,6 +157,16 @@ export function CommentsSheet({
         ref={listRef}
         renderItem={({ item }) => (
           <View style={styles.comment} testID={`comments-sheet-item-${item.id}`}>
+            <Pressable
+              accessibilityElementsHidden
+              disabled={!item.userId}
+              hitSlop={4}
+              importantForAccessibility="no-hide-descendants"
+              onPress={() => item.userId && onOpenProfile(item.userId)}
+              testID={`comments-sheet-avatar-${item.id}`}
+            >
+              <CommentAvatar url={item.avatarUrl} />
+            </Pressable>
             <View style={styles.commentCopy}>
               <Pressable
                 accessibilityLabel={t("profile.openA11y", { username: item.username })}
@@ -307,6 +335,15 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 0,
     top: 0
+  },
+  avatar: {
+    alignItems: "center",
+    backgroundColor: colors.neutrals[800],
+    borderRadius: AVATAR_SIZE / 2,
+    height: AVATAR_SIZE,
+    justifyContent: "center",
+    overflow: "hidden",
+    width: AVATAR_SIZE
   },
   body: {
     flex: 1,
