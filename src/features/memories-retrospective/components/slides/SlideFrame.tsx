@@ -29,7 +29,8 @@ export function SlideFrame({ children, eyebrow, feature, subtitle, title }: Slid
       </Animated.View>
       {title ? (
         <Animated.View style={riseStyle(entrance(1))}>
-          <AppText style={styles.title} variant="headline2">
+          {/* A long artist name shrinks to two lines instead of pushing the slide down. */}
+          <AppText adjustsFontSizeToFit numberOfLines={2} style={styles.title} variant="headline2">
             {title}
           </AppText>
         </Animated.View>

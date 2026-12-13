@@ -77,6 +77,8 @@ export type TrendsStackParamList = SharedTabScreens & {
 };
 
 export type SearchStackParamList = SharedTabScreens & {
+  /** Who posted the most Recordas, opened from the Search tab's ranking section. */
+  Ranking: undefined;
   Search: undefined;
 };
 
@@ -149,6 +151,7 @@ export type RootStackParamList = RootRoutesParamList &
   MainTabParamList &
   FeedStackParamList &
   ProfileStackParamList &
+  SearchStackParamList &
   CreationStackParamList &
   AdminTabParamList &
   AdminReportsStackParamList &

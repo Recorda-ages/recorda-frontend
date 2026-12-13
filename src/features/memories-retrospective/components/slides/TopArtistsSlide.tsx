@@ -2,8 +2,8 @@ import { Image } from "expo-image";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
-import { AppText } from "@/components/ui";
-import { radius } from "@/theme";
+import { AppText, MarqueeText } from "@/components/ui";
+import { radius, typography } from "@/theme";
 
 import type { RetrospectiveStory } from "../../storyData";
 import { SlideFrame, slideStyles } from "./SlideFrame";
@@ -27,14 +27,18 @@ export function TopArtistsSlide({ artists, featuredSong }: TopArtistsSlideProps)
       {featuredSong ? (
         <View style={[slideStyles.card, slideStyles.row]} testID="retrospective-featured-song">
           <Image source={{ uri: featuredSong.cover_url }} style={styles.cover} />
-          <View>
+          {/* Takes the rest of the card: a long title scrolls instead of leaving the card. */}
+          <View style={styles.copy}>
             <AppText style={slideStyles.muted} variant="caption">
               {t("retrospective.featuredSong")}
             </AppText>
-            <AppText style={slideStyles.value} variant="headline4">
+            <MarqueeText
+              style={[typography.headline4, slideStyles.value]}
+              testID="retrospective-featured-song-title"
+            >
               {featuredSong.title}
-            </AppText>
-            <AppText style={slideStyles.muted} variant="body2">
+            </MarqueeText>
+            <AppText numberOfLines={1} style={slideStyles.muted} variant="body2">
               {featuredSong.artist_name}
             </AppText>
           </View>
@@ -52,6 +56,10 @@ export function TopArtistsSlide({ artists, featuredSong }: TopArtistsSlideProps)
 }
 
 const styles = StyleSheet.create({
+  copy: {
+    flex: 1,
+    minWidth: 0
+  },
   cover: {
     borderRadius: radius.md,
     height: 48,

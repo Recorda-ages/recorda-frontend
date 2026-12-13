@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, GlassBackground, ScreenHeader } from "@/components/ui";
+import { RankingSection } from "@/features/ranking";
 import { colors, fontFamily, spacing } from "@/theme";
 
 import { RecentSearches } from "../components/RecentSearches";
@@ -147,6 +148,12 @@ export function UserSearchScreen({ asTab = false }: UserSearchScreenProps = {}) 
             showsVerticalScrollIndicator={false}
           >
             {top}
+            {asTab ? (
+              <RankingSection
+                onOpenProfile={openProfile}
+                onOpenRanking={() => navigation.navigate("Ranking")}
+              />
+            ) : null}
             <SuggestedProfiles onOpenProfile={openProfile} />
             <WeeklyTrendMakers
               onOpenProfile={openProfile}

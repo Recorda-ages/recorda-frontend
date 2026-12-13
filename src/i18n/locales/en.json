@@ -760,6 +760,39 @@
       "days": "{{count}} d"
     }
   },
+  "ranking": {
+    "sectionTitle": "This week's ranking",
+    "seeAll": "See all",
+    "sectionEmpty": "No one you follow has posted this week yet. Post a Recorda to start the ranking.",
+    "title": "Ranking",
+    "back": "Back",
+    "you": "you",
+    "notRanked": "No Recordas in this period yet",
+    "recordas_one": "Recorda",
+    "recordas_other": "Recordas",
+    "recordasCount_one": "{{count}} Recorda",
+    "recordasCount_other": "{{count}} Recordas",
+    "firstPlace": "1st place",
+    "up": "▲ {{count}}",
+    "down": "▼ {{count}}",
+    "upA11y": "up {{count}} places",
+    "downA11y": "down {{count}} places",
+    "same": "same",
+    "rowA11y": "Place {{position}}, {{username}}, {{count}} Recordas",
+    "period": {
+      "week": "Week",
+      "month": "Month",
+      "all": "All time"
+    },
+    "scope": {
+      "friends": "Friends",
+      "all": "Everyone"
+    },
+    "empty": "No one has posted in this period yet.",
+    "loading": "Loading the ranking",
+    "loadError": "Couldn't load the ranking.",
+    "retry": "Try again"
+  },
   "userSearch": {
     "title": "Search",
     "subtitle": "Find people with your taste.",

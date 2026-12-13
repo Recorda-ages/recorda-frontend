@@ -760,6 +760,39 @@
       "days": "{{count}} d"
     }
   },
+  "ranking": {
+    "sectionTitle": "Ranking de la semana",
+    "seeAll": "Ver todo",
+    "sectionEmpty": "Nadie a quien sigues ha publicado esta semana. Publica un Recorda y abre el ranking.",
+    "title": "Ranking",
+    "back": "Volver",
+    "you": "tú",
+    "notRanked": "Aún sin Recordas en el período",
+    "recordas_one": "Recorda",
+    "recordas_other": "Recordas",
+    "recordasCount_one": "{{count}} Recorda",
+    "recordasCount_other": "{{count}} Recordas",
+    "firstPlace": "1.er lugar",
+    "up": "▲ {{count}}",
+    "down": "▼ {{count}}",
+    "upA11y": "subió {{count}} puestos",
+    "downA11y": "bajó {{count}} puestos",
+    "same": "igual",
+    "rowA11y": "Puesto {{position}}, {{username}}, {{count}} Recordas",
+    "period": {
+      "week": "Semana",
+      "month": "Mes",
+      "all": "Siempre"
+    },
+    "scope": {
+      "friends": "Amigos",
+      "all": "Todos"
+    },
+    "empty": "Nadie ha publicado en este período todavía.",
+    "loading": "Cargando el ranking",
+    "loadError": "No se pudo cargar el ranking.",
+    "retry": "Intentar de nuevo"
+  },
   "userSearch": {
     "title": "Buscar",
     "subtitle": "Encuentra gente con tu gusto.",
