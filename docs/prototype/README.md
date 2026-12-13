@@ -19,3 +19,7 @@ Ficaram de fora, por serem features novas: Trends, aba de busca, templates de ca
 
 - As prévias de áudio do perfil (`prototype_assets/profile-audio/`, cerca de 140 MB de trechos de músicas) não estão no repositório. No protótipo, essas prévias não tocam.
 - Capas de álbum e fontes são carregadas da internet (Deezer CDN e Google Fonts), então o protótipo precisa de conexão.
+
+## Outros protótipos
+
+- `adivinha-o-som/`: minijogo diário de adivinhar a música pelo começo da prévia. Inclui um protótipo animado e jogável (`index.html`) e a especificação para implementação (`README.md`).
