@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     alignSelf: "stretch"
   },
   veil: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "#0B0B0C"
   }
 });
