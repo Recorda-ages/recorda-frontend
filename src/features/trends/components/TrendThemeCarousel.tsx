@@ -15,7 +15,8 @@ const SWIPE_VELOCITY = 0.35;
 /** Distance between two cards, as a fraction of the card's width. The side cards peek in. */
 const STEP = 0.56;
 const SIDE_SCALE = 0.84;
-const SIDE_OPACITY = 0.45;
+/** How dark the side cards get. */
+const SIDE_DIM = 0.6;
 /** Past the first and last theme the row follows the finger at this rate. */
 const EDGE_RESISTANCE = 0.3;
 
@@ -128,11 +129,6 @@ export function TrendThemeCarousel({
                   height,
                   left: "50%",
                   marginLeft: -width / 2,
-                  opacity: position.interpolate({
-                    extrapolate: "clamp",
-                    inputRange: near,
-                    outputRange: [SIDE_OPACITY, 1, SIDE_OPACITY]
-                  }),
                   transform: [
                     {
                       translateX: position.interpolate({
@@ -154,6 +150,21 @@ export function TrendThemeCarousel({
               testID={selected ? "trend-theme-card" : `trend-theme-card-${option}`}
             >
               {renderCard(option, width)}
+              {/* Cards stay opaque (no text showing through another while sliding); the
+                  side ones are dimmed by a veil instead. */}
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.veil,
+                  {
+                    opacity: position.interpolate({
+                      extrapolate: "clamp",
+                      inputRange: near,
+                      outputRange: [SIDE_DIM, 0, SIDE_DIM]
+                    })
+                  }
+                ]}
+              />
               {selected ? (
                 <Animated.View
                   pointerEvents="none"
@@ -284,5 +295,9 @@ const styles = StyleSheet.create({
   },
   stage: {
     alignSelf: "stretch"
+  },
+  veil: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#0B0B0C"
   }
 });
