@@ -192,6 +192,36 @@ describe("NotificationsScreen", () => {
     expect(screen.queryByTestId("notification-thumbnail-n-follower")).toBeNull();
   });
 
+  it("shows trend notifications with the trend's card and opens the trend post", async () => {
+    serverPage = {
+      items: [
+        notification({
+          notification_id: "n-trend",
+          trend_image_url: "https://cdn.example.com/trend.jpg",
+          trend_response_id: "resp-1",
+          trend_title: "3 álbuns que contam",
+          type: "TREND_LIKE"
+        }),
+        notification({
+          notification_id: "n-trend-comment",
+          trend_response_id: "resp-2",
+          trend_title: null,
+          type: "TREND_COMMENT"
+        })
+      ],
+      unread_count: 2
+    };
+    renderScreen();
+
+    expect(await screen.findByTestId("notification-thumbnail-n-trend")).toBeTruthy();
+    expect(screen.getByText(/curtiu seu post na trend "3 álbuns que contam"/)).toBeTruthy();
+    // Without the trend's name the copy says just "Trend".
+    expect(screen.getByText(/comentou no seu post na trend "Trend"/)).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("notification-n-trend"));
+    expect(mockNavigate).toHaveBeenCalledWith("TrendResponse", { responseId: "resp-1" });
+  });
+
   it("does not show a Recorda photo on a removal notification", async () => {
     serverPage = {
       items: [
@@ -567,10 +597,61 @@ describe("NotificationsScreen", () => {
     fireEvent.press(screen.getByTestId("notification-n-like"));
     fireEvent.press(screen.getByTestId("notification-n-follower"));
 
-    expect(mockNavigate).toHaveBeenNthCalledWith(1, "PublishedRecorda", {
-      postId: "recorda-1"
-    });
-    expect(mockNavigate).toHaveBeenNthCalledWith(2, "UserProfile", { userId: "user-9" });
+    expect(mockNavigate).toHaveBeenNthCalledWith(
+      1,
+      "PublishedRecorda",
+      {
+        postId: "recorda-1"
+      },
+      { pop: true }
+    );
+    expect(mockNavigate).toHaveBeenNthCalledWith(
+      2,
+      "UserProfile",
+      { userId: "user-9" },
+      { pop: true }
+    );
+  });
+
+  it("opens the sender profile from their photo or name, and the Recorda from the rest", async () => {
+    serverPage = {
+      items: [
+        notification({
+          notification_id: "n-photo-like",
+          recorda_id: "recorda-1",
+          recorda_media_type: "PHOTO",
+          recorda_media_url: "https://cdn.example.com/photo.jpg",
+          type: "LIKE"
+        })
+      ],
+      unread_count: 0
+    };
+    renderScreen();
+    await screen.findByTestId("notification-n-photo-like");
+
+    const photo = screen.getByTestId("notification-sender-n-photo-like");
+    expect(photo).toHaveProp("accessibilityLabel", "Abrir o perfil de lucas_almeida");
+    fireEvent.press(photo);
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "UserProfile",
+      { userId: "user-9" },
+      { pop: true }
+    );
+
+    fireEvent.press(screen.getByTestId("notification-username-n-photo-like"));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "UserProfile",
+      { userId: "user-9" },
+      { pop: true }
+    );
+
+    fireEvent.press(screen.getByTestId("notification-thumbnail-n-photo-like"));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "PublishedRecorda",
+      { postId: "recorda-1" },
+      { pop: true }
+    );
+    expect(mockNavigate).toHaveBeenCalledTimes(3);
   });
 
   it("loads the next notification page at the end of the list", async () => {

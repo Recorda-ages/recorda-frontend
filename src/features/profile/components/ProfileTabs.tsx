@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AppText } from "@/components/ui";
 import { colors, fontFamily, spacing } from "@/theme";
 
-export type ProfileTab = "recordas" | "metrics" | "calendar";
+export type ProfileTab = "recordas" | "trends" | "metrics" | "calendar";
 
 type ProfileTabsProps = Readonly<{
   activeTab: ProfileTab;
@@ -16,13 +16,16 @@ type ProfileTabsProps = Readonly<{
   metricsContent?: ReactNode;
   /** Content of the Calendar tab. Left out, the tab shows a translated "coming soon". */
   calendarContent?: ReactNode;
+  /** Content of the Trends tab. Left out, the tab isn't shown at all. */
+  trendsContent?: ReactNode;
 }>;
 
 const SLIDE_DISTANCE = 48;
 const SLIDE_DURATION = 260;
 
-const TABS: { key: ProfileTab; labelKey: `profile.tabs.${ProfileTab}` }[] = [
+const ALL_TABS: { key: ProfileTab; labelKey: `profile.tabs.${ProfileTab}` }[] = [
   { key: "recordas", labelKey: "profile.tabs.recordas" },
+  { key: "trends", labelKey: "profile.tabs.trends" },
   { key: "metrics", labelKey: "profile.tabs.metrics" },
   { key: "calendar", labelKey: "profile.tabs.calendar" }
 ];
@@ -36,11 +39,13 @@ export function ProfileTabs({
   calendarContent,
   metricsContent,
   onChange,
-  recordasContent
+  recordasContent,
+  trendsContent
 }: ProfileTabsProps) {
   const { t } = useTranslation();
+  const hasTrends = trendsContent !== undefined;
+  const TABS = ALL_TABS.filter((tab) => tab.key !== "trends" || hasTrends);
   const activeIndex = TABS.findIndex((tab) => tab.key === activeTab);
-  const [progress] = useState(() => new Animated.Value(activeIndex));
   const [slide] = useState(() => new Animated.Value(1));
   const [direction] = useState(() => new Animated.Value(1));
   const [offset] = useState(() =>
@@ -52,12 +57,6 @@ export function ProfileTabs({
   const previousIndex = useRef(activeIndex);
 
   useEffect(() => {
-    Animated.spring(progress, {
-      bounciness: 0,
-      speed: 14,
-      toValue: activeIndex,
-      useNativeDriver: true
-    }).start();
     if (previousIndex.current === activeIndex) return;
     direction.setValue(activeIndex > previousIndex.current ? 1 : -1);
     previousIndex.current = activeIndex;
@@ -68,25 +67,21 @@ export function ProfileTabs({
       toValue: 1,
       useNativeDriver: true
     }).start();
-  }, [activeIndex, direction, progress, slide]);
+  }, [activeIndex, direction, slide]);
 
-  const slot =
-    activeTab === "recordas"
-      ? recordasContent
-      : activeTab === "metrics"
-        ? metricsContent
-        : calendarContent;
+  const slots: Record<ProfileTab, ReactNode> = {
+    calendar: calendarContent,
+    metrics: metricsContent,
+    recordas: recordasContent,
+    trends: trendsContent
+  };
+  const slot = slots[activeTab];
 
   return (
     <>
       <View accessibilityRole="tablist" style={styles.container}>
-        {TABS.map((tab, index) => {
+        {TABS.map((tab) => {
           const isActive = tab.key === activeTab;
-          const fill = progress.interpolate({
-            extrapolate: "clamp",
-            inputRange: [index - 1, index, index + 1],
-            outputRange: [0, 1, 0]
-          });
 
           return (
             <Pressable
@@ -97,19 +92,15 @@ export function ProfileTabs({
               style={styles.tab}
               testID={`profile-tab-${tab.key}`}
             >
-              <AppText style={[styles.label, isActive && styles.labelActive]} variant="buttonLarge">
+              <AppText
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                numberOfLines={1}
+                style={[styles.label, isActive && styles.labelActive]}
+                variant="buttonLarge"
+              >
                 {t(tab.labelKey)}
               </AppText>
-              <View style={styles.track}>
-                <Animated.View
-                  style={[
-                    styles.fill,
-                    { transformOrigin: index === 0 ? "right" : index === 2 ? "left" : "center" },
-                    { transform: [{ scaleX: fill }] }
-                  ]}
-                  testID={`profile-tabfill-${tab.key}`}
-                />
-              </View>
             </Pressable>
           );
         })}
@@ -142,14 +133,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[8],
     textAlign: "center"
   },
-  fill: {
-    backgroundColor: colors.primary[500],
-    bottom: 0,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: 0
-  },
   label: {
     color: colors.neutrals[100],
     fontFamily: fontFamily.primary.semiBold,
@@ -158,17 +141,12 @@ const styles = StyleSheet.create({
   labelActive: {
     color: colors.primary[500]
   },
+  // No indicator bar under the labels (profile v1, 12/03/2026): the active tab is the green one.
+  // Each tab is as wide as its label, sharing what is left, so "Calendário" fits on one line.
   tab: {
     alignItems: "center",
-    flex: 1,
-    gap: spacing[2],
-    paddingTop: spacing[3]
-  },
-  track: {
-    backgroundColor: colors.primary[800],
-    borderRadius: 2,
-    height: 4,
-    overflow: "hidden",
-    width: "100%"
+    flexGrow: 1,
+    justifyContent: "center",
+    minHeight: 44
   }
 });

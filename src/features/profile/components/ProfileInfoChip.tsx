@@ -4,7 +4,7 @@ import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
 import { AppText } from "@/components/ui";
-import { colors, radius, spacing } from "@/theme";
+import { colors, radius, spacing, withOpacity } from "@/theme";
 
 const CHIP_IMAGE_SIZE = 32;
 const ICON_SIZE = 18;
@@ -16,11 +16,15 @@ const VINYL_HOLE_SIZE = 8;
  * - `default`: music chips (song, artist, genre).
  * - `highlight`: same shape on a dark green background, e.g. an active streak.
  * - `muted`: the regular dark gray background with a discreet icon and label, e.g. no streak.
+ * - `accent`: the regular background with the icon in Recorda green on a soft green circle,
+ *   e.g. an active streak on the cover header.
  */
-export type ProfileInfoChipTone = "default" | "highlight" | "muted";
+export type ProfileInfoChipTone = "accent" | "default" | "highlight" | "muted";
 
 type ProfileInfoChipProps = Readonly<{
   accessibilityLabel: string;
+  /** Sized to its content (one scrolling row) instead of half the grid's width. */
+  compact?: boolean;
   /** Shown when there is no image. */
   icon: string;
   imageSource?: ImageSource;
@@ -38,6 +42,7 @@ type ProfileInfoChipProps = Readonly<{
  */
 export function ProfileInfoChip({
   accessibilityLabel,
+  compact = false,
   icon,
   imageSource,
   label,
@@ -91,7 +96,10 @@ export function ProfileInfoChip({
           <Icon color={toneStyle.iconColor} size={ICON_SIZE} source={icon} />
         </Animated.View>
       )}
-      <AppText numberOfLines={1} style={[styles.label, toneStyle.label]}>
+      <AppText
+        numberOfLines={1}
+        style={[styles.label, compact && styles.labelCompact, toneStyle.label]}
+      >
         {label}
       </AppText>
     </>
@@ -104,7 +112,7 @@ export function ProfileInfoChip({
         accessibilityRole="button"
         accessibilityState={{ selected: spinning }}
         onPress={onPress}
-        style={[styles.chip, toneStyle.chip]}
+        style={[styles.chip, compact && styles.chipCompact, toneStyle.chip]}
         testID={testID}
       >
         {content}
@@ -116,7 +124,7 @@ export function ProfileInfoChip({
     <View
       accessibilityLabel={accessibilityLabel}
       accessible
-      style={[styles.chip, toneStyle.chip]}
+      style={[styles.chip, compact && styles.chipCompact, toneStyle.chip]}
       testID={testID}
     >
       {content}
@@ -135,6 +143,9 @@ const styles = StyleSheet.create({
     paddingRight: spacing[3],
     width: "48%"
   },
+  chipCompact: {
+    width: "auto"
+  },
   icon: {
     alignItems: "center",
     justifyContent: "center"
@@ -146,6 +157,9 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1
+  },
+  labelCompact: {
+    maxWidth: 180
   },
   vinylHole: {
     backgroundColor: colors.neutrals[900],
@@ -159,6 +173,12 @@ const styles = StyleSheet.create({
 });
 
 const TONES = {
+  accent: {
+    chip: { backgroundColor: colors.secondary[900] },
+    icon: { backgroundColor: withOpacity(colors.primary[500], 0.16) },
+    iconColor: colors.primary[500],
+    label: { color: colors.neutrals[100] }
+  },
   default: {
     chip: { backgroundColor: colors.secondary[900] },
     icon: { backgroundColor: colors.primary[500] },

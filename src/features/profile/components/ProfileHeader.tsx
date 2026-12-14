@@ -76,6 +76,8 @@ type ProfileHeaderProps = Readonly<{
   headerRight?: ReactNode;
   /** Changing it stops the favorite song preview, e.g. when another screen covers the profile. */
   songStopToken?: number;
+  /** Opens every favorite artist and genre; the artist and genre chips become buttons. */
+  onOpenMusicTastes?: () => void;
 }>;
 
 /**
@@ -97,6 +99,7 @@ export function ProfileHeader({
   headerRight,
   name,
   onEditAvatar,
+  onOpenMusicTastes,
   onPressFollowers,
   onPressFollowing,
   songStopToken = 0,
@@ -194,7 +197,9 @@ export function ProfileHeader({
               imageUrl={artist.pictureUrl || null}
               key={`artist-${artist.id}`}
               label={artist.name}
+              onPress={onOpenMusicTastes}
               testID={`profile-favorite-artist-${artist.id}`}
+              vinyl={false}
             />
           ))}
           {favoriteGenres.map((genre) => (
@@ -205,7 +210,9 @@ export function ProfileHeader({
               imageUrl={null}
               key={`genre-${genre.id}`}
               label={genre.name}
+              onPress={onOpenMusicTastes}
               testID={`profile-favorite-genre-${genre.id}`}
+              vinyl={false}
             />
           ))}
         </View>
@@ -242,36 +249,43 @@ export function ProfileHeader({
 
 type ProfileChipProps = Readonly<{
   accessibilityLabel: string;
+  /** Sized to its content, for a single scrolling row instead of the two-column grid. */
+  compact?: boolean;
   fallbackIcon: string;
   imageUrl: string | null;
   label: string;
   onPress?: () => void;
   spinning?: boolean;
   testID: string;
+  /** Drawn as a spinning record; by default only a chip that plays (the favorite song). */
+  vinyl?: boolean;
 }>;
 
 /** Music chip: resolves the (authenticated) picture and draws a ProfileInfoChip. */
-function ProfileChip({
+export function ProfileChip({
   accessibilityLabel,
+  compact,
   fallbackIcon,
   imageUrl,
   label,
   onPress,
   spinning,
-  testID
+  testID,
+  vinyl = onPress !== undefined
 }: ProfileChipProps) {
   const imageSource = useAuthImageSource(imageUrl ? resolveApiAssetUrl(imageUrl) : null);
 
   return (
     <ProfileInfoChip
       accessibilityLabel={accessibilityLabel}
+      compact={compact}
       icon={fallbackIcon}
       imageSource={imageSource}
       label={label}
       onPress={onPress}
       spinning={spinning}
       testID={testID}
-      vinyl={onPress !== undefined}
+      vinyl={vinyl}
     />
   );
 }
@@ -279,19 +293,28 @@ function ProfileChip({
 type ProfileCountProps = Readonly<{
   /** Read only when the counter is pressable. */
   accessibilityHint?: string;
+  /** Smaller number and label, for the counters beside the avatar on the cover header. */
+  compact?: boolean;
   label: string;
   onPress?: () => void;
   testID?: string;
   value: number;
 }>;
 
-function ProfileCount({ accessibilityHint, label, onPress, testID, value }: ProfileCountProps) {
+export function ProfileCount({
+  accessibilityHint,
+  compact = false,
+  label,
+  onPress,
+  testID,
+  value
+}: ProfileCountProps) {
   const content = (
     <>
-      <AppText style={styles.countValue} variant="headline3">
+      <AppText style={[styles.countValue, compact && styles.countValueCompact]} variant="headline3">
         {value}
       </AppText>
-      <AppText style={styles.countLabel} variant="body2">
+      <AppText style={[styles.countLabel, compact && styles.countLabelCompact]} variant="body2">
         {label}
       </AppText>
     </>
@@ -371,11 +394,19 @@ const styles = StyleSheet.create({
   countLabel: {
     color: colors.neutrals[100]
   },
+  countLabelCompact: {
+    color: colors.neutrals[200],
+    fontSize: 12
+  },
   countPressed: {
     opacity: 0.7
   },
   countValue: {
     color: colors.neutrals[100]
+  },
+  countValueCompact: {
+    fontFamily: fontFamily.primary.bold,
+    fontSize: 19
   },
   counts: {
     flexDirection: "row",

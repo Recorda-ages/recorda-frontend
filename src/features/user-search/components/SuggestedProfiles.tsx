@@ -11,6 +11,7 @@ import { colors, fontFamily, spacing } from "@/theme";
 
 import { useUserSuggestions } from "../hooks/useUserSuggestions";
 import type { SuggestedUserItem } from "../types";
+import { SectionHeader } from "./SectionHeader";
 
 const AVATAR_SIZE = 64;
 
@@ -76,7 +77,7 @@ export function SuggestedProfiles({ onOpenProfile }: SuggestedProfilesProps) {
 
   return (
     <View style={styles.section} testID="suggested-profiles">
-      <AppText style={styles.title}>{t("userSearch.suggestions")}</AppText>
+      <SectionHeader title={t("userSearch.suggestions")} />
       <FlatList
         contentContainerStyle={styles.list}
         data={suggestions.data}
@@ -116,6 +117,8 @@ function SuggestedProfile({ item, onOpen, onToggleFollow, status }: SuggestedPro
         ? t("follow.requestedA11y", { username: item.username })
         : t("follow.followA11y", { username: item.username });
 
+  // The server scores affinity from 0 to 100.
+  const affinity = Math.round(Math.min(100, Math.max(0, item.affinity)));
   const [progress] = useState(() => new Animated.Value(1));
   const [animatedStatus, setAnimatedStatus] = useState(status);
 
@@ -148,13 +151,15 @@ function SuggestedProfile({ item, onOpen, onToggleFollow, status }: SuggestedPro
           onPress={onOpen}
           testID={`suggested-profile-${item.user_id}`}
         >
-          {avatarSource ? (
-            <Image contentFit="cover" source={avatarSource} style={styles.avatar} />
-          ) : (
-            <View style={[styles.avatar, styles.avatarFallback]}>
-              <Icon color={colors.neutrals[400]} size={32} source="account" />
-            </View>
-          )}
+          <View style={styles.ring}>
+            {avatarSource ? (
+              <Image contentFit="cover" source={avatarSource} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Icon color={colors.neutrals[400]} size={32} source="account" />
+              </View>
+            )}
+          </View>
         </Pressable>
         <Animated.View style={[styles.followBadge, { transform: [{ scale: badgeScale }] }]}>
           <Pressable
@@ -186,13 +191,30 @@ function SuggestedProfile({ item, onOpen, onToggleFollow, status }: SuggestedPro
       <AppText maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.username}>
         {item.username}
       </AppText>
+      <AppText
+        accessibilityLabel={t("userSearch.affinityA11y", { value: affinity })}
+        maxFontSizeMultiplier={1.3}
+        style={styles.affinity}
+      >
+        {t("userSearch.affinity", { value: affinity })}
+      </AppText>
     </View>
   );
 }
 
+const RING = 3;
+
 const styles = StyleSheet.create({
+  affinity: {
+    color: colors.primary[300],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11,
+    marginTop: -4
+  },
   avatar: {
+    borderColor: "#0C1512",
     borderRadius: AVATAR_SIZE / 2,
+    borderWidth: 2,
     height: AVATAR_SIZE,
     width: AVATAR_SIZE
   },
@@ -202,10 +224,10 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   // Explicit height: a horizontal list inside an auto-height parent can collapse to zero
-  // on the new architecture. Covers avatar + badge overhang + gap + one line of username.
+  // on the new architecture. Covers ring + avatar + gap + username + affinity.
   carousel: {
     flexGrow: 0,
-    height: AVATAR_SIZE + 4 + spacing[2] + 20
+    height: AVATAR_SIZE + RING * 2 + spacing[2] + 20 + 16
   },
   followBadge: {
     backgroundColor: colors.primary[500],
@@ -223,7 +245,7 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: spacing[3],
-    paddingHorizontal: spacing[4]
+    paddingHorizontal: 20
   },
   loading: {
     paddingVertical: spacing[4]
@@ -231,24 +253,21 @@ const styles = StyleSheet.create({
   profile: {
     alignItems: "center",
     gap: spacing[2],
-    width: AVATAR_SIZE + spacing[2]
+    width: AVATAR_SIZE + RING * 2 + spacing[2]
+  },
+  ring: {
+    borderColor: colors.primary[400],
+    borderRadius: (AVATAR_SIZE + RING * 2) / 2,
+    borderWidth: RING,
+    padding: 0
   },
   section: {
-    flexShrink: 0,
-    gap: spacing[3],
-    paddingBottom: spacing[2],
-    paddingTop: spacing[3]
-  },
-  title: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.semiBold,
-    fontSize: 16,
-    paddingHorizontal: spacing[4]
+    flexShrink: 0
   },
   username: {
     color: colors.neutrals[100],
     fontSize: 12,
-    maxWidth: AVATAR_SIZE + spacing[2],
+    maxWidth: AVATAR_SIZE + RING * 2 + spacing[2],
     textAlign: "center"
   }
 });

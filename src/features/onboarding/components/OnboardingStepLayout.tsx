@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AppText } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 import { baseColors, colors, fontFamily, spacing } from "@/theme";
 
 type OnboardingStepLayoutProps = {
@@ -127,35 +127,12 @@ export function OnboardingStepLayout({
               {t("onboarding.selectedCount", { count: selectionCount })}
             </AppText>
           ) : null}
-          <Pressable
-            accessibilityLabel={continueLabel}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: continueDisabled }}
+          <Button
             disabled={continueDisabled}
+            label={continueLabel}
             onPress={onContinue}
-            style={({ pressed }) => [
-              styles.continueButton,
-              continueDisabled ? styles.continueButtonDisabled : styles.continueButtonEnabled,
-              pressed ? styles.continueButtonPressed : undefined
-            ]}
             testID={continueTestID}
-          >
-            <View style={styles.continueContent}>
-              <AppText
-                style={
-                  continueDisabled ? styles.continueLabelDisabled : styles.continueLabelEnabled
-                }
-                variant="buttonLarge"
-              >
-                {continueLabel}
-              </AppText>
-              <Icon
-                color={continueDisabled ? colors.neutrals[400] : colors.primary[500]}
-                size={24}
-                source="chevron-right"
-              />
-            </View>
-          </Pressable>
+          />
         </View>
       </View>
     </SafeAreaView>
@@ -172,37 +149,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingBottom: spacing[6],
     paddingHorizontal: spacing[4]
-  },
-  continueButton: {
-    alignItems: "center",
-    backgroundColor: "rgba(0, 226, 169, 0.05)",
-    borderRadius: 100,
-    borderWidth: 1.5,
-    justifyContent: "center",
-    minHeight: 58,
-    width: "100%"
-  },
-  continueButtonDisabled: {
-    borderColor: colors.neutrals[400]
-  },
-  continueButtonEnabled: {
-    borderColor: colors.primary[500]
-  },
-  continueButtonPressed: {
-    opacity: 0.82
-  },
-  continueContent: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing[2]
-  },
-  continueLabelDisabled: {
-    color: colors.neutrals[400],
-    lineHeight: 26
-  },
-  continueLabelEnabled: {
-    color: colors.primary[500],
-    lineHeight: 26
   },
   description: {
     gap: spacing[2]

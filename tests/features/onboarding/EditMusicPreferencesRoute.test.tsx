@@ -29,11 +29,13 @@ let mockNavigation: {
   getState: jest.Mock;
 };
 let mockShouldPreventRemoval = false;
+let mockRouteParams: { startAt?: "song" } | undefined;
 let mockRemovalCallback: ((event: { data: { action: NavigationAction } }) => void) | undefined;
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => mockNavigation,
+  useRoute: () => ({ params: mockRouteParams }),
   usePreventRemove: (
     shouldPrevent: boolean,
     callback: (event: { data: { action: NavigationAction } }) => void
@@ -213,6 +215,17 @@ it("preselects saved artists and genres that load with the user's preferences", 
   await screen.findByText("ETAPA 2 DE 3");
 
   expect(screen.getByRole("checkbox", { name: "Genre One" })).toBeChecked();
+});
+
+it("opens straight on the favorite song from the profile, and back leaves", async () => {
+  mockRouteParams = { startAt: "song" };
+  renderRoute();
+
+  expect(await screen.findByText("ETAPA 3 DE 3")).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Saved song, Saved artist" })).toBeChecked();
+  fireEvent.press(screen.getByRole("button", { name: "Voltar para gêneros" }));
+  expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+  mockRouteParams = undefined;
 });
 
 it("keeps a local draft across steps, preselects a saved song, saves, and refreshes dependent queries", async () => {

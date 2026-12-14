@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { StatusBar } from "expo-status-bar";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -22,17 +22,20 @@ import { AUTH_TOKEN_KEY } from "@/services/api/authClient";
 import { AUTH_TOKEN_QUERY_KEY } from "@/services/api/useAuthImageSource";
 import { ApiError } from "@/services/api/errors";
 import { secureStorage } from "@/services/storage/secureStorage";
-import { baseColors, colors } from "@/theme/colors";
-import { fontFamily } from "@/theme/typography";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "Splash">;
 
-type SplashDestination = PostAuthDestination | "Login";
+type SplashDestination = PostAuthDestination | "Login" | "Welcome";
 
 export const SPLASH_TIMEOUT_MS = 5000;
-// Keeps the splash on screen for at least this long, even when the session
-// check resolves almost instantly (e.g. no saved token).
-export const SPLASH_MIN_DURATION_MS = 1500;
+// No hold: this screen only checks the session, looking exactly like the native splash,
+// so the first screen anyone sees is where it leads (the welcome screen without a session).
+export const SPLASH_MIN_DURATION_MS = 0;
+
+const SPLASH_ICON = require("../../../../assets/splash-icon.png");
+/** Same as the native splash in app.json (`imageWidth` and `backgroundColor`). */
+const NATIVE_SPLASH_WIDTH = 220;
+const NATIVE_SPLASH_BACKGROUND = "#151515";
 
 export function SplashScreen() {
   const { t } = useTranslation();
@@ -85,7 +88,8 @@ export function SplashScreen() {
         await restoreSavedLanguage();
 
         if (!token) {
-          finish("Login");
+          // No session: the welcome screen, where a first trend can be made without one.
+          finish("Welcome");
           return;
         }
 
@@ -135,57 +139,26 @@ export function SplashScreen() {
   }, [navigateOnce]);
 
   return (
-    <View testID="splash-screen-container" style={styles.container}>
+    <View
+      accessibilityLabel={t("splash.logo")}
+      style={styles.container}
+      testID="splash-screen-container"
+    >
       <StatusBar style="light" />
-      <Image
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        resizeMode="contain"
-        source={require("@/assets/images/glow.png")}
-        style={styles.radialGlowTop}
-      />
-      <Image
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        resizeMode="contain"
-        source={require("@/assets/images/glow.png")}
-        style={styles.radialGlowBottom}
-      />
-      <Text style={styles.logoText}>{t("splash.logo")}</Text>
+      <Image resizeMode="contain" source={SPLASH_ICON} style={styles.icon} testID="splash-icon" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    alignItems: "center",
+    backgroundColor: NATIVE_SPLASH_BACKGROUND,
     flex: 1,
-    backgroundColor: baseColors.black,
-    justifyContent: "center",
-    alignItems: "center"
+    justifyContent: "center"
   },
-  radialGlowTop: {
-    position: "absolute",
-    top: -190,
-    left: -210,
-    width: 520,
-    height: 520,
-    opacity: 0.48,
-    pointerEvents: "none"
-  },
-  radialGlowBottom: {
-    position: "absolute",
-    bottom: -190,
-    right: -210,
-    width: 520,
-    height: 520,
-    opacity: 0.42,
-    pointerEvents: "none",
-    transform: [{ rotate: "180deg" }]
-  },
-  logoText: {
-    color: colors.primary[500],
-    fontSize: 54,
-    fontFamily: fontFamily.display.boldItalic,
-    letterSpacing: 0
+  icon: {
+    height: NATIVE_SPLASH_WIDTH,
+    width: NATIVE_SPLASH_WIDTH
   }
 });

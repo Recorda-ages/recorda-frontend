@@ -10,7 +10,7 @@ import type {
 
 export async function getMusicPreferences(signal?: AbortSignal): Promise<MusicPreferences> {
   const response = await authApiClient.get<MusicPreferencesResponse>(
-    "/users/me/music-preferences",
+    "/users/me/music-preferences?allow_incomplete=true",
     { signal }
   );
 
@@ -25,13 +25,15 @@ export async function getMusicPreferences(signal?: AbortSignal): Promise<MusicPr
       name: item.name,
       pictureUrl: item.picture_url ?? undefined
     })),
-    track: {
-      id: response.favorite_track.deezer_id,
-      title: response.favorite_track.title,
-      artist: response.favorite_track.artist_name,
-      artworkUrl: response.favorite_track.cover_url || undefined,
-      previewUrl: response.favorite_track.preview_url ?? undefined
-    }
+    track: response.favorite_track
+      ? {
+          id: response.favorite_track.deezer_id,
+          title: response.favorite_track.title,
+          artist: response.favorite_track.artist_name,
+          artworkUrl: response.favorite_track.cover_url || undefined,
+          previewUrl: response.favorite_track.preview_url ?? undefined
+        }
+      : null
   };
 }
 
@@ -64,6 +66,7 @@ function toMusicTrack(track: {
 }
 
 export async function saveMusicPreferences(preferences: MusicPreferences): Promise<void> {
+  if (!preferences.track) throw new Error("Select a favorite track before saving preferences");
   await authApiClient.post("/users/me/music-preferences", {
     genres: preferences.genres.map(toMusicItem),
     artists: preferences.artists.map(toMusicItem),

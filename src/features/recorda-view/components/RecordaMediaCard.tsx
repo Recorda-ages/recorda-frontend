@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
 
-import { AppText } from "@/components/ui";
+import { AppText, MarqueeText } from "@/components/ui";
 import { baseColors, colors, fontFamily, radius, spacing } from "@/theme";
 
 type RecordaMediaCardProps = {
@@ -35,10 +35,10 @@ export function RecordaMediaCard({
         />
         <View style={styles.author}>
           <AppText style={styles.username}>{username}</AppText>
-          <AppText numberOfLines={1} style={styles.song}>
+          <MarqueeText style={styles.song}>
             <AppText style={styles.songTitle}>{songTitle}</AppText>
             {" • " + artistName}
-          </AppText>
+          </MarqueeText>
         </View>
         <Icon color={colors.neutrals[100]} size={24} source="dots-horizontal" />
       </View>

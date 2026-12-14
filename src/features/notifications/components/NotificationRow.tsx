@@ -16,6 +16,8 @@ const DAY_MS = 24 * HOUR_MS;
 type NotificationRowProps = Readonly<{
   item: NotificationItem;
   onPress?: () => void;
+  /** Opens the sender's profile from their photo or name; the rest of the row keeps `onPress`. */
+  onSenderPress?: () => void;
   onRespond: (decision: FollowRequestDecision) => void;
   responding: boolean;
 }>;
@@ -56,6 +58,22 @@ function NotificationIndicator({
 }
 
 function RecordaThumbnail({ item }: Readonly<{ item: NotificationItem }>) {
+  if (item.trend_image_url) {
+    return (
+      <View style={styles.thumbnail} testID={`notification-thumbnail-${item.notification_id}`}>
+        <Image
+          contentFit="cover"
+          source={{ uri: item.trend_image_url }}
+          style={StyleSheet.absoluteFill}
+          transition={150}
+        />
+      </View>
+    );
+  }
+  return <RecordaMediaThumbnail item={item} />;
+}
+
+function RecordaMediaThumbnail({ item }: Readonly<{ item: NotificationItem }>) {
   const isVideo = item.recorda_media_type === "VIDEO";
   const photoSource = useAuthImageSource(
     !isVideo && item.recorda_media_url ? resolveApiAssetUrl(item.recorda_media_url) : null
@@ -91,7 +109,13 @@ function nonBlankOrFallback(value: string | null | undefined, fallback: string) 
   return value?.trim() || fallback;
 }
 
-export function NotificationRow({ item, onPress, onRespond, responding }: NotificationRowProps) {
+export function NotificationRow({
+  item,
+  onPress,
+  onRespond,
+  onSenderPress,
+  responding
+}: NotificationRowProps) {
   const { t } = useTranslation();
   const elapsed = elapsedSince(item.created_at);
   const isContentRemoved = item.type === "CONTENT_REMOVED";
@@ -108,14 +132,32 @@ export function NotificationRow({ item, onPress, onRespond, responding }: Notifi
     t("notifications.removalReasonFallback")
   );
 
+  const indicator = (
+    <NotificationIndicator
+      avatarUrl={avatarUrl}
+      isContentRemoved={isContentRemoved}
+      notificationId={item.notification_id}
+      username={username}
+    />
+  );
+  const senderPress = isContentRemoved ? undefined : onSenderPress;
+
   const content = (
     <>
-      <NotificationIndicator
-        avatarUrl={avatarUrl}
-        isContentRemoved={isContentRemoved}
-        notificationId={item.notification_id}
-        username={username}
-      />
+      {senderPress ? (
+        <Pressable
+          accessibilityLabel={t("notifications.openProfile", { username })}
+          accessibilityRole="button"
+          hitSlop={4}
+          onPress={senderPress}
+          style={({ pressed }) => pressed && styles.pressed}
+          testID={`notification-sender-${item.notification_id}`}
+        >
+          {indicator}
+        </Pressable>
+      ) : (
+        indicator
+      )}
 
       <View style={styles.body}>
         <AppText numberOfLines={isContentRemoved ? undefined : 2} style={styles.message}>
@@ -126,8 +168,20 @@ export function NotificationRow({ item, onPress, onRespond, responding }: Notifi
             })
           ) : (
             <>
-              {username ? <AppText style={styles.username}>{username} </AppText> : null}
-              {t(`notifications.types.${item.type}`)}
+              {username ? (
+                <AppText
+                  accessibilityRole={senderPress ? "link" : undefined}
+                  onPress={senderPress}
+                  style={styles.username}
+                  suppressHighlighting
+                  testID={`notification-username-${item.notification_id}`}
+                >
+                  {username}{" "}
+                </AppText>
+              ) : null}
+              {t(`notifications.types.${item.type}`, {
+                trend: item.trend_title?.trim() || t("trends.label")
+              })}
             </>
           )}
         </AppText>

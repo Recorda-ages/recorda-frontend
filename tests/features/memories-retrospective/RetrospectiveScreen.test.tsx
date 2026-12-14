@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
-import { RetrospectiveButton } from "@/features/memories-retrospective/components/RetrospectiveButton";
+import { RetrospectivePill } from "@/features/memories-retrospective/components/RetrospectivePill";
 import { retrospectiveServiceMock } from "@/features/memories-retrospective/mocks/retrospectiveMock";
 import {
   RetrospectiveScreen,
@@ -54,12 +55,25 @@ it("opens on the first slide and plays the featured song in a loop", async () =>
   await flush();
 
   expect(step(1)).toBeTruthy();
-  expect(screen.getByText("28 Recordas")).toBeTruthy();
+  expect(screen.getByLabelText("28 Recordas")).toBeTruthy();
   expect(screen.getAllByTestId(/^story-progress-segment-/)).toHaveLength(5);
   expect(authApiClient.get).toHaveBeenCalledWith("/api/v1/music/tracks/3135556/preview");
   expect(mockAudioPlayer.replace).toHaveBeenCalledWith(FRESH_PREVIEW);
   expect(mockAudioPlayer.loop).toBe(true);
   expect(mockAudioPlayer.play).toHaveBeenCalled();
+});
+
+it("counts the total up to the number of Recordas and moves the needle along Side A", async () => {
+  renderStory();
+  await flush();
+
+  advance(1600);
+  expect(screen.getByText("28")).toBeTruthy();
+  expect(screen.getByText("LADO A")).toBeTruthy();
+  expect(screen.getByText("A1")).toBeTruthy();
+
+  advance(SLIDE_DURATION_MS);
+  expect(screen.getByText("A2")).toBeTruthy();
 });
 
 it("advances every five seconds and closes after the last slide", async () => {
@@ -129,7 +143,7 @@ it("shows the five themed slides with the six metrics", async () => {
   await flush();
   const next = () => fireEvent.press(screen.getByLabelText("Próximo slide"));
 
-  expect(screen.getByText("28 Recordas")).toBeTruthy();
+  expect(screen.getByLabelText("28 Recordas")).toBeTruthy();
   next();
   expect(screen.getByText("Harder, Better, Faster, Stronger")).toBeTruthy();
   expect(screen.getByText("The Beatles")).toBeTruthy();
@@ -262,11 +276,67 @@ it("renders nothing while not visible", () => {
   expect(screen.queryByTestId("retrospective-screen")).toBeNull();
 });
 
-it("opens the retrospective from the button", () => {
+it("opens the retrospective from the pill", () => {
   const onPress = jest.fn();
-  render(<RetrospectiveButton onPress={onPress} size={28} />);
+  render(<RetrospectivePill onPress={onPress} year={2026} />);
 
+  expect(screen.getByText("Seu 2026")).toBeTruthy();
+  expect(screen.getByText("Ouvir")).toBeTruthy();
   fireEvent.press(screen.getByLabelText("Abrir retrospectiva"));
 
   expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+/** How full a segment's bar is, from 0 to 1, whatever the bar animates (width or scale). */
+function fillOf(index: number) {
+  const fill = screen.getByTestId(`story-progress-fill-${index}`);
+  const style = StyleSheet.flatten(fill.props.style) as {
+    transform?: { scaleX?: number }[];
+    width?: number | string;
+  };
+  const scale = style.transform?.find((entry) => entry.scaleX !== undefined)?.scaleX;
+  if (scale !== undefined) return scale;
+  return typeof style.width === "string" ? parseFloat(style.width) / 100 : Number(style.width);
+}
+
+function expectBarAt(active: number, total: number) {
+  expect(step(active + 1)).toBeTruthy();
+  for (let index = 0; index < total; index++) {
+    expect(screen.getByTestId(`story-progress-segment-${index}`)).toHaveProp("accessibilityState", {
+      selected: index === active
+    });
+    if (index < active) expect(fillOf(index)).toBe(1);
+    if (index > active) expect(fillOf(index)).toBe(0);
+  }
+  const current = fillOf(active);
+  expect(current).toBeGreaterThanOrEqual(0);
+  expect(current).toBeLessThan(1);
+}
+
+it("keeps the bar in step with the slide through quick taps back and forth", async () => {
+  renderStory();
+  await flush();
+  const next = screen.getByTestId("retrospective-next");
+  const previous = screen.getByTestId("retrospective-previous");
+
+  // Taps mid-slide, a pause and a timer-driven advance, in a burst.
+  const moves: [() => void, number][] = [
+    [() => fireEvent.press(next), 1],
+    [() => advance(SLIDE_DURATION_MS / 2), 1],
+    [() => fireEvent.press(next), 2],
+    [() => fireEvent.press(next), 3],
+    [() => fireEvent.press(previous), 2],
+    [() => fireEvent(next, "longPress"), 2],
+    [() => advance(SLIDE_DURATION_MS * 2), 2],
+    [() => fireEvent(next, "pressOut"), 2],
+    [() => fireEvent.press(previous), 1],
+    [() => fireEvent.press(previous), 0],
+    [() => fireEvent.press(previous), 0],
+    [() => advance(SLIDE_DURATION_MS), 1],
+    [() => fireEvent.press(next), 2]
+  ];
+  for (const [move, active] of moves) {
+    move();
+    expectBarAt(active, 5);
+  }
 });

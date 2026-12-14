@@ -12,7 +12,7 @@ import { AUTH_TOKEN_QUERY_KEY } from "@/services/api/useAuthImageSource";
 import { paperTheme } from "@/theme";
 
 const mockGetMonthCalendar = jest.fn();
-const mockViewer = jest.fn();
+const mockNavigate = jest.fn();
 
 jest.mock("@/features/memories-calendar/services/memoryCalendarService", () => ({
   memoryCalendarService: {
@@ -21,21 +21,10 @@ jest.mock("@/features/memories-calendar/services/memoryCalendarService", () => (
   }
 }));
 
-// The viewer has its own tests; here only what the tab hands to it matters.
-jest.mock("@/features/memories-calendar/components/DayMemoriesViewerModal", () => {
-  const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
-  const React = jest.requireActual<typeof import("react")>("react");
-  return {
-    DayMemoriesViewerModal: (props: { date: string; onClose: () => void; visible: boolean }) => {
-      mockViewer(props);
-      return React.createElement(
-        Pressable,
-        { onPress: props.onClose, testID: "viewer-close" },
-        React.createElement(Text, { testID: "viewer-date" }, props.date)
-      );
-    }
-  };
-});
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ navigate: mockNavigate })
+}));
 
 jest.mock("expo-image", () => {
   const { View } = jest.requireActual<typeof import("react-native")>("react-native");
@@ -127,32 +116,28 @@ describe("MemoryCalendarTab", () => {
     expect(screen.queryByTestId("calendar-empty-state")).toBeNull();
   });
 
-  it("opens the day viewer on a day with Recordas and closes it again", async () => {
+  it("opens the day's first Recorda on the usual Recorda screen", async () => {
     setToday(OCTOBER);
     const day = october.days[0];
 
     renderTab();
     fireEvent.press(await screen.findByTestId(`calendar-day-${day.date}`));
 
-    expect(screen.getByTestId("viewer-date")).toHaveTextContent(day.date);
-    expect(mockViewer).toHaveBeenLastCalledWith(expect.objectContaining({ visible: true }));
-    expect(screen.getByTestId(`calendar-day-ring-${day.date}`)).toBeTruthy();
-
-    fireEvent.press(screen.getByTestId("viewer-close"));
-
-    expect(screen.queryByTestId("viewer-date")).toBeNull();
+    expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", {
+      postId: day.first_recorda_id
+    });
   });
 
-  it("loads another user's calendar and hands the user to the day viewer", async () => {
+  it("loads another user's calendar and opens their Recorda", async () => {
     setToday(OCTOBER);
 
     renderTab({ userId: "user-2" });
 
     fireEvent.press(await screen.findByTestId(`calendar-day-${october.days[0].date}`));
     expect(mockGetMonthCalendar).toHaveBeenCalledWith(2026, 10, expect.any(AbortSignal), "user-2");
-    expect(mockViewer).toHaveBeenLastCalledWith(
-      expect.objectContaining({ date: october.days[0].date, userId: "user-2" })
-    );
+    expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", {
+      postId: october.days[0].first_recorda_id
+    });
   });
 
   it("ignores a day summary without Recordas", async () => {
@@ -163,7 +148,7 @@ describe("MemoryCalendarTab", () => {
     renderTab();
     fireEvent.press(await screen.findByTestId(`calendar-day-${zero.date}`));
 
-    expect(screen.queryByTestId("viewer-date")).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("shows no empty message on a month without Recordas", async () => {

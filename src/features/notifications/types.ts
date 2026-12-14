@@ -5,7 +5,10 @@ export type NotificationType =
   | "FOLLOW_REQUEST"
   | "LIKE"
   | "MENTION"
-  | "NEW_FOLLOWER";
+  | "NEW_FOLLOWER"
+  | "TREND_COMMENT"
+  | "TREND_LIKE"
+  | "TREND_RESPONSE";
 
 export type NotificationSender = {
   profile_picture_url: string | null;
@@ -26,6 +29,10 @@ export type NotificationItem = {
   recorda_song_title?: string | null;
   removal_reason?: string | null;
   sender: NotificationSender | null;
+  /** Trend notifications: the post they are about, and the trend's name and card image. */
+  trend_image_url?: string | null;
+  trend_response_id?: string | null;
+  trend_title?: string | null;
   type: NotificationType;
 };
 

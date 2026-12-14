@@ -1,3 +1,5 @@
+import type { RecordaTheme } from "@/features/daily-theme/types";
+
 export type FeedTab = "geral" | "following";
 
 export type MediaType = "PHOTO" | "VIDEO";
@@ -22,6 +24,8 @@ export type FeedItem = {
   song_cover_url: string;
   song_preview_url: string | null;
   song_title: string;
+  /** The daily theme the Recorda answered; absent on servers without themes. */
+  theme?: RecordaTheme | null;
 };
 
 export type FeedPage = {
@@ -48,6 +52,7 @@ export type RecordaDetailResponse = {
   song_cover_url: string;
   song_preview_url: string | null;
   song_title: string;
+  theme?: RecordaTheme | null;
 };
 
 export type RecordaLikeState = {

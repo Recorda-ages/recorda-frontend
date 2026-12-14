@@ -58,7 +58,7 @@ describe("AdminAccessGuard", () => {
 
     expect(screen.queryByText("conteúdo administrativo")).toBeNull();
     await waitFor(() =>
-      expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Feed" }] })
+      expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Main" }] })
     );
   });
 
@@ -76,7 +76,7 @@ describe("AdminAccessGuard", () => {
       client.setQueryData(AUTH_ME_QUERY_KEY, user());
     });
     expect(screen.queryByText("conteúdo administrativo")).toBeNull();
-    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Feed" }] });
+    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Main" }] });
   });
 
   it("hides private content immediately when the cached session is removed", () => {

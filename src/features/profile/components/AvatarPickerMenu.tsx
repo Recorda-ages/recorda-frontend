@@ -2,15 +2,20 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useTranslation } from "react-i18next";
 import { Alert, Linking } from "react-native";
-import { Menu } from "react-native-paper";
+
+import { AnchoredMenu, type AnchoredMenuItem, type MenuAnchor } from "@/components/ui";
 
 const AVATAR_SIZE = 512;
 const AVATAR_QUALITY = 0.8;
 
 type AvatarPickerMenuProps = {
   anchor: React.ReactElement;
+  /** The avatar the menu grows out of. */
+  anchorRect?: MenuAnchor | null;
   hasAvatar: boolean;
   onDismiss: () => void;
+  /** Adds an "Editar capa" option; the cover is edited from here, not from a button on it. */
+  onEditCover?: () => void;
   onPick: (localUri: string) => void;
   onRemove: () => void;
   visible: boolean;
@@ -27,14 +32,17 @@ async function compress(uri: string): Promise<string> {
 }
 
 /**
- * Menu opened when the user taps the avatar edit button (US28).
+ * Menu opened when the user taps the avatar edit button (US28), growing out of the avatar.
+ * Also leads to the cover editor, which has no button of its own on the cover.
  * Captures or selects a square image, compresses to 512×512 JPEG.
  * Handles permission denial with an openSettings shortcut.
  */
 export function AvatarPickerMenu({
   anchor,
+  anchorRect,
   hasAvatar,
   onDismiss,
+  onEditCover,
   onPick,
   onRemove,
   visible
@@ -48,8 +56,8 @@ export function AvatarPickerMenu({
     ]);
   }
 
+  // The menu closes itself before running an item.
   async function takePhoto() {
-    onDismiss();
     const current = await ImagePicker.getCameraPermissionsAsync();
     const permission = current.granted
       ? current
@@ -77,7 +85,6 @@ export function AvatarPickerMenu({
   }
 
   async function chooseFromGallery() {
-    onDismiss();
     const current = await ImagePicker.getMediaLibraryPermissionsAsync();
     const permission = current.granted
       ? current
@@ -104,33 +111,56 @@ export function AvatarPickerMenu({
     onPick(compressedUri);
   }
 
-  function handleRemove() {
-    onDismiss();
-    onRemove();
+  const photoItems: AnchoredMenuItem[] = [
+    {
+      icon: "camera-outline",
+      label: t("profile.avatarMenuCamera"),
+      onPress: () => void takePhoto(),
+      testID: "avatar-menu-camera"
+    },
+    {
+      icon: "image-outline",
+      label: t("profile.avatarMenuGallery"),
+      onPress: () => void chooseFromGallery(),
+      testID: "avatar-menu-gallery"
+    }
+  ];
+  const sections: AnchoredMenuItem[][] = [photoItems];
+  if (onEditCover) {
+    sections.push([
+      {
+        icon: "image-edit-outline",
+        label: t("profile.cover.edit"),
+        onPress: onEditCover,
+        testID: "avatar-menu-cover"
+      }
+    ]);
+  }
+  if (hasAvatar) {
+    sections.push([
+      {
+        destructive: true,
+        icon: "trash-can-outline",
+        label: t("profile.avatarMenuRemove"),
+        onPress: onRemove,
+        testID: "avatar-menu-remove"
+      }
+    ]);
   }
 
   return (
-    <Menu anchor={anchor} onDismiss={onDismiss} visible={visible}>
-      <Menu.Item
-        leadingIcon="camera"
-        onPress={() => void takePhoto()}
-        testID="avatar-menu-camera"
-        title={t("profile.avatarMenuCamera")}
+    <>
+      {anchor}
+      <AnchoredMenu
+        align="left"
+        anchor={anchorRect ?? null}
+        closeLabel={t("profile.avatarPermissionCancel")}
+        header={t("profile.avatarMenuTitle")}
+        onClose={onDismiss}
+        sections={sections}
+        testID="avatar-menu"
+        visible={visible}
       />
-      <Menu.Item
-        leadingIcon="image"
-        onPress={() => void chooseFromGallery()}
-        testID="avatar-menu-gallery"
-        title={t("profile.avatarMenuGallery")}
-      />
-      {hasAvatar ? (
-        <Menu.Item
-          leadingIcon="delete"
-          onPress={handleRemove}
-          testID="avatar-menu-remove"
-          title={t("profile.avatarMenuRemove")}
-        />
-      ) : null}
-    </Menu>
+    </>
   );
 }

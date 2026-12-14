@@ -40,10 +40,10 @@
       "hidePassword": "Ocultar senha",
       "logo": "recorda.",
       "networkError": "Não foi possível conectar ao servidor. Tente novamente.",
-      "noAccount": "Ainda não tem uma conta?",
+      "noAccount": "Ainda não tem conta?",
       "password": "Senha",
       "showPassword": "Mostrar senha",
-      "signUpAction": "Cadastre-se",
+      "signUpAction": "Criar conta",
       "submit": "Entrar",
       "subtitle": "Entre para reviver momentos que continuam tocando.",
       "title": "Bem-vindo de volta",
@@ -108,26 +108,20 @@
   },
   "recordaDetails": {
     "mentions": {
-      "label": "Marcar amigos ({{count}})",
-      "search": "Buscar amigos",
-      "loading": "Carregando amigos…",
-      "more": "Ver mais",
-      "clear": "Limpar marcações",
-      "empty": "Nenhum amigo encontrado"
+      "title": "Marcar amigos",
+      "search": "Buscar por nome ou @",
+      "empty": "Nenhum amigo encontrado",
+      "error": "Não foi possível carregar seus amigos.",
+      "remove": "Remover @{{username}}",
+      "limit": "Você pode marcar até {{count}} amigos.",
+      "confirm_one": "Marcar {{count}} amigo",
+      "confirm_other": "Marcar {{count}} amigos",
+      "confirmNone": "Concluir"
     },
     "back": "Voltar",
-    "descriptionLabel": "Descrição",
-    "descriptionPlaceholder": "Adicione uma descrição...",
-    "mediaSelected": "Mídia selecionada",
-    "mediaUnavailable": "Mídia indisponível",
-    "publish": "Publicar",
     "publishCreating": "Publicando...",
     "publishRetry": "Tentar novamente",
-    "publishSuccessMessage": "Sua Recorda foi publicada com sucesso.",
-    "publishSuccessTitle": "Recorda publicada",
     "publishUploading": "Enviando mídia...",
-    "share": "Compartilhar",
-    "songCover": "Capa da música",
     "publishError": {
       "upload": "Não foi possível enviar a mídia. Tente novamente.",
       "create": "Não foi possível publicar a Recorda. Tente novamente."
@@ -364,6 +358,41 @@
     }
   },
   "profile": {
+    "menu": "Mais opções",
+    "menuClose": "Fechar menu",
+    "menuEditProfile": "Editar perfil",
+    "musicTastes": {
+      "title": "Gosto musical",
+      "song": "Música favorita",
+      "changeSong": "Trocar música",
+      "addSong": "Escolher música favorita",
+      "artists": "Artistas",
+      "genres": "Gêneros",
+      "close": "Fechar",
+      "edit": "Trocar música e artistas"
+    },
+    "cover": {
+      "edit": "Editar capa",
+      "title": "Capa do perfil",
+      "back": "Voltar",
+      "modes": {
+        "AUTO": "Automática",
+        "MUSIC": "Minhas músicas",
+        "PHOTO": "Foto"
+      },
+      "autoHint": "Montada com sua música favorita, seus artistas e seus Recordas mais recentes. Muda sozinha quando eles mudam.",
+      "musicHint": "Escolha até {{max}} imagens das suas músicas. A ordem do toque é a ordem na capa. {{count}} de {{max}}.",
+      "musicEmpty": "Adicione músicas favoritas ou publique Recordas para ter imagens para escolher.",
+      "photoHint": "Uma foto da sua galeria ocupa a capa inteira.",
+      "photoPick": "Escolher da galeria",
+      "photoChange": "Trocar foto",
+      "photoPermissionTitle": "Permita o acesso às fotos para escolher a capa.",
+      "save": "Salvar capa",
+      "saved": "Capa atualizada.",
+      "error": "Não foi possível salvar a capa. Tente novamente.",
+      "pickA11y": "Usar na capa",
+      "pickedA11y": "Na capa, posição {{order}}"
+    },
     "title": "Perfil",
     "openA11y": "Abrir perfil de {{username}}",
     "avatarA11y": "Foto de perfil de {{name}}",
@@ -371,6 +400,9 @@
     "favoriteSongA11y": "Música favorita: {{title}}, de {{artist}}",
     "favoriteArtistA11y": "Artista favorito: {{name}}",
     "favoriteGenreA11y": "Gênero favorito: {{name}}",
+    "favoriteSongLabel": "Música favorita",
+    "playFavoriteSong": "Ouvir música favorita",
+    "pauseFavoriteSong": "Pausar música favorita",
     "counts": {
       "recordas_one": "Recorda",
       "recordas_other": "Recordas",
@@ -390,6 +422,7 @@
     },
     "tabs": {
       "recordas": "Recordas",
+      "trends": "Trends",
       "metrics": "Métricas",
       "calendar": "Calendário"
     },
@@ -404,6 +437,7 @@
     "back": "Voltar",
     "unavailable": "Este perfil não está disponível.",
     "report": "Denunciar perfil",
+    "avatarMenuTitle": "Foto de perfil",
     "avatarMenuCamera": "Tirar foto",
     "avatarMenuGallery": "Escolher da galeria",
     "avatarMenuRemove": "Remover foto",
@@ -493,6 +527,7 @@
   },
   "friends": {
     "title": "Amigos",
+    "back": "Voltar",
     "followers": "Seguidores",
     "following": "Seguindo",
     "search": "Buscar por usuário",
@@ -511,16 +546,17 @@
   "recordaMusic": {
     "back": "Voltar",
     "header": "Música",
-    "search": "Que som te representa?",
-    "next": "Próximo",
-    "loading": "Buscando músicas",
+    "search": "Que música você quer adicionar ao seu Recorda?",
     "hint": "Busque por música, artista ou álbum para associar à sua Recorda.",
     "searchError": "Não foi possível buscar músicas.",
-    "retry": "Tentar novamente",
-    "empty": "Nenhuma música encontrada. Tente outro nome ou artista.",
-    "noMedia": "Nenhuma mídia selecionada."
+    "empty": "Nenhuma música encontrada. Tente outro nome ou artista."
   },
   "publishedRecorda": {
+    "saveToGallery": "Salvar na galeria",
+    "savedToGallery": "Salvo na galeria",
+    "saveToGalleryError": "Não foi possível salvar na galeria. Tente novamente.",
+    "saveToGalleryPermission": "Permita o acesso à galeria nas configurações para salvar.",
+    "title": "Seu recorda",
     "back": "Voltar",
     "open": "Ver detalhes da Recorda",
     "likes_zero": "{{count}} curtidas",
@@ -580,7 +616,9 @@
     "tabBar": {
       "camera": "Criar Recorda",
       "feed": "Feed",
-      "profile": "Perfil"
+      "profile": "Perfil",
+      "trends": "Trends",
+      "search": "Pesquisar"
     },
     "notificationsUnread": "Notificações, {{count}} não lidas",
     "videoLoading": "Carregando vídeo",
@@ -588,6 +626,21 @@
       "mute": "Silenciar música",
       "unmute": "Reativar música",
       "unavailable": "Esta Recorda não tem prévia de música"
+    },
+    "commentsSheet": {
+      "emptyTitle": "A conversa começa com você",
+      "emptyMessage": "O que essa memória te fez sentir?",
+      "send": "Enviar"
+    },
+    "commentPreview": {
+      "empty": "Seja o primeiro a comentar",
+      "open_one": "Ver {{count}} comentário",
+      "open_other": "Ver os {{count}} comentários"
+    },
+    "caption": {
+      "expand": "Toque para ler a legenda inteira",
+      "collapse": "Toque para recolher a legenda",
+      "more": "mais"
     }
   },
   "recordaView": {
@@ -615,14 +668,31 @@
     "savedTitle": "Imagem salva",
     "savedMessage": "O card foi salvo na galeria do dispositivo.",
     "permissionDeniedTitle": "Permissão necessária",
-    "permissionDeniedMessage": "Permita o acesso à galeria para salvar o card.",
+    "permissionDeniedMessage": "Permita o acesso à galeria nas configurações para salvar o card.",
+    "permissionSettings": "Abrir configurações",
+    "permissionCancel": "Cancelar",
     "saveErrorTitle": "Erro ao salvar",
     "saveErrorMessage": "Não foi possível salvar a imagem. Tente novamente.",
     "shareMessage": "Veja só a minha nova Recorda! <link do app ainda não existente>",
     "shareDialogTitle": "Compartilhar Recorda",
     "shareErrorTitle": "Erro ao compartilhar",
     "shareErrorMessage": "Não foi possível compartilhar. Tente novamente.",
-    "logo": "recorda."
+    "logo": "recorda.",
+    "background": "Fundo",
+    "caption": "Legenda",
+    "styles": {
+      "blur": "Desfoque",
+      "glow": "Brilho",
+      "disc": "Disco"
+    },
+    "backgrounds": {
+      "photo": "Foto desfocada",
+      "album": "Capa do álbum",
+      "light": "Claro",
+      "mint": "Menta",
+      "teal": "Verde",
+      "dark": "Escuro"
+    }
   },
   "retrospectiveSummary": {
     "posterTitle": "Retrospectiva {{period}}",
@@ -663,6 +733,7 @@
     "saveErrorMessage": "Não foi possível salvar o pôster. Tente novamente."
   },
   "notifications": {
+    "openProfile": "Abrir o perfil de {{username}}",
     "title": "Notificações",
     "back": "Voltar",
     "loading": "Carregando notificações...",
@@ -679,6 +750,9 @@
       "LIKE": "curtiu sua publicação",
       "COMMENT": "comentou em sua publicação",
       "MENTION": "marcou você em uma publicação",
+      "TREND_RESPONSE": "fez a trend \"{{trend}}\" a partir do seu post",
+      "TREND_LIKE": "curtiu seu post na trend \"{{trend}}\"",
+      "TREND_COMMENT": "comentou no seu post na trend \"{{trend}}\"",
       "CONTENT_REMOVED": "Sua Recorda \"{{song}}\" foi removida pela moderação. Motivo: {{reason}}"
     },
     "removedSongFallback": "Música não informada",
@@ -690,7 +764,52 @@
       "days": "{{count}} d"
     }
   },
+  "ranking": {
+    "sectionTitle": "Ranking da semana",
+    "seeAll": "Ver tudo",
+    "sectionEmpty": "Ninguém que você segue postou esta semana ainda. Poste um Recorda e abra o ranking.",
+    "title": "Ranking",
+    "back": "Voltar",
+    "you": "você",
+    "notRanked": "Ainda sem Recordas no período",
+    "recordas_one": "Recorda",
+    "recordas_other": "Recordas",
+    "recordasCount_one": "{{count}} Recorda",
+    "recordasCount_other": "{{count}} Recordas",
+    "firstPlace": "1º lugar",
+    "up": "▲ {{count}}",
+    "down": "▼ {{count}}",
+    "upA11y": "subiu {{count}} posições",
+    "downA11y": "caiu {{count}} posições",
+    "same": "igual",
+    "rowA11y": "{{position}}º lugar, {{username}}, {{count}} Recordas",
+    "period": {
+      "week": "Semana",
+      "month": "Mês",
+      "all": "Sempre"
+    },
+    "scope": {
+      "friends": "Amigos",
+      "all": "Todos"
+    },
+    "empty": "Ninguém postou nesse período ainda.",
+    "loading": "Carregando o ranking",
+    "loadError": "Não foi possível carregar o ranking.",
+    "retry": "Tentar novamente"
+  },
   "userSearch": {
+    "title": "Buscar",
+    "subtitle": "Encontre gente com o seu gosto.",
+    "placeholder": "Buscar por @usuário",
+    "affinity": "{{value}}%",
+    "affinityA11y": "{{value}}% de gosto em comum",
+    "weeklyTrend": "Fizeram a trend da semana",
+    "seeTrend": "Ver trend",
+    "openMakerA11y": "Abrir o perfil de @{{username}}",
+    "recent": "Buscas recentes",
+    "clearRecent": "Limpar",
+    "openRecentA11y": "Abrir o perfil de @{{username}}",
+    "clearQuery": "Limpar busca",
     "back": "Voltar",
     "header": "Pesquisar",
     "search": "Buscar",
@@ -699,7 +818,7 @@
     "searchError": "Não foi possível buscar usuários.",
     "retry": "Tentar novamente",
     "empty": "Nenhum usuário encontrado. Tente outro nome de usuário.",
-    "suggestions": "Perfis sugeridos"
+    "suggestions": "Gosto parecido com o seu"
   },
   "follow": {
     "follow": "Seguir",
@@ -749,16 +868,34 @@
     }
   },
   "camera": {
-    "permissionMessage": "Precisamos da câmera e do microfone pra criar sua Recorda.",
+    "adjustPhotoHint": "Pince ou arraste para ajustar",
+    "permissionTitle": "Grave o momento e a trilha",
+    "permissionMessage": "O Recorda usa a câmera para registrar o momento e o microfone para o áudio do vídeo.",
     "permissionAction": "Permitir acesso",
+    "permissionNotNow": "Agora não",
+    "permissionBlockedTitle": "Acesso à câmera bloqueado",
+    "permissionBlockedMessage": "Para criar um recorda, libere a câmera e o microfone nos Ajustes do aparelho. Leva dois toques.",
+    "openSettings": "Abrir Ajustes",
+    "permissionCancel": "Cancelar",
     "capture": "Tirar foto",
     "galleryPermissionTitle": "Permissão necessária",
     "galleryPermissionMessage": "Permita acesso à galeria para escolher uma mídia.",
     "videoTooLongTitle": "Vídeo muito longo",
-    "videoTooLongMessage": "Escolha um vídeo de até {{seconds}} segundos."
-  },
-  "preview": {
-    "confirm": "Avançar"
+    "videoTooLongMessage": "Escolha um vídeo de até {{seconds}} segundos.",
+    "title": "Novo recorda",
+    "close": "Fechar",
+    "memories": "Suas memórias",
+    "flashOn": "Flash ligado",
+    "flashOff": "Flash desligado",
+    "gallery": "Galeria",
+    "flip": "Trocar câmera",
+    "retake": "Refazer",
+    "addMusic": "Adicionar música",
+    "continue": "Continuar",
+    "lensUltraWideShort": "0,5",
+    "lensWideShort": "1x",
+    "lensUltraWide": "Lente ultra-angular, 0,5x",
+    "lensWide": "Lente principal, 1x"
   },
   "splash": {
     "logo": "recorda."
@@ -941,11 +1078,16 @@
     "emptyPeriod": "Não há Recordas neste período."
   },
   "retrospective": {
+    "pillYear": "Seu {{year}}",
+    "pillRest": "em Recordas",
+    "pillHint": "Sua retrospectiva de {{year}}",
+    "listen": "Ouvir",
     "open": "Abrir retrospectiva",
     "title": "Sua retrospectiva",
     "close": "Fechar",
     "previous": "Slide anterior",
     "next": "Próximo slide",
+    "side": "Lado A",
     "step": "Etapa {{current}} de {{total}}",
     "featuredSong": "Música em destaque",
     "recordasCount_one": "{{count}} Recorda",
@@ -954,6 +1096,8 @@
       "eyebrow": "Seu período em música",
       "title_one": "{{count}} Recorda",
       "title_other": "{{count}} Recordas",
+      "unit_one": "Recorda",
+      "unit_other": "Recordas",
       "subtitle": "Momentos que encontraram uma música para ficar."
     },
     "artists": {
@@ -983,5 +1127,299 @@
       "days_one": "{{count}} dia",
       "days_other": "{{count}} dias"
     }
+  },
+  "newRecorda": {
+    "filterError": "Não foi possível aplicar o filtro. Tente de novo ou use a foto original.",
+    "filters": {
+      "original": "Original",
+      "vivid": "Vívido",
+      "warm": "Quente",
+      "cool": "Frio",
+      "fade": "Desbotado",
+      "mono": "P&B",
+      "noir": "Noir",
+      "sepia": "Sépia"
+    },
+    "media": "Mídia",
+    "photo": "Foto",
+    "video": "Vídeo",
+    "change": "Trocar",
+    "music": "Música",
+    "memory": "Sua lembrança",
+    "memoryPlaceholder": "O que você quer guardar desse momento?",
+    "mentions": "Marcar amigos",
+    "mentionsNone": "Ninguém marcado",
+    "mentionsMore_one": "{{names}} e mais {{count}}",
+    "mentionsMore_other": "{{names}} e mais {{count}}",
+    "save": "Salvar",
+    "saved": "Salvo na galeria",
+    "savePermissionTitle": "Permissão necessária",
+    "savePermissionMessage": "Permita o acesso à galeria nos Ajustes para salvar a foto ou o vídeo.",
+    "saveErrorTitle": "Erro ao salvar",
+    "saveErrorMessage": "Não foi possível salvar na galeria. Tente novamente.",
+    "publish": "Publicar recorda"
+  },
+  "profileRecordas": {
+    "title": "Seus recordas",
+    "titleOf": "Recordas de @{{username}}",
+    "titleOther": "Recordas"
+  },
+  "trends": {
+    "label": "Trend",
+    "back": "Voltar",
+    "close": "Fechar",
+    "loading": "Carregando trend...",
+    "loadError": "Não foi possível carregar. Tente novamente.",
+    "unavailable": "Esta trend não está disponível.",
+    "responseUnavailable": "Este post não está mais disponível.",
+    "openTrendA11y": "Abrir a trend {{title}}",
+    "openResponseA11y": "Post de @{{username}} na trend {{title}}",
+    "zoomHint": "Amplia o card",
+    "closeZoomHint": "Toque para fechar",
+    "join": "Clique para fazer o seu",
+    "delete": "Excluir post da trend",
+    "deleteTitle": "Excluir seu post da trend?",
+    "deleteMessage": "Você poderá fazer outro depois.",
+    "deleteError": "Não foi possível excluir o post. Tente novamente.",
+    "makeMine": "Fazer a minha",
+    "seeMine": "Ver a minha",
+    "peopleMade_one": "{{count}} pessoa fez",
+    "peopleMade_other": "{{count}} pessoas fizeram",
+    "followingResponses": "Respostas de quem você segue",
+    "allResponses": "Todas as respostas",
+    "noResponses": "Ninguém respondeu ainda. Seja a primeira pessoa.",
+    "posted": "Seu post da trend foi publicado.",
+    "kindCount": {
+      "ALBUM_one": "{{count}} álbum",
+      "ALBUM_other": "{{count}} álbuns",
+      "ARTIST_one": "{{count}} artista",
+      "ARTIST_other": "{{count}} artistas",
+      "TRACK_one": "{{count}} música",
+      "TRACK_other": "{{count}} músicas",
+      "MIXED_one": "{{count}} escolha",
+      "MIXED_other": "{{count}} escolhas"
+    },
+    "itemTypes": {
+      "ALBUM": "Álbuns",
+      "ARTIST": "Artistas",
+      "TRACK": "Músicas"
+    },
+    "themes": {
+      "DARK": "Escuro",
+      "COVER": "Capa",
+      "PAPER": "Papel"
+    },
+    "layouts": {
+      "HERO": "Destaque",
+      "LIST": "Lista",
+      "GRID": "Grade"
+    },
+    "build": {
+      "publish": "Publicar no Recorda",
+      "pickTitle": "Suas escolhas",
+      "styleTitle": "Seu card",
+      "counter": "{{filled}} de {{count}} escolhidos",
+      "emptySlotA11y": "Posição {{position}}, vazia",
+      "removeA11y": "Remover {{title}}",
+      "releaseType": {
+        "single": "Single",
+        "ep": "EP",
+        "compile": "Coletânea"
+      },
+      "searchPlaceholder": {
+        "ALBUM": "Buscar álbum",
+        "ARTIST": "Buscar artista",
+        "TRACK": "Buscar música"
+      },
+      "noResults": "Nada encontrado. Tente outro nome.",
+      "next": "Continuar",
+      "theme": "Tema",
+      "layout": "Composição",
+      "post": "Postar",
+      "replyingTo": "Respondendo à trend que @{{username}} postou"
+    },
+    "errors": {
+      "alreadyAnswered": "Você já fez a sua nesta trend.",
+      "musicUnavailable": "O catálogo de músicas está fora do ar. Tente de novo em instantes.",
+      "invalid": "Confira suas escolhas e tente de novo.",
+      "generic": "Não foi possível postar. Tente novamente.",
+      "search": "Não foi possível buscar agora."
+    },
+    "countdown": {
+      "label": "Nova em {{time}}",
+      "arriving": "Nova trend chegando",
+      "daysHours": "{{days}}d {{hours}}h",
+      "hoursMinutes": "{{hours}}h {{minutes}}min",
+      "minutes": "{{minutes}}min",
+      "a11y": "A próxima trend sai em {{time}}",
+      "unit": {
+        "day_one": "{{count}} dia",
+        "day_other": "{{count}} dias",
+        "hour_one": "{{count}} hora",
+        "hour_other": "{{count}} horas",
+        "minute_one": "{{count}} minuto",
+        "minute_other": "{{count}} minutos",
+        "join": "{{first}} e {{last}}"
+      }
+    },
+    "weekly": {
+      "kicker": "Trend da semana",
+      "endsOn": "até {{date}}",
+      "seeResponses": "Ver respostas",
+      "later": "Agora não"
+    },
+    "profile": {
+      "emptyOwnTitle": "Suas trends aparecem aqui",
+      "emptyOwn": "Cada trend que você responder fica guardada nesta aba.",
+      "emptyTitle": "Nenhuma trend por aqui ainda",
+      "loadError": "Não foi possível carregar as trends.",
+      "loadMore": "Ver mais"
+    },
+    "tab": {
+      "title": "Trends",
+      "subtitle": "Seu gosto. Mil jeitos de contar.",
+      "makeMine": "Fazer minha versão",
+      "seeMine": "Ver minha versão",
+      "followingMade_one": "{{count}} pessoa que você segue fez a sua. Ver a trend",
+      "followingMade_other": "{{count}} pessoas que você segue fizeram a sua. Ver a trend",
+      "creatingTitle": "Olha o que estão criando",
+      "creatingSubtitle": "Colagens com a assinatura de cada um.",
+      "seeAllHint": "Abre todas as versões da trend",
+      "noResponses": "Ninguém postou a sua ainda. Faça a primeira versão.",
+      "loadError": "Não foi possível carregar as trends.",
+      "offTitle": "As trends voltam em breve",
+      "offBody": "Enquanto isso, conte sua história no Feed."
+    },
+    "history": {
+      "title": "Todas as trends",
+      "subtitle": "Todas que já rolaram no Recorda. Ainda dá para fazer a sua em qualquer uma.",
+      "sectionTitle": "Trends anteriores",
+      "sectionSubtitle": "Ainda dá para fazer a sua.",
+      "seeAll": "Ver todas",
+      "seeAllHint": "Abre a lista de todas as trends",
+      "seeAllCount_one": "Ver {{count}} trend anterior",
+      "seeAllCount_other": "Ver as {{count}} trends anteriores",
+      "current": "Da semana",
+      "week": "Semana de {{date}}",
+      "make": "Fazer",
+      "see": "Ver a minha",
+      "makeA11y": "Fazer a sua versão de {{title}}",
+      "seeMineA11y": "Ver a sua versão de {{title}}",
+      "rowA11y": "Trend {{title}}, semana de {{date}}",
+      "empty": "As trends anteriores aparecem aqui.",
+      "loadError": "Não foi possível carregar as trends."
+    }
+  },
+  "themes": {
+    "today": "Tema do dia",
+    "chipA11y": "Tema do dia: {{title}}",
+    "toggleHint": "Marca ou desmarca o tema do dia neste Recorda",
+    "todayLabel": "Tema de hoje:",
+    "record": "Registrar",
+    "barHint": "Abre a câmera para registrar um recorda com o tema",
+    "removed": "Tema removido deste recorda.",
+    "undo": "Desfazer",
+    "removeA11y": "Remover o tema {{title}} deste recorda",
+    "restoreA11y": "Usar de novo o tema {{title}}"
+  },
+  "getStarted": {
+    "welcome": {
+      "title": "As músicas que você ama contam a sua história.",
+      "subtitle": "Eternize sua paixão pela música e os momentos inesquecíveis que ela cria.",
+      "start": "Começar minha história",
+      "signIn": "Já tenho conta"
+    },
+    "firstTrend": {
+      "title": "Trend da semana",
+      "heading": "A trend da semana é…",
+      "headingSpinning": "Tocando a trend da semana",
+      "start": "Fazer esta trend",
+      "error": "Não foi possível carregar a trend agora. Confira a conexão e tente novamente.",
+      "unavailableTitle": "Crie sua conta",
+      "unavailableBody": "As trends voltam em breve. Enquanto isso, crie sua conta para guardar seus recordas.",
+      "createAccount": "Criar conta"
+    },
+    "kind": {
+      "ALBUM_one": "{{count}} álbum",
+      "ALBUM_other": "{{count}} álbuns",
+      "ARTIST_one": "{{count}} artista",
+      "ARTIST_other": "{{count}} artistas",
+      "TRACK_one": "{{count}} música",
+      "TRACK_other": "{{count}} músicas",
+      "MIXED_one": "{{count}} favorito",
+      "MIXED_other": "{{count}} favoritos"
+    },
+    "intro": {
+      "header": "Criar conta",
+      "titleWithCard": "Sua primeira trend está pronta. Falta postar.",
+      "title": "Sua música, suas histórias.",
+      "bodyWithCard": "Crie sua conta para postar o card e continuar de onde parou. Nada do que você escolheu se perde.",
+      "body": "Crie sua conta para postar cards, guardar seus recordas e encontrar quem tem o seu gosto.",
+      "benefits": {
+        "taste": {
+          "title": "Descubra quem tem o seu gosto",
+          "text": "Quando amigos fazem a mesma trend, o Recorda mostra o que vocês escolheram em comum."
+        },
+        "weekly": {
+          "title": "Trends novas toda semana",
+          "text": "Um jeito rápido de contar o que você anda ouvindo."
+        },
+        "profile": {
+          "title": "Tudo guardado no seu perfil",
+          "text": "Cards e recordas ficam juntos, prontos para compartilhar quando quiser."
+        }
+      },
+      "email": "Continuar com e-mail",
+      "notNow": "Agora não",
+      "hasAccount": "Já tenho conta",
+      "keptCard": "Seu card continua aqui. Você pode compartilhar sem conta."
+    },
+    "details": {
+      "step": "Passo 1 de 2",
+      "title": "Seus dados",
+      "description": "Usamos o e-mail só para entrar na conta e recuperar a senha.",
+      "name": "Nome",
+      "email": "E-mail",
+      "password": "Senha",
+      "passwordHelp": "Pelo menos {{min}} caracteres.",
+      "passwordOk": "Senha válida",
+      "continue": "Continuar",
+      "errors": {
+        "name": "Informe seu nome.",
+        "email": "Confira o e-mail.",
+        "password": "A senha precisa de pelo menos {{min}} caracteres."
+      }
+    },
+    "handle": {
+      "step": "Passo 2 de 2",
+      "title": "Escolha seu @",
+      "description": "É assim que seus amigos vão te encontrar no Recorda.",
+      "label": "Seu @",
+      "placeholder": "seu.usuario",
+      "short": "Use pelo menos 3 caracteres",
+      "invalid": "Só letras minúsculas, números, ponto e _",
+      "taken": "@{{username}} já está em uso",
+      "available": "@{{username}} está disponível",
+      "submit": "Criar conta",
+      "submitWithCard": "Criar conta e postar",
+      "created": "Conta criada. Boas-vindas ao Recorda.",
+      "createdWithCard": "Conta criada. Seu card está no seu perfil.",
+      "createdCardFailed": "Não foi possível postar seu card agora. A trend da semana continua aberta para você.",
+      "emailTaken": "Esse e-mail já tem uma conta. Volte e use outro, ou entre com ele.",
+      "genericError": "Não foi possível criar a conta agora. Tente novamente.",
+      "networkError": "Sem conexão. Confira a internet e tente novamente."
+    },
+    "signInPosted": "Bem-vindo de volta. Card postado."
+  },
+  "trendExport": {
+    "more": "Mais",
+    "stories": "Stories",
+    "inviteAfter": "e faça o seu",
+    "inviteBefore": "Baixe o",
+    "share": "Compartilhar",
+    "save": "Salvar",
+    "saved": "Card salvo na galeria.",
+    "permissionDenied": "Permita o acesso às fotos para salvar o card.",
+    "error": "Não foi possível exportar agora. Confira a conexão e tente novamente."
   }
 }

@@ -1,26 +1,45 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { I18nextProvider } from "react-i18next";
-import { Dimensions } from "react-native";
+import { Dimensions, FlatList } from "react-native";
 
+import { ToastProvider } from "@/components/ui";
 import { AUTH_ME_QUERY_KEY, type CurrentUser } from "@/features/auth/api/getCurrentUser";
 import { FeedProvider, FeedScreen } from "@/features/feed";
 import { FeedAudioProvider } from "@/features/feed/state/FeedAudioContext";
 import { useFollowingFeed } from "@/features/feed/hooks/useFollowingFeed";
 import { useGeneralFeed } from "@/features/feed/hooks/useGeneralFeed";
 import { feedService } from "@/features/feed/services/feedService";
+import { dailyThemeService } from "@/features/daily-theme";
 import type { FeedItem, FeedPage } from "@/features/feed/types";
 import { i18n } from "@/i18n";
-import { authApiClient } from "@/services/api";
+import { ApiError, authApiClient } from "@/services/api";
 
 import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
+import { buildResponse as buildTrendResponse } from "../trends/trendFixtures";
 
 const mockNavigate = jest.fn();
+const mockReset = jest.fn();
+const mockStackState = { index: 0, routes: [{ key: "feed-1", name: "Feed" }] };
 const queryClients: QueryClient[] = [];
+// Listeners the Feed puts on the tab navigator, and whether the Feed is the screen on top.
+const mockTabPressListeners = new Set<() => void>();
+let mockFeedFocused = true;
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate })
+  useNavigation: () => ({
+    getParent: () => ({
+      addListener: (_type: string, listener: () => void) => {
+        mockTabPressListeners.add(listener);
+        return () => mockTabPressListeners.delete(listener);
+      }
+    }),
+    getState: () => mockStackState,
+    isFocused: () => mockFeedFocused,
+    navigate: mockNavigate,
+    reset: mockReset
+  })
 }));
 
 jest.mock("@/features/notifications", () => ({
@@ -34,6 +53,41 @@ jest.mock("@/features/feed/hooks/useFollowingFeed", () => ({
 jest.mock("@/features/feed/hooks/useGeneralFeed", () => ({
   useGeneralFeed: jest.fn()
 }));
+
+// The Feed reads the timeline (Recordas and trend posts). These tests drive it through the
+// old per-tab mocks, with each Recorda wrapped as a timeline entry.
+type MockTimelineResult = { data?: { pageParams: unknown[]; pages: { items: unknown[] }[] } };
+
+jest.mock("@/features/trends/hooks/useTrendQueries", () => {
+  const wrap = (result: MockTimelineResult | undefined) =>
+    result?.data
+      ? {
+          ...result,
+          data: {
+            ...result.data,
+            pages: result.data.pages.map((page) => ({
+              ...page,
+              // Entries already shaped as timeline entries (trend posts) pass through.
+              items: page.items.map((item) =>
+                (item as { kind?: string }).kind ? item : { kind: "RECORDA", recorda: item }
+              )
+            }))
+          }
+        }
+      : result;
+  return {
+    ...jest.requireActual("@/features/trends/hooks/useTrendQueries"),
+    useTimeline: (scope: string, enabled: boolean) => {
+      const general = jest.requireMock("@/features/feed/hooks/useGeneralFeed");
+      const following = jest.requireMock("@/features/feed/hooks/useFollowingFeed");
+      return wrap(
+        scope === "general" ? general.useGeneralFeed(enabled) : following.useFollowingFeed(enabled)
+      );
+    }
+  };
+});
+
+const asEntry = (recorda: FeedItem) => ({ kind: "RECORDA" as const, recorda });
 
 const mockedUseFollowingFeed = jest.mocked(useFollowingFeed);
 const mockedUseGeneralFeed = jest.mocked(useGeneralFeed);
@@ -182,7 +236,9 @@ function renderScreen(currentUser?: CurrentUser) {
       <QueryClientProvider client={queryClient}>
         <FeedProvider>
           <FeedAudioProvider>
-            <FeedScreen />
+            <ToastProvider>
+              <FeedScreen />
+            </ToastProvider>
           </FeedAudioProvider>
         </FeedProvider>
       </QueryClientProvider>
@@ -200,6 +256,7 @@ describe("FeedScreen", () => {
   beforeEach(() => {
     resetAudioMock();
     mockNavigate.mockClear();
+    mockReset.mockClear();
     mockFetchNextPage.mockReset();
     mockRefetch.mockReset();
     mockGeneralFetchNextPage.mockReset();
@@ -270,6 +327,28 @@ describe("FeedScreen", () => {
       await waitFor(() =>
         expect(reportPost).toHaveBeenCalledWith(`/recordas/${otherRecorda.recorda_id}/reports`, {
           description: null
+        })
+      );
+    });
+
+    it("shares only the signed-in user's own Recorda", () => {
+      renderScreen(viewer);
+
+      expect(
+        within(screen.getByTestId(`feed-post-${otherRecorda.recorda_id}`)).queryByLabelText(
+          "Compartilhar"
+        )
+      ).toBeNull();
+      fireEvent.press(
+        within(screen.getByTestId(`feed-post-${ownRecorda.recorda_id}`)).getByLabelText(
+          "Compartilhar"
+        )
+      );
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "ShareCard",
+        expect.objectContaining({
+          artistName: ownRecorda.song_artist_name,
+          songTitle: ownRecorda.song_title
         })
       );
     });
@@ -412,7 +491,6 @@ describe("FeedScreen", () => {
 
       expect(cards).toHaveLength(2);
       for (const card of cards) {
-        expect(card.props.accessibilityRole).toBe("button");
         expect(
           within(card).queryByText(/descobr|discover|sugerid|suggest|seguindo|following/i)
         ).toBeNull();
@@ -515,15 +593,13 @@ describe("FeedScreen", () => {
       expect(mockGeneralRefetch).toHaveBeenCalledTimes(1);
     });
 
-    it("opens published Recorda details when a general card is tapped", async () => {
+    it("opens nothing when a general post is tapped: the Feed is the Recorda's screen", () => {
       mockGeneral(successResult(GENERAL_PAGE, false, generalHandlers));
       renderScreen();
 
       fireEvent.press(screen.getByTestId("feed-post-general-2"));
 
-      await waitFor(() =>
-        expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "general-2" })
-      );
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it("opens the author's profile, not the Recorda, from a general card", () => {
@@ -532,7 +608,7 @@ describe("FeedScreen", () => {
 
       fireEvent.press(screen.getByLabelText("Abrir perfil de maria.silva"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-a" });
+      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-a" }, { pop: true });
       expect(mockNavigate).not.toHaveBeenCalledWith("PublishedRecorda", expect.anything());
     });
   });
@@ -549,7 +625,7 @@ describe("FeedScreen", () => {
       const focus = (listId: string, item: FeedItem) =>
         fireEvent(screen.getByTestId(listId), "viewableItemsChanged", {
           changed: [],
-          viewableItems: [{ index: 0, isViewable: true, item, key: item.recorda_id }]
+          viewableItems: [{ index: 0, isViewable: true, item: asEntry(item), key: item.recorda_id }]
         });
 
       const generalList = screen.getByTestId("general-feed-list");
@@ -597,7 +673,9 @@ describe("FeedScreen", () => {
           "viewableItemsChanged",
           {
             changed: [],
-            viewableItems: [{ index: 0, isViewable: true, item: video, key: video.recorda_id }]
+            viewableItems: [
+              { index: 0, isViewable: true, item: asEntry(video), key: video.recorda_id }
+            ]
           }
         );
       const videoIn = (panelId: string) =>
@@ -703,7 +781,7 @@ describe("FeedScreen", () => {
       switchTab("Seguindo");
 
       const post = within(screen.getByTestId("feed-post-recorda-1"));
-      expect(post.getAllByText("lucas_almeida")).toHaveLength(2);
+      expect(post.getByLabelText("Abrir perfil de lucas_almeida")).toBeTruthy();
       expect(post.getByText("The Edge")).toBeTruthy();
     });
 
@@ -749,16 +827,14 @@ describe("FeedScreen", () => {
       expect(mockRefetch).toHaveBeenCalledTimes(1);
     });
 
-    it("opens published Recorda details when a following card is tapped", async () => {
+    it("opens nothing when a following post is tapped: the Feed is the Recorda's screen", () => {
       mockFollowing(successResult(FEED_PAGE));
       renderScreen();
-
       switchTab("Seguindo");
+
       fireEvent.press(screen.getByTestId("feed-post-recorda-1"));
 
-      await waitFor(() =>
-        expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "recorda-1" })
-      );
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it("opens the author's profile, not the Recorda, from a following card", () => {
@@ -768,29 +844,50 @@ describe("FeedScreen", () => {
       switchTab("Seguindo");
       fireEvent.press(screen.getByLabelText("Abrir perfil de lucas_almeida"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-1" });
+      expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-1" }, { pop: true });
       expect(mockNavigate).not.toHaveBeenCalledWith("PublishedRecorda", expect.anything());
     });
   });
 
-  it("opens the user search from the header", () => {
+  it("shows today's theme under the tabs and opens the camera from it", async () => {
+    jest
+      .spyOn(dailyThemeService, "getToday")
+      .mockResolvedValue({ day: "2026-12-04", theme_id: "t-1", title: "Saudade" });
     renderScreen();
 
-    fireEvent.press(screen.getByTestId("feed-search-button"));
+    const bar = await screen.findByTestId("feed-today-theme");
+    expect(bar).toHaveTextContent(/Tema de hoje: Saudade/);
+    expect(within(bar).getByText("Registrar")).toBeTruthy();
 
-    expect(mockNavigate).toHaveBeenCalledWith("UserSearch");
+    fireEvent.press(screen.getByRole("button", { name: "Tema do dia: Saudade" }));
+
+    expect(mockNavigate).toHaveBeenCalledWith("Creation");
   });
 
-  it("opens the camera and the profile from the tab bar", () => {
+  it("has no theme row on a day without a theme", async () => {
+    const getToday = jest
+      .spyOn(dailyThemeService, "getToday")
+      .mockRejectedValue(new ApiError("not_found", "Not found", 404, null));
     renderScreen();
 
-    fireEvent.press(screen.getByTestId("tab-bar-camera"));
-    fireEvent.press(screen.getByTestId("tab-bar-profile"));
-    fireEvent.press(screen.getByTestId("tab-bar-feed"));
+    await waitFor(() => expect(getToday).toHaveBeenCalled());
+    expect(screen.queryByTestId("feed-today-theme")).toBeNull();
+  });
 
-    expect(mockNavigate).toHaveBeenNthCalledWith(1, "Camera");
-    expect(mockNavigate).toHaveBeenNthCalledWith(2, "Profile");
-    expect(mockNavigate).toHaveBeenCalledTimes(2);
+  it("leaves search to its own tab: the header has no search button", () => {
+    renderScreen();
+
+    expect(screen.queryByTestId("feed-search-button")).toBeNull();
+    expect(screen.getByTestId("feed-notifications-button")).toBeTruthy();
+  });
+
+  it("leaves the bottom tab bar to the tab navigator", () => {
+    renderScreen();
+
+    // MainTabs renders the bar once, outside the tab screens.
+    for (const tab of ["camera", "feed", "profile"]) {
+      expect(screen.queryByTestId(`tab-bar-${tab}`)).toBeNull();
+    }
   });
 
   it("shows the unread badge on the bell and opens the notifications screen", () => {
@@ -803,23 +900,13 @@ describe("FeedScreen", () => {
     expect(mockNavigate).toHaveBeenCalledWith("Notifications");
   });
 
-  it("navigates to ShareCard when the share button on a general card is pressed", async () => {
+  it("offers no sharing in the Feed: only the author's own Recorda can be shared", () => {
     mockGeneral(successResult(GENERAL_PAGE, false, generalHandlers));
     renderScreen();
 
-    fireEvent.press(
-      within(screen.getByTestId("feed-post-general-1")).getByLabelText("Compartilhar")
-    );
-
-    await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith("ShareCard", {
-        artistName: "The American Dawn",
-        coverUrl: "https://cdn.example.com/cover-1.jpg",
-        mediaUri: expect.stringContaining("media-1.jpg"),
-        mediaType: "photo",
-        songTitle: "Ocean"
-      })
-    );
+    expect(
+      within(screen.getByTestId("feed-post-general-1")).queryByLabelText("Compartilhar")
+    ).toBeNull();
   });
 
   it("shows the pagination error footer and retries when the next-page fetch fails", () => {
@@ -862,7 +949,7 @@ describe("FeedScreen", () => {
     function viewable(item: FeedItem, index: number) {
       return {
         changed: [],
-        viewableItems: [{ index, isViewable: true, item, key: item.recorda_id }]
+        viewableItems: [{ index, isViewable: true, item: asEntry(item), key: item.recorda_id }]
       };
     }
 
@@ -889,6 +976,24 @@ describe("FeedScreen", () => {
       fireEvent(list, "viewableItemsChanged", viewable(withPreview[1], 1));
 
       expect(mockAudioPlayer.replace).toHaveBeenLastCalledWith("https://cdn.example.com/b.mp3");
+    });
+
+    it("prefetches the comments of the post coming into view and the next two, mid-scroll", () => {
+      const getComments = jest.spyOn(feedService, "getComments").mockResolvedValue([]);
+      const items = ["recorda-1", "recorda-2", "recorda-3", "recorda-4"].map((id) =>
+        buildItem({ recorda_id: id })
+      );
+      mockGeneral(successResult({ items, next_cursor: null }, false, generalHandlers));
+      renderScreen();
+      const list = screen.getByTestId("general-feed-list");
+
+      // Still dragging: nothing is focused yet, but the comments are already on their way.
+      fireEvent(list, "scrollBeginDrag", scrollEvent());
+      fireEvent(list, "viewableItemsChanged", viewable(items[1], 1));
+
+      const fetched = getComments.mock.calls.map(([id]) => id);
+      expect(fetched).toEqual(expect.arrayContaining(["recorda-2", "recorda-3", "recorda-4"]));
+      expect(fetched).not.toContain("recorda-1");
     });
 
     it("waits for the scroll to settle before handing the audio over", () => {
@@ -979,6 +1084,38 @@ describe("FeedScreen", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    it("shows a trend post in the timeline and silences the song when it takes focus", () => {
+      const trendEntry = {
+        kind: "TREND_RESPONSE" as const,
+        trend_response: buildTrendResponse()
+      };
+      mockGeneral(
+        successResult(
+          { items: [withPreview[0], trendEntry] as unknown as FeedItem[], next_cursor: null },
+          false,
+          generalHandlers
+        )
+      );
+      renderScreen();
+      const list = screen.getByTestId("general-feed-list");
+
+      expect(screen.getByTestId("trend-post-resp-1")).toBeTruthy();
+      fireEvent(list, "viewableItemsChanged", viewable(withPreview[0], 0));
+      expect(mockAudioPlayer.play).toHaveBeenCalled();
+
+      fireEvent(list, "viewableItemsChanged", {
+        changed: [],
+        viewableItems: [{ index: 1, isViewable: true, item: trendEntry, key: "trend:resp-1" }]
+      });
+      expect(mockAudioPlayer.pause).toHaveBeenCalled();
+
+      fireEvent.press(screen.getByTestId("trend-post-join"));
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "TrendBuild",
+        expect.objectContaining({ trendId: "trend-1", viaResponseId: "resp-1" })
+      );
     });
 
     it("stays silent when the focused card has no preview", () => {
@@ -1086,15 +1223,49 @@ describe("FeedScreen", () => {
         jest.useRealTimers();
       }
     });
+  });
 
-    it("activates audio preview on card tap even before visibility threshold", () => {
-      mockGeneral(successResult({ items: withPreview, next_cursor: null }, false, generalHandlers));
+  describe("pressing Home while on the Feed", () => {
+    const pressHome = () => act(() => mockTabPressListeners.forEach((listener) => listener()));
+
+    beforeEach(() => {
+      mockFeedFocused = true;
+      mockFollowing(successResult(FEED_PAGE));
+      mockGeneral(successResult(GENERAL_PAGE, false, generalHandlers));
+    });
+
+    it("refreshes the feed when it already shows the first post", () => {
       renderScreen();
 
-      mockAudioPlayer.replace.mockClear();
-      fireEvent.press(screen.getByTestId("feed-post-recorda-2"));
+      pressHome();
 
-      expect(mockAudioPlayer.replace).toHaveBeenCalledWith("https://cdn.example.com/b.mp3");
+      expect(mockGeneralRefetch).toHaveBeenCalled();
+    });
+
+    it("goes back to the first post when scrolled down, without refreshing", () => {
+      const scrollToOffset = jest.spyOn(FlatList.prototype, "scrollToOffset");
+      renderScreen();
+      fireEvent(screen.getByTestId("general-feed-list"), "viewableItemsChanged", {
+        changed: [],
+        viewableItems: [
+          { index: 1, isViewable: true, item: asEntry(GENERAL_PAGE.items[1]), key: "general-2" }
+        ]
+      });
+
+      pressHome();
+
+      expect(scrollToOffset).toHaveBeenCalledWith({ animated: true, offset: 0 });
+      expect(mockGeneralRefetch).not.toHaveBeenCalled();
+      scrollToOffset.mockRestore();
+    });
+
+    it("does nothing itself when another screen of the tab is on top", () => {
+      mockFeedFocused = false;
+      renderScreen();
+
+      pressHome();
+
+      expect(mockGeneralRefetch).not.toHaveBeenCalled();
     });
   });
 });

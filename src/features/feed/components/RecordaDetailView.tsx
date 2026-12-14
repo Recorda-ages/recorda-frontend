@@ -7,7 +7,6 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { useTranslation } from "react-i18next";
 import {
   Animated,
-  AppState,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
@@ -26,12 +25,13 @@ import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AnimatedHeart, AppText } from "@/components/ui";
+import { useIsScreenVisible } from "@/hooks/ScreenVisibilityContext";
+import { useAppForeground } from "@/hooks/useAppForeground";
 import { useAuthImageSource, type AuthImageSource } from "@/services/api";
 import { baseColors, colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
 import type { FeedComment, FeedPost } from "../types";
 import { formatFeedDate } from "../utils/formatFeedDate";
-import { BottomTabBar, type BottomTab } from "./BottomTabBar";
 import { FeedGlow } from "./FeedGlow";
 import { useFeedAudioActions } from "../state/FeedAudioContext";
 import { RecordaSoundControl } from "./RecordaSoundControl";
@@ -59,8 +59,8 @@ type Props = {
   /** Opens a profile from the author or a commenter. */
   onOpenProfile: (userId: string) => void;
   onReport: () => void;
-  onShare: () => void;
-  onTabPress: (tab: BottomTab) => void;
+  /** Only the author can share their Recorda; without it there is no share button. */
+  onShare?: () => void;
 };
 
 type RecordaMenu = "options" | "delete" | null;
@@ -130,8 +130,11 @@ function RecordaVideo({
   const player = useVideoPlayer(source ?? null, (instance) => {
     instance.muted = true;
     instance.loop = true;
-    instance.play();
   });
+  // Plays only while this screen is on top and the app is in front (FIX-04).
+  const isScreenVisible = useIsScreenVisible();
+  const isForeground = useAppForeground();
+  const shouldPlay = isScreenVisible && isForeground;
 
   useEffect(() => {
     const handleStatus = (status: string) => {
@@ -154,14 +157,10 @@ function RecordaVideo({
     [recordaId, reporter, setMediaReady]
   );
 
-  // Don't keep decoding video while the app is in the background.
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") player.play();
-      else player.pause();
-    });
-    return () => subscription.remove();
-  }, [player]);
+    if (shouldPlay) player.play();
+    else player.pause();
+  }, [player, shouldPlay]);
 
   return (
     <>
@@ -531,8 +530,7 @@ export function RecordaDetailView({
   onDelete,
   onOpenProfile,
   onReport,
-  onShare,
-  onTabPress
+  onShare
 }: Readonly<Props>) {
   const { i18n, t } = useTranslation();
   const { height: windowHeight } = useWindowDimensions();
@@ -797,11 +795,13 @@ export function RecordaDetailView({
                     icon="message-text-outline"
                     onPress={openComments}
                   />
-                  <IconAction
-                    label={t("feed.share")}
-                    icon="share-variant-outline"
-                    onPress={onShare}
-                  />
+                  {onShare ? (
+                    <IconAction
+                      label={t("feed.share")}
+                      icon="share-variant-outline"
+                      onPress={onShare}
+                    />
+                  ) : null}
                   <View style={styles.likes}>
                     <Icon source="heart-outline" size={14} color={colors.neutrals[200]} />
                     <AppText numberOfLines={1} style={styles.likesText}>
@@ -853,7 +853,6 @@ export function RecordaDetailView({
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-      <BottomTabBar activeTab="feed" onPress={onTabPress} />
       <OwnRecordaMenu
         deleteError={deleteError}
         deleteSubmitting={deleteSubmitting}

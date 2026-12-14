@@ -3,11 +3,10 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { StatusBar } from "expo-status-bar";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
-import { AppText } from "@/components/ui";
+import { AppText, ScreenHeader } from "@/components/ui";
 import { type AppLanguage, SUPPORTED_LANGUAGES } from "@/i18n";
 import { colors, fontFamily, spacing } from "@/theme";
 
@@ -24,19 +23,12 @@ export function LanguageSettingsScreen() {
     <View style={styles.screen} testID="language-settings-screen">
       <StatusBar style="light" />
       <SafeAreaView edges={["top"]} style={styles.content}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityLabel={t("language.back")}
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => navigation.goBack()}
-            testID="language-back"
-          >
-            <Icon color={colors.neutrals[100]} size={28} source="chevron-left" />
-          </Pressable>
-          <AppText style={styles.title}>{t("language.title")}</AppText>
-          <View style={styles.headerSpacer} />
-        </View>
+        <ScreenHeader
+          backLabel={t("language.back")}
+          backTestID="language-back"
+          onBack={() => navigation.goBack()}
+          title={t("language.title")}
+        />
 
         <View accessibilityRole="radiogroup" style={styles.options}>
           {SUPPORTED_LANGUAGES.map((language) => (
@@ -83,16 +75,6 @@ const styles = StyleSheet.create({
   content: {
     flex: 1
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[4]
-  },
-  headerSpacer: {
-    width: 28
-  },
   option: {
     alignItems: "center",
     borderBottomColor: colors.neutrals[700],
@@ -133,11 +115,5 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.neutrals[900],
     flex: 1
-  },
-  title: {
-    color: colors.neutrals[100],
-    fontFamily: fontFamily.primary.bold,
-    fontSize: 20,
-    textAlign: "center"
   }
 });

@@ -26,7 +26,7 @@ describe("notificationService", () => {
 
     await notificationService.list(20, 40, controller.signal);
 
-    expect(mockGet).toHaveBeenCalledWith("/notifications?limit=20&offset=40", {
+    expect(mockGet).toHaveBeenCalledWith("/notifications?limit=20&offset=40&include_trends=true", {
       signal: controller.signal
     });
   });

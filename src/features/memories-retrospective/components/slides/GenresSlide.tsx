@@ -20,7 +20,7 @@ export function GenresSlide({ genres }: Readonly<{ genres: RetrospectiveStory["t
       {genres.map((genre) => (
         <View key={genre.name} style={styles.item}>
           <View style={styles.labels}>
-            <AppText style={slideStyles.white} variant="body1">
+            <AppText numberOfLines={1} style={[slideStyles.white, styles.name]} variant="body1">
               {genre.name}
             </AppText>
             <AppText style={slideStyles.value} variant="buttonSmall">
@@ -46,7 +46,11 @@ const styles = StyleSheet.create({
   },
   labels: {
     flexDirection: "row",
+    gap: spacing[3],
     justifyContent: "space-between"
+  },
+  name: {
+    flexShrink: 1
   },
   track: {
     backgroundColor: withOpacity(baseColors.white, 0.1),

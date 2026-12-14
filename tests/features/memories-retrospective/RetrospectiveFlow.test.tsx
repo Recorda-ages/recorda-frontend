@@ -69,7 +69,7 @@ it("lists monthly and yearly periods and opens the one picked", async () => {
     { month: 11, period_type: "MONTHLY", year: 2026 },
     expect.anything()
   );
-  expect(screen.getByText("3 Recordas")).toBeTruthy();
+  expect(screen.getByLabelText("3 Recordas")).toBeTruthy();
 });
 
 it("opens a yearly retrospective from the list", async () => {
@@ -179,7 +179,13 @@ it("renders every slide title in Inter ExtraBold", async () => {
   renderFlow();
   fireEvent.press(await screen.findByText("Prévia"));
 
-  const title = await screen.findByText("3 Recordas");
+  // The first slide leads with the counted number; the word under it keeps the title font.
+  await screen.findByLabelText("3 Recordas");
+  const unit = screen.getByText("Recordas");
+  expect(StyleSheet.flatten(unit.props.style).fontFamily).toBe("Inter_800ExtraBold");
 
+  fireEvent.press(screen.getByTestId("retrospective-next"));
+  fireEvent.press(screen.getByTestId("retrospective-next"));
+  const title = await screen.findByText("Gêneros musicais");
   expect(StyleSheet.flatten(title.props.style).fontFamily).toBe("Inter_800ExtraBold");
 });

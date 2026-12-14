@@ -57,10 +57,18 @@ it("reads and maps the saved preferences using the authenticated client and abor
   });
 
   const [url, init] = fetchMock.mock.calls[0] ?? [];
-  expect(url).toBe("http://localhost:8000/api/v1/users/me/music-preferences");
+  expect(url).toBe("http://localhost:8000/api/v1/users/me/music-preferences?allow_incomplete=true");
   expect(init.method).toBe("GET");
   expect(init.headers.Authorization).toBe("Bearer token-123");
   expect(init.signal).toBeDefined();
+});
+
+it("maps an account without a favorite track", async () => {
+  fetchMock.mockResolvedValue(
+    jsonResponse({ artists: [], genres: [], favorite_track: null, onboarding_completed: false })
+  );
+
+  await expect(getMusicPreferences()).resolves.toEqual({ artists: [], genres: [], track: null });
 });
 
 it("cancels the authenticated preference request when its signal is aborted", async () => {

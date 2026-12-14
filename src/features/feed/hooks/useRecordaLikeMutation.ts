@@ -5,16 +5,39 @@ import { NOTIFICATIONS_QUERY_KEY } from "@/features/notifications/queryKeys";
 
 import { feedService } from "../services/feedService";
 import { recordaDetailsQueryKey } from "../queryKeys";
-import type { FeedPage, RecordaDetailResponse, RecordaLikeState } from "../types";
+import type { TimelineEntry } from "@/features/trends/types";
+
+import type { FeedItem, RecordaDetailResponse, RecordaLikeState } from "../types";
 
 const FEED_QUERY_PREFIX = ["feed"] as const;
+
+/** The Feed caches hold Recordas (old feeds) or timeline entries (Recordas and trend posts). */
+type FeedCacheItem = FeedItem | TimelineEntry;
+
+function recordaOf(item: FeedCacheItem): FeedItem | null {
+  if ("kind" in item) return item.kind === "RECORDA" ? item.recorda : null;
+  return item;
+}
+
+function updateRecorda(
+  item: FeedCacheItem,
+  recordaId: string,
+  update: (recorda: FeedItem) => FeedItem
+): FeedCacheItem {
+  const recorda = recordaOf(item);
+  if (!recorda || recorda.recorda_id !== recordaId) return item;
+  return "kind" in item ? { kind: "RECORDA", recorda: update(recorda) } : update(recorda);
+}
 
 type ToggleLikeInput = {
   isLiked: boolean;
   recordaId: string;
 };
 
-type FeedCache = InfiniteData<FeedPage, string | null>;
+type FeedCache = InfiniteData<
+  { items: FeedCacheItem[]; next_cursor: string | null },
+  string | null
+>;
 
 export function useRecordaLikeMutation() {
   const queryClient = useQueryClient();
@@ -45,9 +68,7 @@ export function useRecordaLikeMutation() {
               ...data,
               pages: data.pages.map((page) => ({
                 ...page,
-                items: page.items.map((item) =>
-                  item.recorda_id === recordaId ? optimistic(item) : item
-                )
+                items: page.items.map((item) => updateRecorda(item, recordaId, optimistic))
               }))
             }
           : data
@@ -62,7 +83,8 @@ export function useRecordaLikeMutation() {
       context.feeds.forEach(([key, previous]) => {
         const old = previous?.pages
           .flatMap((page) => page.items)
-          .find((item) => item.recorda_id === recordaId);
+          .map(recordaOf)
+          .find((item) => item?.recorda_id === recordaId);
         if (!old) return;
         queryClient.setQueryData<FeedCache>(key, (data) =>
           data
@@ -71,9 +93,11 @@ export function useRecordaLikeMutation() {
                 pages: data.pages.map((page) => ({
                   ...page,
                   items: page.items.map((item) =>
-                    item.recorda_id === recordaId
-                      ? { ...item, is_liked: old.is_liked, likes_count: old.likes_count }
-                      : item
+                    updateRecorda(item, recordaId, (recorda) => ({
+                      ...recorda,
+                      is_liked: old.is_liked,
+                      likes_count: old.likes_count
+                    }))
                   )
                 }))
               }
@@ -98,7 +122,7 @@ export function useRecordaLikeMutation() {
           pages: data.pages.map((page) => ({
             ...page,
             items: page.items.map((item) =>
-              item.recorda_id === recordaId ? { ...item, ...state } : item
+              updateRecorda(item, recordaId, (recorda) => ({ ...recorda, ...state }))
             )
           }))
         };

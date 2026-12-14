@@ -11,6 +11,15 @@ type StreakProfile = Pick<ProfileRead, "can_view_content" | "relationship" | "st
 
 type StreakProps = Readonly<{ profile: StreakProfile }>;
 
+type StreakBadgeProps = Readonly<{
+  /**
+   * Cover header style: sized to its content, with the flame in Recorda green on the regular
+   * chip background while active.
+   */
+  compact?: boolean;
+  profile: StreakProfile;
+}>;
+
 /**
  * Every visibility rule of the profile's publishing streak (US35, #260), shared by the badge
  * and its hint, so the profile screens pass the `ProfileRead` as it comes:
@@ -29,7 +38,7 @@ function visibleStreak(profile: StreakProfile): ProfileStreak | null {
  * `streakSlot`), shaped like the music chips: dark green while active, the regular dark gray
  * with a discreet icon and label without a streak.
  */
-export function StreakBadge({ profile }: StreakProps) {
+export function StreakBadge({ compact = false, profile }: StreakBadgeProps) {
   const { t } = useTranslation();
   const streak = visibleStreak(profile);
 
@@ -43,10 +52,11 @@ export function StreakBadge({ profile }: StreakProps) {
   return (
     <ProfileInfoChip
       accessibilityLabel={t("profile.streak.a11y", { value: label })}
+      compact={compact}
       icon="fire"
       label={label}
       testID={isActive ? "profile-streak-active" : "profile-streak-inactive"}
-      tone={isActive ? "highlight" : "muted"}
+      tone={isActive ? (compact ? "accent" : "highlight") : "muted"}
     />
   );
 }

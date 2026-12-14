@@ -1,10 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-
-import { AppText } from "@/components/ui";
 
 import type { RetrospectiveStory } from "../../storyData";
-import { SlideFrame, slideStyles } from "./SlideFrame";
+import { SlideFrame } from "./SlideFrame";
+import { TrackList } from "./TrackList";
 
 /** Slide 4: os amigos mais marcados nas Recordas do período. */
 export function TaggedUsersSlide({
@@ -18,25 +16,15 @@ export function TaggedUsersSlide({
       subtitle={users.length === 0 ? t("retrospective.tagged.empty") : undefined}
       title={t("retrospective.tagged.title")}
     >
-      {users.map((user, index) => (
-        <View key={user.user_id} style={[slideStyles.card, slideStyles.row]}>
-          <AppText style={slideStyles.value} variant="buttonLarge">
-            {index + 1}
-          </AppText>
-          <AppText style={[slideStyles.white, styles.name]} variant="body1">
-            {`@${user.username}`}
-          </AppText>
-          <AppText style={slideStyles.muted} variant="body2">
-            {t("retrospective.tagged.count", { count: user.tags_count })}
-          </AppText>
-        </View>
-      ))}
+      {users.length > 0 ? (
+        <TrackList
+          rows={users.map((user) => ({
+            detail: t("retrospective.tagged.count", { count: user.tags_count }),
+            key: user.user_id,
+            name: `@${user.username}`
+          }))}
+        />
+      ) : null}
     </SlideFrame>
   );
 }
-
-const styles = StyleSheet.create({
-  name: {
-    flex: 1
-  }
-});

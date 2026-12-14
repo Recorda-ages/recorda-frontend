@@ -20,7 +20,7 @@ import { authApiClient, isApiUrl } from "@/services/api";
  * exige que a música siga do mesmo ponto ao abrir a Recorda; qualquer outra
  * tela silencia o áudio.
  */
-const AUDIO_ROUTES = new Set(["Feed", "PublishedRecorda"]);
+const AUDIO_ROUTES = new Set(["Feed", "ProfileRecordas", "PublishedRecorda"]);
 
 type ActivePreview = Readonly<{
   previewUrl: string;

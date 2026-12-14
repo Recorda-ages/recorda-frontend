@@ -2,13 +2,13 @@
   "expo": {
     "name": "Recorda",
     "slug": "recorda",
-    "version": "2.1.0",
+    "version": "2.3.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.camana.Recorda",
-      "buildNumber": "2.3",
+      "buildNumber": "2.6",
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
@@ -33,7 +33,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#151515"
         }
       ],
       "expo-secure-store",
@@ -45,7 +45,7 @@
         {
           "photosPermission": "Allow Recorda to access your photos.",
           "savePhotosPermission": "Allow Recorda to save images to your photo library.",
-          "granularPermissions": ["photo"]
+          "granularPermissions": ["photo", "video"]
         }
       ],
       [
@@ -58,7 +58,13 @@
       "expo-audio",
       "expo-localization",
       "expo-sharing",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "color": "#00E2A9"
+        }
+      ]
     ],
     "scheme": "recorda",
     "extra": {

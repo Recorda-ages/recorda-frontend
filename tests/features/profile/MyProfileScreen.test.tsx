@@ -41,6 +41,7 @@ jest.mock("@/features/profile/components/AvatarPickerMenu", () => {
       anchor,
       hasAvatar,
       onDismiss,
+      onEditCover,
       onPick,
       onRemove,
       visible
@@ -58,6 +59,15 @@ jest.mock("@/features/profile/components/AvatarPickerMenu", () => {
                 onPick("file://compressed.jpg");
               }}
             />
+            {onEditCover ? (
+              <Pressable
+                testID="avatar-menu-cover"
+                onPress={() => {
+                  onDismiss();
+                  onEditCover();
+                }}
+              />
+            ) : null}
             {hasAvatar ? (
               <Pressable
                 testID="avatar-menu-remove"
@@ -90,10 +100,21 @@ jest.mock("@/features/onboarding/api/music", () => ({
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
+const mockStackState = {
+  index: 1,
+  routes: [
+    { key: "feed-1", name: "Feed" },
+    { key: "profile-1", name: "Profile" }
+  ]
+};
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate, reset: mockReset })
+  useNavigation: () => ({
+    getState: () => mockStackState,
+    navigate: mockNavigate,
+    reset: mockReset
+  })
 }));
 
 const mockGetMyProfile = profileService.getMyProfile as jest.Mock;
@@ -238,20 +259,20 @@ afterEach(() => {
 });
 
 describe("MyProfileScreen", () => {
-  it("opens the retrospective story viewer from the top bar when a period is available", async () => {
+  it("opens the retrospective story viewer from the pill when a period is available", async () => {
     await renderLoaded();
     expect(screen.queryByTestId("retrospective-screen")).toBeNull();
 
     fireEvent.press(await screen.findByLabelText("Abrir retrospectiva"));
     fireEvent.press(await screen.findByTestId("retrospective-period-MONTHLY-2026-11"));
     expect(await screen.findByTestId("retrospective-screen")).toBeTruthy();
-    expect(screen.getByText("3 Recordas")).toBeTruthy();
+    expect(screen.getByLabelText("3 Recordas")).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText("Fechar"));
     expect(screen.queryByTestId("retrospective-screen")).toBeNull();
   });
 
-  it("hides the retrospective button when the user has no eligible periods", async () => {
+  it("hides the retrospective pill when the user has no eligible periods", async () => {
     mockGetAvailablePeriods.mockResolvedValueOnce({ periods: [] });
     await renderLoaded();
 
@@ -262,8 +283,7 @@ describe("MyProfileScreen", () => {
   it("shows the own profile: identity, counters and favorite song, without a follow button", async () => {
     await renderLoaded();
 
-    expect(screen.getByText("Perfil")).toBeTruthy();
-    expect(screen.getByText("Natalia Yuk")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Natalia Yuk" })).toBeTruthy();
     expect(screen.getByText("@natalia")).toBeTruthy();
     expect(screen.getByLabelText("6 Recordas")).toBeTruthy();
     expect(screen.getByLabelText("15 Seguidores")).toBeTruthy();
@@ -271,6 +291,56 @@ describe("MyProfileScreen", () => {
     expect(screen.getByText("Starlight · Muse")).toBeTruthy();
     expect(screen.queryByText("Seguir")).toBeNull();
     expect(mockGetMyProfile).toHaveBeenCalled();
+  });
+
+  it("builds the cover from the favorite song and the music pictures (variation 01)", async () => {
+    mockGetMusicPreferences.mockResolvedValue({
+      ...PREFERENCES,
+      artists: [{ id: 412, name: "Imagine Dragons", pictureUrl: "https://cdn/artist-412.jpg" }]
+    });
+    await renderLoaded();
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("profile-cover-image-1", { includeHiddenElements: true })
+      ).toBeTruthy()
+    );
+    expect(
+      screen.getByTestId("profile-cover-image-0", { includeHiddenElements: true })
+    ).toBeTruthy();
+    expect(screen.queryByTestId("profile-cover-empty", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("shows the favorite song as a mini player and the streak in the chips row", async () => {
+    await renderLoaded();
+
+    const player = screen.getByTestId("profile-favorite-song");
+    expect(within(player).getByText("Música favorita")).toBeTruthy();
+    // No preview URL in the fixture: nothing to play, so no play button.
+    expect(screen.queryByTestId("profile-favorite-song-toggle")).toBeNull();
+    expect(
+      within(screen.getByTestId("profile-chips")).getByTestId("profile-streak-active")
+    ).toBeTruthy();
+  });
+
+  it("keeps a single menu button over the cover and the retrospective in the body", async () => {
+    await renderLoaded();
+
+    const bar = within(screen.getByTestId("profile-top-bar"));
+    expect(bar.getByLabelText("Mais opções")).toBeTruthy();
+    expect(bar.queryByLabelText("Abrir retrospectiva")).toBeNull();
+    expect(await screen.findByTestId("retrospective-pill")).toBeTruthy();
+  });
+
+  it("shows a new account's profile without a favorite song", async () => {
+    mockGetMyProfile.mockResolvedValue({ ...PROFILE, favorite_song: null });
+    mockGetMusicPreferences.mockResolvedValue({ artists: [], genres: [], track: null });
+    await renderLoaded();
+
+    expect(screen.getByText("Natalia Yuk")).toBeTruthy();
+    expect(screen.queryByTestId("profile-favorite-song")).toBeNull();
+    expect(screen.getByTestId("profile-scroll")).toBeTruthy();
+    expect(mockReset).not.toHaveBeenCalled();
   });
 
   it("shows only the first favorite artist and genre", async () => {
@@ -361,12 +431,15 @@ describe("MyProfileScreen", () => {
       expect(await screen.findByText("Nenhuma Recorda publicada ainda.")).toBeTruthy();
     });
 
-    it("opens a Recorda's details", async () => {
+    it("opens the Recordas as a Feed at the one tapped", async () => {
       await renderLoaded();
 
       fireEvent.press(await screen.findByTestId("recorda-grid-item-r2"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "r2" });
+      expect(mockNavigate).toHaveBeenCalledWith("ProfileRecordas", {
+        recordaId: "r2",
+        userId: "user-1"
+      });
     });
 
     it("requests the next page near the end of the scroll, once at a time", async () => {
@@ -461,12 +534,23 @@ describe("MyProfileScreen", () => {
   });
 
   describe("navigation", () => {
-    it("opens Settings from the gear", async () => {
+    it("opens Settings from the menu", async () => {
       await renderLoaded();
 
+      fireEvent.press(screen.getByRole("button", { name: "Mais opções" }));
       fireEvent.press(screen.getByRole("button", { name: "Configurações" }));
 
       expect(mockNavigate).toHaveBeenCalledWith("Settings");
+    });
+
+    it("opens the account screen from Editar perfil in the menu", async () => {
+      await renderLoaded();
+
+      fireEvent.press(screen.getByRole("button", { name: "Mais opções" }));
+      fireEvent.press(screen.getByRole("button", { name: "Editar perfil" }));
+
+      expect(mockNavigate).toHaveBeenCalledWith("Account");
+      expect(screen.queryByTestId("profile-menu")).toBeNull();
     });
 
     it("opens the followers and following lists on the right tab", async () => {
@@ -485,17 +569,13 @@ describe("MyProfileScreen", () => {
       });
     });
 
-    it("keeps the bottom tab bar on Perfil and navigates from it", async () => {
+    it("leaves the bottom tab bar to the tab navigator", async () => {
       await renderLoaded();
 
-      expect(screen.getByRole("tab", { name: "Perfil" })).toBeSelected();
-      fireEvent.press(screen.getByRole("tab", { name: "Criar Recorda" }));
-      fireEvent.press(screen.getByRole("tab", { name: "Feed" }));
-      fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
-
-      expect(mockNavigate).toHaveBeenNthCalledWith(1, "Camera");
-      expect(mockNavigate).toHaveBeenNthCalledWith(2, "Feed");
-      expect(mockNavigate).toHaveBeenCalledTimes(2);
+      // MainTabs renders the bar once, outside the tab screens.
+      for (const tab of ["camera", "feed", "profile"]) {
+        expect(screen.queryByTestId(`tab-bar-${tab}`)).toBeNull();
+      }
     });
   });
 
@@ -509,30 +589,36 @@ describe("MyProfileScreen", () => {
       renderScreen();
 
       expect(await screen.findByText("Não foi possível carregar o perfil.")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Configurações" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Mais opções" })).toBeTruthy();
       fireEvent.press(screen.getByRole("button", { name: "Tentar novamente" }));
 
       expect(await screen.findByTestId("profile-header")).toBeTruthy();
     });
 
-    it("sends an incomplete onboarding (409) to OnboardingArtists, once", async () => {
+    it("shows an unexpected conflict as a recoverable error", async () => {
       mockGetMyProfile.mockRejectedValue(
         new ApiError("CONFLICT", "Complete o onboarding musical.", 409, null)
       );
       renderScreen();
 
-      await waitFor(() => expect(mockReset).toHaveBeenCalledTimes(1));
-      expect(mockReset).toHaveBeenCalledWith({
-        index: 0,
-        routes: [{ name: "OnboardingArtists" }]
-      });
+      expect(await screen.findByText("Não foi possível carregar o perfil.")).toBeTruthy();
+      expect(mockReset).not.toHaveBeenCalled();
       expect(mockGetMyProfile).toHaveBeenCalledTimes(1);
-      expect(screen.queryByText("Não foi possível carregar o perfil.")).toBeNull();
     });
   });
 });
 
 describe("MyProfileScreen avatar", () => {
+  it("edits the cover from the avatar sheet, with no button on the cover", async () => {
+    mockGetMyProfile.mockResolvedValue(PROFILE);
+    await renderLoaded();
+
+    expect(screen.queryByTestId("profile-edit-cover")).toBeNull();
+    fireEvent.press(screen.getByTestId("profile-edit-avatar"));
+    fireEvent.press(await screen.findByTestId("avatar-menu-cover"));
+    expect(mockNavigate).toHaveBeenCalledWith("ProfileCoverEdit");
+  });
+
   it("removes the photo through the edit menu and the confirmation dialog", async () => {
     mockGetMyProfile.mockResolvedValue({ ...PROFILE, profile_picture_url: "/media/me.jpg" });
     mockDeleteAvatar.mockResolvedValue(undefined);
@@ -573,4 +659,33 @@ describe("MyProfileScreen avatar and streak integration", () => {
     expect(screen.getByText("3 dias de streak")).toBeTruthy();
     expect(screen.getByText("Publique hoje para manter")).toBeTruthy();
   });
+});
+
+it("opens every favorite artist and genre from the chips of the own profile", async () => {
+  await renderLoaded();
+
+  expect(screen.queryByTestId("profile-favorite-artist-7")).toBeNull();
+  fireEvent.press(await screen.findByTestId("profile-favorite-genre-85"));
+
+  const sheet = within(screen.getByTestId("music-tastes-sheet"));
+  for (const id of ["music-tastes-artist-412", "music-tastes-artist-7"]) {
+    expect(sheet.getByTestId(id)).toBeTruthy();
+  }
+  for (const id of ["music-tastes-genre-85", "music-tastes-genre-152"]) {
+    expect(sheet.getByTestId(id)).toBeTruthy();
+  }
+  expect(sheet.getByText("Gosto musical")).toBeTruthy();
+
+  fireEvent.press(sheet.getByTestId("music-tastes-edit"));
+  expect(mockNavigate).toHaveBeenCalledWith("EditMusicPreferences");
+});
+
+it("changes the favorite song from the music tastes sheet, straight on the song step", async () => {
+  await renderLoaded();
+
+  fireEvent.press(await screen.findByTestId("profile-favorite-genre-85"));
+  const sheet = within(screen.getByTestId("music-tastes-sheet"));
+  expect(sheet.getByText("Música favorita")).toBeTruthy();
+  fireEvent.press(sheet.getByTestId("music-tastes-change-song"));
+  expect(mockNavigate).toHaveBeenCalledWith("EditMusicPreferences", { startAt: "song" });
 });

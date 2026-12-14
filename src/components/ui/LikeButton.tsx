@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { AnimatedHeart } from "./AnimatedHeart";
 import { AppText } from "./Text";
-import { colors } from "@/theme";
+import { colors, fontFamily } from "@/theme";
 
 type LikeButtonProps = {
   accessibilityLabel: string;
@@ -13,7 +13,13 @@ type LikeButtonProps = {
   onToggle: (liked: boolean) => Promise<void> | void;
   showCount?: boolean;
   testID?: string;
+  /** "feed": the Feed's compact action row (smaller, muted heart and a small count). */
+  variant?: "default" | "feed";
 };
+
+const FEED_IDLE_COLOR = "#C1D7CB";
+/** The Feed's like and comment icons share this size. */
+export const FEED_ICON_SIZE = 30;
 
 export function LikeButton({
   accessibilityLabel,
@@ -22,8 +28,10 @@ export function LikeButton({
   onChange,
   onToggle,
   showCount = true,
-  testID
+  testID,
+  variant = "default"
 }: Readonly<LikeButtonProps>) {
+  const isFeed = variant === "feed";
   const [prevInitialLiked, setPrevInitialLiked] = useState(initialLiked);
   const [prevCount, setPrevCount] = useState(count);
   const [liked, setLiked] = useState(initialLiked);
@@ -67,7 +75,7 @@ export function LikeButton({
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isFeed && styles.feedContainer]}>
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
@@ -81,9 +89,15 @@ export function LikeButton({
         style={styles.button}
         testID={testID}
       >
-        <AnimatedHeart color={colors.primary[500]} liked={liked} size={26} />
+        <AnimatedHeart
+          color={isFeed && !liked ? FEED_IDLE_COLOR : colors.primary[500]}
+          liked={liked}
+          size={isFeed ? FEED_ICON_SIZE : 26}
+        />
       </Pressable>
-      {showCount ? <AppText>{likeCount}</AppText> : null}
+      {showCount ? (
+        <AppText style={isFeed ? styles.feedCount : undefined}>{likeCount}</AppText>
+      ) : null}
     </View>
   );
 }
@@ -96,5 +110,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 4
+  },
+  feedContainer: {
+    gap: 6,
+    minHeight: 44
+  },
+  feedCount: {
+    color: FEED_IDLE_COLOR,
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 16
   }
 });

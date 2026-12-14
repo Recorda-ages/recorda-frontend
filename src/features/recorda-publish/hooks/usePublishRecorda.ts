@@ -50,6 +50,7 @@ export function usePublishRecorda(): UsePublishRecordaResult {
       const created = await createRecorda({
         description: draft.description,
         mentionedUserIds: draft.mentionedUserIds,
+        themeId: draft.themeId,
         mediaType: draft.media.type,
         mediaUrl: mediaUrl as string,
         song: draft.song

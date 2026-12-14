@@ -1,5 +1,3 @@
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { StatusBar } from "expo-status-bar";
 import { type PropsWithChildren, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
@@ -7,22 +5,13 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText } from "@/components/ui";
 import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { colors, fontFamily, spacing } from "@/theme";
 
-import { AdminBottomNavigation, type AdminBottomTab } from "./AdminBottomNavigation";
-
-const destinations = {
-  reports: "AdminReports",
-  users: "AdminUsers",
-  auditLog: "AdminAuditLog"
-} as const;
-
+/** Header and content of an admin screen. The bottom navigation belongs to the admin tabs. */
 type Props = PropsWithChildren<{
-  activeTab: AdminBottomTab;
   /** Inner screens (details) go back with this; the tab screens have no back button. */
   back?: { label: string; onPress: () => void };
   title: string;
@@ -31,7 +20,6 @@ type Props = PropsWithChildren<{
 }>;
 
 export function AdminScreenLayout({
-  activeTab,
   back,
   children,
   showUsername = true,
@@ -39,7 +27,6 @@ export function AdminScreenLayout({
   testID
 }: Readonly<Props>) {
   const { t } = useTranslation();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const user = useCurrentUser();
   const endSession = useSignOut();
   const logoutStarted = useRef(false);
@@ -96,10 +83,6 @@ export function AdminScreenLayout({
         </View>
         {children}
       </SafeAreaView>
-      <AdminBottomNavigation
-        activeTab={activeTab}
-        onPress={(tab) => navigation.navigate(destinations[tab])}
-      />
     </View>
   );
 }

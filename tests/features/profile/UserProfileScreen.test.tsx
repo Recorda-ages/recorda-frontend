@@ -7,7 +7,7 @@ import { followService } from "@/features/follow/services/followService";
 import { reportService } from "@/features/moderation/services/reportService";
 import { memoryCalendarMock } from "@/features/memories-calendar/mocks/memoryCalendarMock";
 import { memoryCalendarService } from "@/features/memories-calendar/services/memoryCalendarService";
-import { PROFILE_AVATAR_CENTER_Y, UserProfileScreen } from "@/features/profile";
+import { UserProfileScreen } from "@/features/profile";
 import { userMetricsService } from "@/features/memories-metrics/services/userMetricsService";
 import { profileService } from "@/features/profile/services/profileService";
 import type { ProfileRead, RecordaGridItem, RecordaGridPage } from "@/features/profile/types";
@@ -41,11 +41,27 @@ jest.mock("@/features/moderation/services/reportService", () => ({
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
+const mockReset = jest.fn();
+const mockStackState = {
+  index: 2,
+  routes: [
+    { key: "feed-1", name: "Feed" },
+    { key: "view-1", name: "RecordaView", params: { recordaId: "r-1" } },
+    { key: "user-1", name: "UserProfile", params: { userId: "user-2" } }
+  ]
+};
 let mockRoute = { params: { userId: "user-2" } };
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, replace: mockReplace }),
+  useNavigation: () => ({
+    canGoBack: () => true,
+    getState: () => mockStackState,
+    goBack: mockGoBack,
+    navigate: mockNavigate,
+    replace: mockReplace,
+    reset: mockReset
+  }),
   useRoute: () => mockRoute
 }));
 
@@ -207,12 +223,19 @@ afterEach(() => {
 
 describe("UserProfileScreen", () => {
   describe("own profile", () => {
-    it("sends the signed-in user to Profile without requesting the profile", () => {
+    it("sends the signed-in user to the Profile tab without requesting the profile", () => {
       mockRoute = { params: { userId: VIEWER.user_id } };
       renderScreen();
 
-      expect(mockReplace).toHaveBeenCalledTimes(1);
-      expect(mockReplace).toHaveBeenCalledWith("Profile");
+      // Leaves the current tab's stack without this screen, then shows the Profile tab root.
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "Main",
+        { screen: "ProfileTab", params: { screen: "Profile", pop: true } },
+        { pop: true }
+      );
+      expect(mockReset).not.toHaveBeenCalled();
       expect(mockGetUserProfile).not.toHaveBeenCalled();
     });
 
@@ -222,8 +245,15 @@ describe("UserProfileScreen", () => {
       );
       renderScreen(null);
 
-      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("Profile"));
-      expect(mockReplace).toHaveBeenCalledTimes(1);
+      await waitFor(() =>
+        expect(mockNavigate).toHaveBeenCalledWith(
+          "Main",
+          { screen: "ProfileTab", params: { screen: "Profile", pop: true } },
+          { pop: true }
+        )
+      );
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId("profile-header")).toBeNull();
     });
   });
@@ -272,6 +302,14 @@ describe("UserProfileScreen", () => {
   });
 
   describe("public profile", () => {
+    it("shows a new account without a favorite song", async () => {
+      await renderProfile(makeProfile({ favorite_song: null }));
+
+      expect(header().getByText("Lucas Almeida")).toBeTruthy();
+      expect(header().queryByTestId("profile-favorite-song")).toBeNull();
+      expect(followButton()).toBeTruthy();
+    });
+
     it("shows identity, music, follow button, counters, tabs and content", async () => {
       await renderProfile(makeProfile());
 
@@ -282,7 +320,7 @@ describe("UserProfileScreen", () => {
       expect(screen.getByLabelText("6 Recordas")).toBeTruthy();
       expect(screen.getByLabelText("15 Seguidores")).toBeTruthy();
       expect(screen.getByLabelText("256 Seguindo")).toBeTruthy();
-      expect(profileTabs()).toHaveLength(3);
+      expect(profileTabs()).toHaveLength(4);
       expect(await screen.findByTestId("recorda-grid")).toBeTruthy();
       expect(screen.queryByTestId("profile-private-notice")).toBeNull();
     });
@@ -294,24 +332,24 @@ describe("UserProfileScreen", () => {
       expect(screen.queryByTestId("profile-streak-hint")).toBeNull();
     });
 
-    it("titles the top bar with the user's name and goes back", async () => {
+    it("shows the name under the cover and goes back from the floating button", async () => {
       await renderProfile(makeProfile());
 
-      const titles = screen.getAllByText("Lucas Almeida");
-      expect(titles).toHaveLength(2);
-
+      expect(screen.getAllByText("Lucas Almeida")).toHaveLength(1);
       fireEvent.press(screen.getByRole("button", { name: "Voltar" }));
       expect(mockGoBack).toHaveBeenCalledTimes(1);
     });
 
-    it("draws the glow behind the layout, centered on the avatar", async () => {
+    it("uses the same cover header as the own profile, with the follow button in it", async () => {
       await renderProfile(makeProfile());
 
-      const glow = screen.getByTestId("profile-glow", { includeHiddenElements: true });
-      // Insets are 0 in tests: top bar (56) + avatar center (PROFILE_AVATAR_CENTER_Y) - half
-      // the glow (220). It sits outside the ScrollView, so scrolling can't clip it.
-      expect(glow).toHaveStyle({ top: 56 + PROFILE_AVATAR_CENTER_Y - 220 });
-      expect(within(screen.getByTestId("profile-header")).queryByTestId("profile-glow")).toBeNull();
+      const header = within(screen.getByTestId("profile-header"));
+      expect(screen.getByTestId("profile-cover", { includeHiddenElements: true })).toBeTruthy();
+      expect(header.getByRole("button", { name: /Seguir/ })).toBeTruthy();
+      expect(screen.queryByTestId("profile-glow", { includeHiddenElements: true })).toBeNull();
+      expect(
+        within(screen.getByTestId("user-profile-top-bar")).getByLabelText("Voltar")
+      ).toBeTruthy();
     });
 
     it("shows the user's favorite artist and genre chips", async () => {
@@ -328,6 +366,29 @@ describe("UserProfileScreen", () => {
       expect(await screen.findByTestId("profile-favorite-artist-27")).toBeTruthy();
       expect(screen.getByTestId("profile-favorite-genre-132")).toBeTruthy();
       expect(screen.queryByTestId("profile-favorite-artist-13")).toBeNull();
+    });
+
+    it("opens every favorite artist and genre from a chip", async () => {
+      mockGetTastes.mockResolvedValue({
+        artists: [
+          { deezer_id: 27, name: "Daft Punk", picture_url: null },
+          { deezer_id: 13, name: "Eminem", picture_url: null }
+        ],
+        genres: [{ deezer_id: 132, name: "Pop", picture_url: null }]
+      });
+      await renderProfile(makeProfile());
+
+      fireEvent.press(await screen.findByTestId("profile-favorite-artist-27"));
+
+      const sheet = within(screen.getByTestId("music-tastes-sheet"));
+      expect(sheet.getByTestId("music-tastes-artist-27")).toBeTruthy();
+      expect(sheet.getByTestId("music-tastes-artist-13")).toBeTruthy();
+      expect(sheet.getByTestId("music-tastes-genre-132")).toBeTruthy();
+      // Someone else's tastes can't be edited from here.
+      expect(sheet.queryByTestId("music-tastes-edit")).toBeNull();
+
+      fireEvent.press(sheet.getByRole("button", { name: "Fechar" }));
+      expect(screen.queryByTestId("music-tastes-sheet")).toBeNull();
     });
 
     it("keeps the header when the chips fail to load", async () => {
@@ -427,7 +488,7 @@ describe("UserProfileScreen", () => {
     it("never requests nor shows the Recordas of a private profile without access", async () => {
       const client = await renderProfile(PRIVATE_LOCKED);
 
-      for (const name of ["Recordas", "Métricas", "Calendário"]) {
+      for (const name of ["Recordas", "Trends", "Métricas", "Calendário"]) {
         fireEvent.press(screen.getByRole("tab", { name }));
         expect(screen.getByTestId("profile-private-notice")).toBeTruthy();
       }
@@ -652,12 +713,16 @@ describe("UserProfileScreen", () => {
       expect(mockGetUserRecordas.mock.calls.length).toBe(gridCalls + 1);
     });
 
-    it("opens a Recorda's details", async () => {
+    it("opens their Recordas as a Feed at the one tapped", async () => {
       await renderProfile(makeProfile());
 
       fireEvent.press(await screen.findByTestId("recorda-grid-item-r2"));
 
-      expect(mockNavigate).toHaveBeenCalledWith("PublishedRecorda", { postId: "r2" });
+      expect(mockNavigate).toHaveBeenCalledWith("ProfileRecordas", {
+        recordaId: "r2",
+        userId: "user-2",
+        username: "lucas_almeida"
+      });
     });
   });
 
@@ -674,12 +739,12 @@ describe("UserProfileScreen", () => {
       expect(screen.getByText("Esta conta é privada")).toBeTruthy();
     });
 
-    it("keeps the three tab labels and the notice on every tab", async () => {
+    it("keeps the four tab labels (Trends included) and the notice on every tab", async () => {
       await renderProfile(PRIVATE_LOCKED);
 
-      for (const name of ["Recordas", "Métricas", "Calendário"]) {
+      for (const name of ["Recordas", "Trends", "Métricas", "Calendário"]) {
         fireEvent.press(screen.getByRole("tab", { name }));
-        expect(profileTabs()).toHaveLength(3);
+        expect(profileTabs()).toHaveLength(4);
         expect(screen.getByTestId("profile-private-notice")).toBeTruthy();
         expect(screen.queryByText("Em breve")).toBeNull();
       }
@@ -736,7 +801,7 @@ describe("UserProfileScreen", () => {
 
       expect(within(followButton()).getByText("Solicitado")).toBeTruthy();
       expect(screen.getByTestId("profile-private-notice")).toBeTruthy();
-      expect(profileTabs()).toHaveLength(3);
+      expect(profileTabs()).toHaveLength(4);
 
       fireEvent.press(followButton());
 
@@ -824,15 +889,12 @@ describe("UserProfileScreen", () => {
     });
   });
 
-  it("navigates from the bottom tab bar", async () => {
+  it("has no bottom tab bar of its own", async () => {
     await renderProfile(makeProfile());
 
-    fireEvent.press(screen.getByRole("tab", { name: "Criar Recorda" }));
-    fireEvent.press(screen.getByRole("tab", { name: "Feed" }));
-    fireEvent.press(screen.getByRole("tab", { name: "Perfil" }));
-
-    expect(mockNavigate).toHaveBeenNthCalledWith(1, "Camera");
-    expect(mockNavigate).toHaveBeenNthCalledWith(2, "Feed");
-    expect(mockNavigate).toHaveBeenNthCalledWith(3, "Profile");
+    // MainTabs renders the bar once, outside the tab screens.
+    for (const tab of ["camera", "feed", "profile"]) {
+      expect(screen.queryByTestId(`tab-bar-${tab}`)).toBeNull();
+    }
   });
 });

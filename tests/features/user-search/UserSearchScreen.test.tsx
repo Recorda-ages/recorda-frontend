@@ -6,7 +6,11 @@ import { useFollowMutation } from "@/features/follow/hooks/useFollowMutation";
 import { UserSearchScreen } from "@/features/user-search";
 import { useUserSearch } from "@/features/user-search/hooks/useUserSearch";
 import type { UserSearchResultItem } from "@/features/user-search/types";
+import { useCurrentTrend, useTrendResponses } from "@/features/trends/hooks/useTrendQueries";
+import { secureStorage } from "@/services/storage/secureStorage";
 import { i18n } from "@/i18n";
+
+import { buildCurrentTrend, buildResponse } from "../trends/trendFixtures";
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
@@ -24,9 +28,26 @@ jest.mock("@/features/follow/hooks/useFollowMutation", () => ({
   useFollowMutation: jest.fn()
 }));
 
+jest.mock("@/services/storage/secureStorage", () => ({
+  secureStorage: {
+    getItem: jest.fn().mockResolvedValue(null),
+    removeItem: jest.fn().mockResolvedValue(undefined),
+    setItem: jest.fn().mockResolvedValue(undefined)
+  }
+}));
+
+jest.mock("@/features/auth/hooks/useCurrentUser", () => ({
+  useCurrentUser: () => ({ user_id: "me-1" })
+}));
+
+jest.mock("@/features/trends/hooks/useTrendQueries", () => ({
+  useCurrentTrend: jest.fn(),
+  useTrendResponses: jest.fn()
+}));
+
 jest.mock("@/features/user-search/hooks/useUserSuggestions", () => ({
   useUserSuggestions: () => ({
-    data: [{ affinity: 0.8, avatar_url: null, user_id: "sugg-1", username: "maria" }],
+    data: [{ affinity: 80, avatar_url: null, user_id: "sugg-1", username: "maria" }],
     isPending: false
   })
 }));
@@ -50,7 +71,7 @@ function searchResult(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useUserSearch>;
 }
 
-function renderScreen() {
+function renderScreen(asTab = false) {
   const queryClient = new QueryClient({
     defaultOptions: {
       mutations: { gcTime: Infinity, retry: false },
@@ -61,7 +82,7 @@ function renderScreen() {
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
-        <UserSearchScreen />
+        <UserSearchScreen asTab={asTab} />
       </QueryClientProvider>
     </I18nextProvider>
   );
@@ -82,6 +103,9 @@ beforeEach(() => {
   mockRefetch.mockReset();
   mockedUseUserSearch.mockReset();
   mockedUseUserSearch.mockReturnValue(searchResult({ isSuccess: true, data: [] }));
+  jest.mocked(useCurrentTrend).mockReturnValue({ data: null } as never);
+  jest.mocked(useTrendResponses).mockReturnValue({ data: undefined } as never);
+  jest.mocked(secureStorage.getItem).mockResolvedValue(null);
   jest.mocked(useFollowMutation).mockReturnValue({
     isPending: false,
     mutate: jest.fn()
@@ -96,11 +120,11 @@ describe("UserSearchScreen", () => {
   // #175: "Sem texto de busca, mostrar sugestões da US27."
   // O que existe hoje é o slot: sem termo, nada é buscado e a dica aparece.
   // A lista de sugestões entra aqui pela #198.
-  it("does not search and shows the hint while the field is empty", () => {
+  it("does not search and shows the discover sections while the field is empty", () => {
     renderScreen();
 
     expect(screen.getByTestId("user-search-screen")).toBeTruthy();
-    expect(screen.getByTestId("user-search-hint")).toBeTruthy();
+    expect(screen.getByText("Encontre gente com o seu gosto.")).toBeTruthy();
     expect(mockedUseUserSearch).toHaveBeenCalledWith("");
     expect(screen.queryByTestId(/user-search-result-/)).toBeNull();
   });
@@ -195,17 +219,18 @@ describe("UserSearchScreen", () => {
     typeAndSettle("ja");
     fireEvent.press(screen.getByTestId("user-search-result-user-2"));
 
-    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-2" });
+    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-2" }, { pop: true });
   });
 
   it("shows suggested profiles under the input while the field is empty", () => {
     renderScreen();
 
-    expect(screen.getByText("Perfis sugeridos")).toBeTruthy();
+    expect(screen.getByText("Gosto parecido com o seu")).toBeTruthy();
     expect(screen.getByText("maria")).toBeTruthy();
+    expect(screen.getByText("80%")).toBeTruthy();
 
     fireEvent.press(screen.getByTestId("suggested-profile-sugg-1"));
-    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "sugg-1" });
+    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "sugg-1" }, { pop: true });
   });
 
   it("hides suggested profiles once the user starts typing", () => {
@@ -216,11 +241,78 @@ describe("UserSearchScreen", () => {
     expect(screen.queryByTestId("suggested-profiles")).toBeNull();
   });
 
+  it("has no back button as the Search tab's root", () => {
+    mockedUseUserSearch.mockReturnValue(searchResult());
+    renderScreen(true);
+
+    expect(screen.queryByTestId("user-search-back-button")).toBeNull();
+    expect(screen.getByRole("header", { name: "Buscar" })).toBeTruthy();
+  });
+
   it("goes back from the header", () => {
     renderScreen();
 
     fireEvent.press(screen.getByTestId("user-search-back-button"));
 
     expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows who made the trend of the week, opening their profile", () => {
+    jest.mocked(useCurrentTrend).mockReturnValue({ data: buildCurrentTrend() } as never);
+    jest.mocked(useTrendResponses).mockReturnValue({
+      data: { pageParams: [null], pages: [{ items: [buildResponse()], next_cursor: null }] }
+    } as never);
+    renderScreen(true);
+
+    expect(screen.getByText("Fizeram a trend da semana")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("search-trend-maker-resp-1"));
+    expect(mockNavigate).toHaveBeenCalledWith("UserProfile", { userId: "user-2" }, { pop: true });
+    fireEvent.press(screen.getByText("Ver trend"));
+    expect(mockNavigate).toHaveBeenCalledWith("TrendPage", { trendId: "trend-1" });
+  });
+
+  it("leaves the trend section out when nobody made it", () => {
+    jest.mocked(useCurrentTrend).mockReturnValue({ data: buildCurrentTrend() } as never);
+    jest.mocked(useTrendResponses).mockReturnValue({
+      data: { pageParams: [null], pages: [{ items: [], next_cursor: null }] }
+    } as never);
+    renderScreen(true);
+
+    expect(screen.queryByTestId("search-weekly-trend")).toBeNull();
+  });
+
+  it("remembers profiles opened from the search and clears them", async () => {
+    mockedUseUserSearch.mockReturnValue(searchResult({ isSuccess: true, data: RESULTS }));
+    renderScreen(true);
+
+    typeAndSettle("anne");
+    fireEvent.press(screen.getByTestId("user-search-result-user-2"));
+    expect(secureStorage.setItem).toHaveBeenCalledWith(
+      "recent_user_searches_me-1",
+      JSON.stringify([{ user_id: "user-2", username: "anne_wilson" }])
+    );
+
+    fireEvent.press(screen.getByTestId("user-search-clear"));
+    expect(screen.getByText("Buscas recentes")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("search-recent-user-2"));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      "UserProfile",
+      { userId: "user-2" },
+      { pop: true }
+    );
+
+    fireEvent.press(screen.getByText("Limpar"));
+    expect(screen.queryByTestId("search-recent")).toBeNull();
+    expect(secureStorage.removeItem).toHaveBeenCalledWith("recent_user_searches_me-1");
+  });
+
+  it("loads the recent searches saved for this account", async () => {
+    jest
+      .mocked(secureStorage.getItem)
+      .mockResolvedValue(JSON.stringify([{ user_id: "u9", username: "vini" }, { bad: 1 }]));
+    renderScreen(true);
+
+    expect(await screen.findByText("@vini")).toBeTruthy();
+    expect(secureStorage.getItem).toHaveBeenCalledWith("recent_user_searches_me-1");
   });
 });

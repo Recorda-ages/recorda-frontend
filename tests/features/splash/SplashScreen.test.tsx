@@ -61,27 +61,31 @@ describe("SplashScreen", () => {
     await i18n.changeLanguage("pt-BR");
   });
 
-  it("renders correctly with branding text", () => {
-    const { getByText, getByTestId } = render(<SplashScreen />);
-    expect(getByTestId("splash-screen-container")).toBeTruthy();
-    expect(getByText("recorda.")).toBeTruthy();
+  it("looks like the native splash: just the wordmark, labelled for screen readers", () => {
+    const { getByLabelText, getByTestId } = render(<SplashScreen />);
+    expect(getByTestId("splash-icon")).toBeTruthy();
+    expect(getByLabelText("recorda.")).toBeTruthy();
   });
 
-  it("navigates to Login when there is no saved session", async () => {
+  it("does not hold the splash: without a session the welcome screen comes right away", () => {
+    expect(SPLASH_MIN_DURATION_MS).toBe(0);
+  });
+
+  it("navigates to the welcome screen when there is no saved session", async () => {
     mockGetItem.mockResolvedValueOnce(null);
 
     render(<SplashScreen />);
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Login");
+        expect(mockReplace).toHaveBeenCalledWith("Welcome");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
     expect(getCurrentUser).not.toHaveBeenCalled();
   });
 
-  it("navigates to Feed when user is regular account with completed onboarding", async () => {
+  it("navigates to the main tabs when user is regular account with completed onboarding", async () => {
     mockGetItem.mockResolvedValueOnce("valid-token");
     const user = {
       role: "USER",
@@ -95,7 +99,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Feed");
+        expect(mockReplace).toHaveBeenCalledWith("Main");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
@@ -105,7 +109,7 @@ describe("SplashScreen", () => {
     expect(queryClient.getQueryData(AUTH_TOKEN_QUERY_KEY)).toBe("valid-token");
   });
 
-  it("navigates to the first onboarding step when user has not completed onboarding", async () => {
+  it("resumes musical onboarding for an account that has not completed it", async () => {
     mockGetItem.mockResolvedValueOnce("valid-token");
     const user = {
       role: "USER",
@@ -139,7 +143,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("AdminReports");
+        expect(mockReplace).toHaveBeenCalledWith("Admin");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
@@ -208,7 +212,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Login");
+        expect(mockReplace).toHaveBeenCalledWith("Welcome");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );
@@ -231,7 +235,7 @@ describe("SplashScreen", () => {
 
     await waitFor(
       () => {
-        expect(mockReplace).toHaveBeenCalledWith("Feed");
+        expect(mockReplace).toHaveBeenCalledWith("Main");
       },
       { timeout: NAVIGATE_WAIT_TIMEOUT }
     );

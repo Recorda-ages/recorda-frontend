@@ -3,9 +3,11 @@ import {
   type PropsWithChildren,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState
 } from "react";
+import { Keyboard, Platform } from "react-native";
 import { Snackbar } from "react-native-paper";
 
 const TOAST_DURATION_MS = 4000;
@@ -21,6 +23,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
   const showToast = useCallback((nextMessage: string) => setMessage(nextMessage), []);
   const dismissToast = useCallback(() => setMessage(null), []);
   const value = useMemo(() => ({ showToast }), [showToast]);
+  const keyboardHeight = useKeyboardHeight();
 
   return (
     <ToastContext.Provider value={value}>
@@ -30,6 +33,8 @@ export function ToastProvider({ children }: PropsWithChildren) {
         onDismiss={dismissToast}
         testID="app-toast"
         visible={message !== null}
+        // Above the keyboard when it is open, or the toast would be hidden behind it.
+        wrapperStyle={keyboardHeight ? { bottom: keyboardHeight } : undefined}
       >
         {message}
       </Snackbar>
@@ -45,4 +50,21 @@ export function useToast() {
   }
 
   return context;
+}
+
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+
+  useEffect(() => {
+    // iOS announces the keyboard before it moves, so the toast moves with it.
+    const show = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hide = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const subscriptions = [
+      Keyboard.addListener(show, (event) => setHeight(event.endCoordinates.height)),
+      Keyboard.addListener(hide, () => setHeight(0))
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, []);
+
+  return height;
 }

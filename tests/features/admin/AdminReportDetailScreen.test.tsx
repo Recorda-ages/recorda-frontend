@@ -165,7 +165,11 @@ describe("AdminReportDetailScreen", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "Abrir usuário" }));
 
-    expect(mockNavigate).toHaveBeenCalledWith("AdminUserDetail", { userId: "user-1088" });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "AdminUserDetail",
+      { userId: "user-1088" },
+      { pop: true }
+    );
   });
 
   it("only offers to reopen reports that were already closed", async () => {
@@ -305,14 +309,5 @@ describe("AdminReportDetailScreen", () => {
     mockCanGoBack.mockReturnValue(false);
     fireEvent.press(screen.getByRole("button", { name: "Voltar para as denúncias" }));
     expect(mockNavigate).toHaveBeenCalledWith("AdminReports");
-  });
-
-  it("keeps the reports tab selected in the administrative navigation", async () => {
-    renderDetail("RECORDA", "recorda-1042");
-    await screen.findByText("RECORDA DENUNCIADA");
-
-    expect(screen.getByRole("tab", { name: "Denúncias" }).props.accessibilityState).toMatchObject({
-      selected: true
-    });
   });
 });

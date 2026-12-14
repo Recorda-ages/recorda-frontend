@@ -1,0 +1,110 @@
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle
+} from "react-native";
+
+import { AppText, Button } from "@/components/ui";
+import { fontFamily } from "@/theme";
+
+type Variant = "ghost" | "primary" | "secondary";
+
+type GetStartedButtonProps = Readonly<{
+  accessibilityHint?: string;
+  disabled?: boolean;
+  label: string;
+  loading?: boolean;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  variant?: Variant;
+}>;
+
+/**
+ * The welcome and sign-up screens' buttons. The primary one is the app's Button, so every
+ * main action looks the same; secondary and ghost are particular to these screens.
+ */
+export function GetStartedButton({
+  accessibilityHint,
+  disabled = false,
+  label,
+  loading = false,
+  onPress,
+  style,
+  testID,
+  variant = "primary"
+}: GetStartedButtonProps) {
+  if (variant === "primary") {
+    return (
+      <Button
+        accessibilityHint={accessibilityHint}
+        disabled={disabled}
+        label={label}
+        loading={loading}
+        onPress={onPress}
+        style={style}
+        testID={testID}
+      />
+    );
+  }
+
+  const inactive = disabled || loading;
+
+  return (
+    <Pressable
+      accessibilityHint={accessibilityHint}
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ busy: loading, disabled: inactive }}
+      disabled={inactive}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.base,
+        styles[variant],
+        pressed && !inactive ? styles.pressed : null,
+        style
+      ]}
+      testID={testID}
+    >
+      {loading ? (
+        <ActivityIndicator color="#EAEAEA" />
+      ) : (
+        <AppText style={[styles.label, variant === "ghost" ? styles.ghostLabel : null]}>
+          {label}
+        </AppText>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    paddingHorizontal: 20
+  },
+  ghost: {
+    minHeight: 44
+  },
+  ghostLabel: {
+    color: "#EAEAEA",
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 15
+  },
+  label: {
+    color: "#EAEAEA",
+    fontFamily: fontFamily.primary.bold,
+    fontSize: 16
+  },
+  pressed: {
+    opacity: 0.85
+  },
+  secondary: {
+    backgroundColor: "#292929",
+    borderRadius: 999,
+    minHeight: 52
+  }
+});

@@ -59,12 +59,14 @@ export const colors = {
     500: "#665315"
   },
 
+  // Ruby: deep enough for white text on 300 (4.7:1), with 200 for text and icons on
+  // the dark screens and 500 as a dark tinted background.
   error: {
-    100: "#FADFDC",
-    200: "#EF9E97",
-    300: "#E45D51",
-    400: "#A04139",
-    500: "#5B2520"
+    100: "#FFE4EA",
+    200: "#FF5C7F",
+    300: "#E11D48",
+    400: "#9F1239",
+    500: "#3B0A17"
   }
 } as const;
 

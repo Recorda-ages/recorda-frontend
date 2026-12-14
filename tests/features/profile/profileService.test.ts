@@ -55,10 +55,12 @@ describe("profileService.getMyProfile", () => {
     const controller = new AbortController();
 
     await expect(profileService.getMyProfile(controller.signal)).resolves.toEqual(PROFILE);
-    expect(mockGet).toHaveBeenCalledWith("/users/me/profile", { signal: controller.signal });
+    expect(mockGet).toHaveBeenCalledWith("/users/me/profile?allow_incomplete=true", {
+      signal: controller.signal
+    });
   });
 
-  it("propagates the 409 of an incomplete onboarding", async () => {
+  it("propagates an unexpected conflict", async () => {
     const error = new ApiError("CONFLICT", "Complete o onboarding musical.", 409, null);
     mockGet.mockRejectedValueOnce(error);
 
@@ -114,7 +116,9 @@ describe("profileService.getUserProfile", () => {
     await expect(profileService.getUserProfile("user-2", controller.signal)).resolves.toEqual(
       PROFILE
     );
-    expect(mockGet).toHaveBeenCalledWith("/users/user-2/profile", { signal: controller.signal });
+    expect(mockGet).toHaveBeenCalledWith("/users/user-2/profile?allow_incomplete=true", {
+      signal: controller.signal
+    });
   });
 
   it("encodes the user id in the path", async () => {
@@ -122,7 +126,9 @@ describe("profileService.getUserProfile", () => {
 
     await profileService.getUserProfile("a/b c");
 
-    expect(mockGet).toHaveBeenCalledWith("/users/a%2Fb%20c/profile", { signal: undefined });
+    expect(mockGet).toHaveBeenCalledWith("/users/a%2Fb%20c/profile?allow_incomplete=true", {
+      signal: undefined
+    });
   });
 
   it("propagates API errors", async () => {
@@ -179,5 +185,34 @@ describe("profileService.getUserMusicTastes", () => {
     expect(mockGet).toHaveBeenCalledWith("/users/a%2Fb%20c/music-preferences", {
       signal: undefined
     });
+  });
+});
+
+describe("profileService cover", () => {
+  it("saves the automatic or music cover with PUT /users/me/cover", async () => {
+    const cover = {
+      image_urls: ["https://cdn-images.dzcdn.net/a.jpg"],
+      mode: "MUSIC",
+      photo_url: null
+    };
+    mockPut.mockResolvedValueOnce(cover);
+
+    await expect(
+      profileService.updateCover({ image_urls: cover.image_urls, mode: "MUSIC" })
+    ).resolves.toEqual(cover);
+    expect(mockPut).toHaveBeenCalledWith("/users/me/cover", {
+      image_urls: cover.image_urls,
+      mode: "MUSIC"
+    });
+  });
+
+  it("uploads the cover photo as multipart `file` to PUT /users/me/cover/photo", async () => {
+    mockPut.mockResolvedValueOnce({ image_urls: [], mode: "PHOTO", photo_url: "/media/c.jpg" });
+
+    await profileService.uploadCoverPhoto("file:///cover.jpg");
+
+    const [path, body] = mockPut.mock.calls.at(-1) as [string, FormData];
+    expect(path).toBe("/users/me/cover/photo");
+    expect(body.get("file")).toBeTruthy();
   });
 });
