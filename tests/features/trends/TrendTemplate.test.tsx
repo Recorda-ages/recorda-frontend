@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { I18nextProvider } from "react-i18next";
+import { StyleSheet } from "react-native";
 
 import { ThemeChip } from "@/features/daily-theme";
 import {
@@ -49,6 +50,28 @@ describe("TrendTemplate", () => {
     expect(screen.getByText("Album 1")).toBeTruthy();
     expect(screen.getByText("Artist 1")).toBeTruthy();
   });
+
+  it.each(["HERO", "LIST", "GRID"] as const)(
+    "draws artists square, like albums, in the %s layout",
+    (layout) => {
+      const artist = (n: number) => item(n, { itemType: "ARTIST", title: `Artist ${n}` });
+      const { UNSAFE_root } = renderTemplate({
+        itemCount: 4,
+        itemType: "ARTIST",
+        items: [artist(1), artist(2), artist(3), artist(4)],
+        layout
+      });
+      const pictures = UNSAFE_root.findAll(
+        (node: { props: { source?: unknown } }) =>
+          typeof node.props.source === "string" && node.props.source.includes("cdn.example.com")
+      );
+      expect(pictures.length).toBeGreaterThan(0);
+      for (const picture of pictures) {
+        const style = StyleSheet.flatten(picture.props.style) ?? {};
+        expect(style.borderRadius ?? 0).toBeLessThanOrEqual(8);
+      }
+    }
+  );
 
   it("shows an empty spotlight while building", () => {
     renderTemplate({ itemCount: 1, itemType: "ARTIST", items: [null], layout: "HERO" });

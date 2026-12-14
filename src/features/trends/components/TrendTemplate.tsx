@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon } from "react-native-paper";
@@ -65,7 +66,7 @@ export function templateHeight(width: number) {
  * The 9:16 trend card, the same everywhere (feed, trend page, zoom and editor). It is
  * drawn from data: the theme, the layout and the copy of the items taken when posting.
  */
-export function TrendTemplate({
+export const TrendTemplate = memo(function TrendTemplate({
   invite,
   itemCount,
   itemType,
@@ -86,7 +87,6 @@ export function TrendTemplate({
   const layout = valid.includes(requestedLayout) ? requestedLayout : valid[0];
   const palette = PALETTES[theme];
   const slots = Array.from({ length: itemCount }, (_, index) => items[index] ?? null);
-  const round = itemType === "ARTIST";
   const firstImage = deezerImageAtSize(slots.find((item) => item?.imageUrl)?.imageUrl ?? null);
 
   return (
@@ -112,7 +112,6 @@ export function TrendTemplate({
           <GridBody
             itemCount={itemCount}
             palette={palette}
-            round={round}
             slots={slots}
             title={title}
           />
@@ -125,13 +124,12 @@ export function TrendTemplate({
             </AppText>
             <View style={styles.body}>
               {layout === "HERO" ? (
-                <HeroBody item={slots[0]} palette={palette} round={round} theme={theme} />
+                <HeroBody item={slots[0]} palette={palette} theme={theme} />
               ) : (
                 <ListBody
                   itemCount={itemCount}
                   palette={palette}
-                  round={round}
-                  slots={slots}
+                        slots={slots}
                   theme={theme}
                 />
               )}
@@ -142,7 +140,7 @@ export function TrendTemplate({
       </View>
     </View>
   );
-}
+});
 
 /**
  * The card's invite: loose text with the Apple logo, discreet but legible. Over the grid's
@@ -216,17 +214,16 @@ function Background({
 function Cover({
   item,
   number,
-  round,
   size,
   theme
 }: Readonly<{
   item: TemplateItem;
   number?: number;
-  round: boolean;
   size: number;
   theme: TrendTheme;
 }>) {
-  const shape = { borderRadius: round ? size / 2 : size > 120 ? 8 : 6, height: size, width: size };
+  // Artists are square like albums: every picture in the frame has the same shape.
+  const shape = { borderRadius: size > 120 ? 8 : 6, height: size, width: size };
   if (!item?.imageUrl) {
     return (
       <View
@@ -252,12 +249,11 @@ function Cover({
 function HeroBody({
   item,
   palette,
-  round,
   theme
-}: Readonly<{ item: TemplateItem; palette: Palette; round: boolean; theme: TrendTheme }>) {
+}: Readonly<{ item: TemplateItem; palette: Palette; theme: TrendTheme }>) {
   return (
     <View style={styles.hero}>
-      <Cover item={item} round={round} size={250} theme={theme} />
+      <Cover item={item} size={250} theme={theme} />
       <AppText numberOfLines={2} style={[styles.heroTitle, { color: palette.text }]}>
         {item?.title ?? " "}
       </AppText>
@@ -279,13 +275,11 @@ const LIST_DENSITY = {
 function ListBody({
   itemCount,
   palette,
-  round,
   slots,
   theme
 }: Readonly<{
   itemCount: number;
   palette: Palette;
-  round: boolean;
   slots: TemplateItem[];
   theme: TrendTheme;
 }>) {
@@ -298,7 +292,7 @@ function ListBody({
           <AppText style={[styles.listNumber, { color: palette.muted, fontSize: density.number }]}>
             {index + 1}
           </AppText>
-          <Cover item={item} round={round} size={density.cover} theme={theme} />
+          <Cover item={item} size={density.cover} theme={theme} />
           <View style={styles.listCopy}>
             <AppText
               numberOfLines={density.titleLines}
@@ -324,13 +318,11 @@ function ListBody({
 function GridBody({
   itemCount,
   palette,
-  round,
   slots,
   title
 }: Readonly<{
   itemCount: number;
   palette: Palette;
-  round: boolean;
   slots: TemplateItem[];
   title: string;
 }>) {
@@ -346,7 +338,7 @@ function GridBody({
               <Image
                 contentFit="cover"
                 source={deezerImageAtSize(item.imageUrl)}
-                style={round ? styles.gridRound : StyleSheet.absoluteFill}
+                style={StyleSheet.absoluteFill}
               />
             ) : (
               <View style={styles.gridEmpty}>
@@ -479,14 +471,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     bottom: 10,
     justifyContent: "center",
-    left: 10,
-    position: "absolute",
-    right: 10,
-    top: 10
-  },
-  gridRound: {
-    borderRadius: 999,
-    bottom: 10,
     left: 10,
     position: "absolute",
     right: 10,

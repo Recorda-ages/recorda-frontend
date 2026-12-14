@@ -7,12 +7,18 @@ import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { colors } from "@/theme";
 
 import type { TrendTheme } from "../types";
+import { templateHeight } from "./TrendTemplate";
 
-/** A swipe longer than this turns the card to the next theme. */
+/** A drag (or a flick) past this distance moves to the next theme. */
 const SWIPE_DISTANCE = 40;
-/** How far the side cards peek in, as a fraction of their width. */
-const PEEK = 0.22;
-const PEEK_SCALE = 0.8;
+const SWIPE_VELOCITY = 0.35;
+/** Distance between two cards, as a fraction of the card's width. The side cards peek in. */
+const STEP = 0.56;
+const SIDE_SCALE = 0.84;
+/** How dark the side cards get. */
+const SIDE_DIM = 0.6;
+/** Past the first and last theme the row follows the finger at this rate. */
+const EDGE_RESISTANCE = 0.3;
 
 type TrendThemeCarouselProps = Readonly<{
   onChange: (theme: TrendTheme) => void;
@@ -24,8 +30,10 @@ type TrendThemeCarouselProps = Readonly<{
 }>;
 
 /**
- * The card in its themes, side by side: swiping (or a dot) turns the card over to the next
- * theme, and a light sweeps across it as it settles. Reduce Motion swaps without turning.
+ * The card in its themes, side by side. Every theme stays drawn the whole time and the row
+ * only slides, following the finger, so no picture is loaded again while choosing (that
+ * reload made the old flipping card flicker). A light sweeps across the card as it settles.
+ * Reduce Motion jumps straight to the chosen theme.
  */
 export function TrendThemeCarousel({
   onChange,
@@ -36,116 +44,160 @@ export function TrendThemeCarousel({
 }: TrendThemeCarouselProps) {
   const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
-  const [flip] = useState(() => new Animated.Value(0));
-  const [gloss] = useState(() => new Animated.Value(0));
-  // The theme on the card: it follows `theme` once the card has turned half way.
-  const [shown, setShown] = useState(theme);
   const index = Math.max(0, themes.indexOf(theme));
-  const turning = useRef(false);
+  // Where the row is, in cards: 0 shows the first theme in the middle, 1 the second...
+  const [position] = useState(() => new Animated.Value(index));
+  const [gloss] = useState(() => new Animated.Value(0));
+  const step = width * STEP;
+  const height = templateHeight(width);
 
+  // Slide to the theme whenever it changes (a dot, a swipe or the parent).
   useEffect(() => {
-    if (!turning.current) setShown(theme);
-  }, [theme]);
+    position.stopAnimation();
+    if (reduceMotion) {
+      position.setValue(index);
+      return;
+    }
+    gloss.setValue(0);
+    Animated.spring(position, {
+      damping: 20,
+      mass: 0.9,
+      stiffness: 190,
+      toValue: index,
+      useNativeDriver: true
+    }).start(({ finished }) => {
+      if (!finished) return;
+      Animated.timing(gloss, {
+        duration: 900,
+        easing: Easing.bezier(0.4, 0, 0.2, 1),
+        toValue: 1,
+        useNativeDriver: true
+      }).start();
+    });
+  }, [gloss, index, position, reduceMotion]);
 
   const goTo = (next: number) => {
-    const target = themes[next];
-    if (!target || next === index || turning.current) return;
-    // The choice counts at once; the turn is only what it looks like.
-    onChange(target);
-    if (reduceMotion) return;
-    turning.current = true;
-    const direction = next > index ? 1 : -1;
-    Animated.timing(flip, {
-      duration: 200,
-      easing: Easing.in(Easing.quad),
-      toValue: direction,
-      useNativeDriver: true
-    }).start(() => {
-      setShown(target);
-      flip.setValue(-direction);
-      gloss.setValue(0);
-      Animated.parallel([
-        Animated.spring(flip, { damping: 14, stiffness: 160, toValue: 0, useNativeDriver: true }),
-        Animated.timing(gloss, {
-          duration: 900,
-          easing: Easing.bezier(0.4, 0, 0.2, 1),
-          toValue: 1,
-          useNativeDriver: true
-        })
-      ]).start(() => {
-        turning.current = false;
-        setShown(target);
-      });
-    });
+    const target = themes[Math.min(themes.length - 1, Math.max(0, next))];
+    if (target && target !== theme) onChange(target);
+    else
+      Animated.spring(position, {
+        damping: 20,
+        stiffness: 190,
+        toValue: index,
+        useNativeDriver: true
+      }).start();
   };
 
-  const panHandlers = useSwipe((delta) => goTo(index + delta));
+  const panHandlers = useSwipe({
+    onMove: (dx) => {
+      let next = index - dx / step;
+      const last = themes.length - 1;
+      if (next < 0) next *= EDGE_RESISTANCE;
+      if (next > last) next = last + (next - last) * EDGE_RESISTANCE;
+      position.setValue(next);
+    },
+    onRelease: (dx, vx) => {
+      const delta =
+        dx <= -SWIPE_DISTANCE || vx <= -SWIPE_VELOCITY
+          ? 1
+          : dx >= SWIPE_DISTANCE || vx >= SWIPE_VELOCITY
+            ? -1
+            : 0;
+      goTo(index + delta);
+    }
+  });
 
-  const peekWidth = width * PEEK_SCALE;
-  const previous = themes[index - 1];
-  const next = themes[index + 1];
+  // The chosen card is drawn last, so it sits over the cards peeking in.
+  const order = themes.map((option, optionIndex) => ({ option, optionIndex }));
+  order.sort((a, b) => Math.abs(b.optionIndex - index) - Math.abs(a.optionIndex - index));
 
   return (
     <View style={styles.root}>
-      <View {...panHandlers} style={[styles.stage, { width: width + peekWidth * PEEK * 2 }]}>
-        {previous ? (
-          <Peek side="left" width={peekWidth}>
-            {renderCard(previous, peekWidth)}
-          </Peek>
-        ) : null}
-        {next ? (
-          <Peek side="right" width={peekWidth}>
-            {renderCard(next, peekWidth)}
-          </Peek>
-        ) : null}
-        <Animated.View
-          style={[
-            styles.card,
-            {
-              opacity: flip.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.4, 1, 0.4] }),
-              transform: [
-                { perspective: 900 },
-                { translateX: flip.interpolate({ inputRange: [-1, 1], outputRange: [60, -60] }) },
+      <View {...panHandlers} style={[styles.stage, { height }]} testID="trend-theme-stage">
+        {order.map(({ option, optionIndex }) => {
+          const near = [optionIndex - 1, optionIndex, optionIndex + 1];
+          const selected = optionIndex === index;
+          return (
+            <Animated.View
+              accessibilityElementsHidden={!selected}
+              importantForAccessibility={selected ? "auto" : "no-hide-descendants"}
+              key={option}
+              pointerEvents="none"
+              style={[
+                styles.card,
                 {
-                  rotateY: flip.interpolate({
-                    inputRange: [-1, 1],
-                    outputRange: ["-55deg", "55deg"]
-                  })
-                },
-                {
-                  scale: flip.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.92, 1, 0.92] })
+                  height,
+                  left: "50%",
+                  marginLeft: -width / 2,
+                  transform: [
+                    {
+                      translateX: position.interpolate({
+                        inputRange: near,
+                        outputRange: [step, 0, -step]
+                      })
+                    },
+                    {
+                      scale: position.interpolate({
+                        extrapolate: "clamp",
+                        inputRange: near,
+                        outputRange: [SIDE_SCALE, 1, SIDE_SCALE]
+                      })
+                    }
+                  ],
+                  width
                 }
-              ]
-            }
-          ]}
-          testID="trend-theme-card"
-        >
-          {renderCard(shown, width)}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.gloss,
-              {
-                transform: [
+              ]}
+              testID={selected ? "trend-theme-card" : `trend-theme-card-${option}`}
+            >
+              {renderCard(option, width)}
+              {/* Cards stay opaque (no text showing through another while sliding); the
+                  side ones are dimmed by a veil instead. */}
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.veil,
                   {
-                    translateX: gloss.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [-width * 1.4, width * 1.4]
+                    opacity: position.interpolate({
+                      extrapolate: "clamp",
+                      inputRange: near,
+                      outputRange: [SIDE_DIM, 0, SIDE_DIM]
                     })
                   }
-                ]
-              }
-            ]}
-          >
-            <LinearGradient
-              colors={["transparent", "rgba(255,255,255,0.22)", "transparent"]}
-              end={{ x: 1, y: 0.4 }}
-              locations={[0.42, 0.5, 0.58]}
-              start={{ x: 0, y: 0.6 }}
-              style={StyleSheet.absoluteFill}
-            />
-          </Animated.View>
-        </Animated.View>
+                ]}
+              />
+              {selected ? (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.gloss,
+                    {
+                      opacity: gloss.interpolate({
+                        inputRange: [0, 0.05, 0.95, 1],
+                        outputRange: [0, 1, 1, 0]
+                      }),
+                      transform: [
+                        {
+                          translateX: gloss.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [-width * 1.4, width * 1.4]
+                          })
+                        }
+                      ]
+                    }
+                  ]}
+                >
+                  <LinearGradient
+                    colors={["transparent", "rgba(255,255,255,0.22)", "transparent"]}
+                    end={{ x: 1, y: 0.4 }}
+                    locations={[0.42, 0.5, 0.58]}
+                    start={{ x: 0, y: 0.6 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </Animated.View>
+              ) : null}
+            </Animated.View>
+          );
+        })}
       </View>
       <View style={styles.dots}>
         {themes.map((option, optionIndex) => {
@@ -170,17 +222,23 @@ export function TrendThemeCarousel({
   );
 }
 
-/** Swipe handlers made once; they call the latest `onSwipe` with +1 (left) or -1 (right). */
-function useSwipe(onSwipe: (delta: number) => void) {
-  const latest = useLatest(onSwipe);
+type SwipeCallbacks = Readonly<{
+  onMove: (dx: number) => void;
+  onRelease: (dx: number, vx: number) => void;
+}>;
+
+/** Pan handlers made once; they call the latest callbacks. Vertical drags go to the scroll. */
+function useSwipe(callbacks: SwipeCallbacks) {
+  const latest = useLatest(callbacks);
   return useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, { dx, dy }) =>
-          Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy),
-        onPanResponderRelease: (_, { dx }) => {
-          if (Math.abs(dx) >= SWIPE_DISTANCE) latest.current(dx < 0 ? 1 : -1);
-        }
+          Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy),
+        onPanResponderMove: (_, { dx }) => latest.current.onMove(dx),
+        onPanResponderRelease: (_, { dx, vx }) => latest.current.onRelease(dx, vx),
+        onPanResponderTerminate: () => latest.current.onRelease(0, 0),
+        onPanResponderTerminationRequest: () => false
       }).panHandlers,
     [latest]
   );
@@ -194,27 +252,12 @@ function useLatest<T>(value: T) {
   return ref;
 }
 
-function Peek({
-  children,
-  side,
-  width
-}: Readonly<{ children: ReactNode; side: "left" | "right"; width: number }>) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
-      style={[styles.peek, side === "left" ? { left: 0 } : { right: 0 }, { width }]}
-    >
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
-    overflow: "hidden"
+    overflow: "hidden",
+    position: "absolute",
+    top: 0
   },
   dot: {
     backgroundColor: "#3E3E3E",
@@ -245,21 +288,16 @@ const styles = StyleSheet.create({
     right: "-30%",
     top: "-30%"
   },
-  peek: {
-    borderRadius: 16,
-    opacity: 0.45,
-    overflow: "hidden",
-    position: "absolute",
-    top: "10%",
-    transform: [{ scale: 0.95 }]
-  },
   root: {
     alignItems: "center",
     alignSelf: "stretch",
     overflow: "hidden"
   },
   stage: {
-    alignItems: "center",
-    justifyContent: "center"
+    alignSelf: "stretch"
+  },
+  veil: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#0B0B0C"
   }
 });
