@@ -108,7 +108,8 @@ export function TrendBuildScreen() {
   const slots = Array.from({ length: itemCount }, (_, index) => picks[index] ?? null);
   // The same items for every theme's card, so switching themes redraws nothing.
   const templateItems = useMemo(
-    () => picksToTemplateItems(Array.from({ length: itemCount }, (_, index) => picks[index] ?? null)),
+    () =>
+      picksToTemplateItems(Array.from({ length: itemCount }, (_, index) => picks[index] ?? null)),
     [itemCount, picks]
   );
   const filled = slots.filter(Boolean).length;
@@ -488,10 +489,7 @@ export function TrendBuildScreen() {
                 testID={`trend-result-${item.deezerId}`}
               >
                 {item.imageUrl ? (
-                  <Image
-                    source={item.imageUrl}
-                    style={styles.resultImage}
-                  />
+                  <Image source={item.imageUrl} style={styles.resultImage} />
                 ) : (
                   <View style={[styles.resultImage, styles.placeholder]} />
                 )}

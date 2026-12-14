@@ -109,12 +109,7 @@ export const TrendTemplate = memo(function TrendTemplate({
       >
         <Background firstImage={firstImage} theme={theme} />
         {layout === "GRID" ? (
-          <GridBody
-            itemCount={itemCount}
-            palette={palette}
-            slots={slots}
-            title={title}
-          />
+          <GridBody itemCount={itemCount} palette={palette} slots={slots} title={title} />
         ) : (
           // No wordmark in the corner: the invite at the bottom names the app, and on
           // Instagram Stories the poster's avatar sits over the top-left corner.
@@ -126,12 +121,7 @@ export const TrendTemplate = memo(function TrendTemplate({
               {layout === "HERO" ? (
                 <HeroBody item={slots[0]} palette={palette} theme={theme} />
               ) : (
-                <ListBody
-                  itemCount={itemCount}
-                  palette={palette}
-                        slots={slots}
-                  theme={theme}
-                />
+                <ListBody itemCount={itemCount} palette={palette} slots={slots} theme={theme} />
               )}
             </View>
           </View>
