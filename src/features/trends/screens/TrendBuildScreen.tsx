@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-import { type ComponentRef, useEffect, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -106,6 +106,11 @@ export function TrendBuildScreen() {
   const search = useTrendItemSearch(searchType, debouncedQuery);
 
   const slots = Array.from({ length: itemCount }, (_, index) => picks[index] ?? null);
+  // The same items for every theme's card, so switching themes redraws nothing.
+  const templateItems = useMemo(
+    () => picksToTemplateItems(Array.from({ length: itemCount }, (_, index) => picks[index] ?? null)),
+    [itemCount, picks]
+  );
   const filled = slots.filter(Boolean).length;
   const complete = filled === itemCount;
   const layouts = layoutsFor(itemCount);
@@ -267,7 +272,7 @@ export function TrendBuildScreen() {
                   <TrendTemplate
                     itemCount={itemCount}
                     itemType={trend.item_type}
-                    items={picksToTemplateItems(slots)}
+                    items={templateItems}
                     layout={activeLayout}
                     theme={option}
                     title={trend.title}
@@ -326,7 +331,7 @@ export function TrendBuildScreen() {
               }}
               itemCount={itemCount}
               itemType={trend.item_type}
-              items={picksToTemplateItems(slots)}
+              items={templateItems}
               layout={activeLayout}
               theme={theme}
               title={trend.title}
@@ -394,7 +399,7 @@ export function TrendBuildScreen() {
             disabled={!slot}
             key={index}
             onPress={() => clearSlot(index)}
-            style={[styles.slot, searchType === "ARTIST" ? styles.round : null]}
+            style={styles.slot}
             testID={`trend-slot-${index}`}
           >
             {slot?.imageUrl ? (
@@ -485,7 +490,7 @@ export function TrendBuildScreen() {
                 {item.imageUrl ? (
                   <Image
                     source={item.imageUrl}
-                    style={[styles.resultImage, item.itemType === "ARTIST" ? styles.round : null]}
+                    style={styles.resultImage}
                   />
                 ) : (
                   <View style={[styles.resultImage, styles.placeholder]} />
@@ -724,9 +729,6 @@ const styles = StyleSheet.create({
   resultTitle: {
     color: "#FFFFFF",
     fontSize: 14
-  },
-  round: {
-    borderRadius: 999
   },
   safe: {
     flex: 1
