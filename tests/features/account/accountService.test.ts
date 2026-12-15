@@ -1,12 +1,22 @@
-import { deleteOwnAccount } from "@/features/account/services/accountApi";
-import { accountAdapter } from "@/features/account/services/accountAdapter";
 import {
-  accountServiceMock,
-  resetAccountMock
-} from "@/features/account/services/accountService.mock";
-import { ApiError, authApiClient } from "@/services/api";
+  deleteOwnAccount,
+  getOwnAccount,
+  updateOwnAccount
+} from "@/features/account/services/accountApi";
+import { accountAdapter } from "@/features/account/services/accountAdapter";
+import { AUTH_ME_QUERY_KEY, type CurrentUser } from "@/features/auth/api/getCurrentUser";
+import { queryClient } from "@/app/providers/queryClient";
+import { ApiError, AUTH_TOKEN_KEY, authApiClient } from "@/services/api";
+import { secureStorage } from "@/services/storage";
 
-const currentUser = {
+const serverAccount = {
+  email: "john@gmail.com",
+  name: "John Doe",
+  user_id: "user-1",
+  username: "john_doe"
+};
+
+const currentUser: CurrentUser = {
   name: "John Doe",
   onboarding_completed: true,
   role: "USER",
@@ -17,60 +27,69 @@ const currentUser = {
 describe("account services", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
-    resetAccountMock();
-    jest.spyOn(authApiClient, "get").mockResolvedValue(currentUser);
+    queryClient.clear();
   });
 
-  it("deletes the signed-in account through the real API", async () => {
+  it("uses the real API for every operation", () => {
+    expect(accountAdapter).toEqual({
+      deleteAccount: deleteOwnAccount,
+      getAccount: getOwnAccount,
+      updateAccount: updateOwnAccount
+    });
+  });
+
+  it("deletes the signed-in account", async () => {
     const remove = jest.spyOn(authApiClient, "delete").mockResolvedValue(null);
 
     await deleteOwnAccount();
 
     expect(remove).toHaveBeenCalledWith("/users/me");
-    expect(accountAdapter.deleteAccount).toBe(deleteOwnAccount);
   });
 
-  it("starts the mock from the signed-in user", async () => {
-    await expect(accountServiceMock.getAccount()).resolves.toEqual({
-      email: "",
+  it("loads the account from GET /users/me/account", async () => {
+    const get = jest.spyOn(authApiClient, "get").mockResolvedValue(serverAccount);
+    const signal = new AbortController().signal;
+
+    await expect(getOwnAccount(signal)).resolves.toEqual({
+      email: "john@gmail.com",
       name: "John Doe",
       username: "john_doe"
     });
-    expect(authApiClient.get).toHaveBeenCalledWith("/auth/me", { signal: undefined });
+    expect(get).toHaveBeenCalledWith("/users/me/account", { signal });
   });
 
-  it("keeps the saved changes and ignores the password", async () => {
-    await accountServiceMock.updateAccount({
-      email: "john@gmail.com",
-      name: "John Silva",
-      password: "novasenha1"
+  it("saves the changes with PATCH and keeps the session with the new token", async () => {
+    queryClient.setQueryData(AUTH_ME_QUERY_KEY, currentUser);
+    const store = jest.spyOn(secureStorage, "setItem").mockResolvedValue(undefined);
+    const patch = jest.spyOn(authApiClient, "patch").mockResolvedValue({
+      access_token: "jwt-renewed",
+      account: { ...serverAccount, name: "John Silva", username: "john_silva" },
+      token_type: "bearer"
     });
 
-    await expect(accountServiceMock.getAccount()).resolves.toEqual({
-      email: "john@gmail.com",
+    await expect(updateOwnAccount({ name: "John Silva", username: "john_silva" })).resolves.toEqual(
+      { email: "john@gmail.com", name: "John Silva", username: "john_silva" }
+    );
+    expect(patch).toHaveBeenCalledWith("/users/me/account", {
       name: "John Silva",
-      username: "john_doe"
+      username: "john_silva"
+    });
+    expect(store).toHaveBeenCalledWith(AUTH_TOKEN_KEY, "jwt-renewed");
+    expect(queryClient.getQueryData(AUTH_ME_QUERY_KEY)).toEqual({
+      ...currentUser,
+      name: "John Silva",
+      username: "john_silva"
     });
   });
 
-  it("answers a conflict in the API error format for taken data", async () => {
-    const attempt = accountServiceMock.updateAccount({
-      email: "Admin@Recorda.app",
-      username: "admin"
+  it("passes a conflict on and keeps the current token", async () => {
+    const store = jest.spyOn(secureStorage, "setItem").mockResolvedValue(undefined);
+    const conflict = new ApiError("CONFLICT", "Usuário já existe", 409, {
+      fields: [{ field: "username", message: "Username já está em uso." }]
     });
+    jest.spyOn(authApiClient, "patch").mockRejectedValue(conflict);
 
-    await expect(attempt).rejects.toBeInstanceOf(ApiError);
-    await expect(attempt).rejects.toMatchObject({
-      details: {
-        fields: [
-          { field: "username", message: expect.any(String) },
-          { field: "email", message: expect.any(String) }
-        ]
-      },
-      status: 409
-    });
-    await expect(accountServiceMock.getAccount()).resolves.toMatchObject({
-      username: "john_doe"
-    });
+    await expect(updateOwnAccount({ username: "admin" })).rejects.toBe(conflict);
+    expect(store).not.toHaveBeenCalled();
   });
 });

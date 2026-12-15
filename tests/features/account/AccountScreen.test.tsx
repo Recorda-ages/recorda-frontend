@@ -6,11 +6,12 @@ import { PaperProvider } from "react-native-paper";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { AccountScreen } from "@/features/account";
 import { accountAdapter } from "@/features/account/services/accountAdapter";
-import { resetAccountMock, seedAccountMock } from "@/features/account/services/accountService.mock";
 import { AUTH_ME_QUERY_KEY, type CurrentUser } from "@/features/auth/api/getCurrentUser";
 import { clearSession } from "@/features/auth/session";
+import { profileQueryKey } from "@/features/profile/queryKeys";
 import { i18n } from "@/i18n";
-import { ApiError, authApiClient } from "@/services/api";
+import { ApiError, AUTH_TOKEN_KEY, authApiClient } from "@/services/api";
+import { secureStorage } from "@/services/storage";
 import { paperTheme } from "@/theme";
 
 import { SessionProviders } from "../../providers/SessionProviders";
@@ -36,6 +37,27 @@ const currentUser: CurrentUser = {
 };
 
 const mockClearSession = clearSession as jest.Mock;
+
+/** What the backend holds; the fake routes below read and write it. */
+let serverAccount = { email: "", name: "", user_id: "user-1", username: "" };
+const TAKEN = { email: "admin@recorda.app", username: "admin" };
+
+function fakeAccountRoutes() {
+  jest.spyOn(authApiClient, "get").mockImplementation(async (path: string) => {
+    if (path === "/users/me/account") return { ...serverAccount };
+    return currentUser;
+  });
+  jest.spyOn(authApiClient, "patch").mockImplementation(async (_path: string, body?: unknown) => {
+    const changes = body as Partial<typeof serverAccount> & { password?: string };
+    const fields = (["username", "email"] as const)
+      .filter((field) => changes[field] !== undefined && changes[field] === TAKEN[field])
+      .map((field) => ({ field, message: `${field} já está em uso.` }));
+    if (fields.length > 0) throw new ApiError("CONFLICT", "Conflito", 409, { fields });
+    const { password: _password, ...data } = changes;
+    serverAccount = { ...serverAccount, ...data };
+    return { access_token: "jwt-renewed", account: { ...serverAccount }, token_type: "bearer" };
+  });
+}
 
 function renderScreen() {
   const client = new QueryClient({
@@ -74,13 +96,13 @@ describe("AccountScreen", () => {
   beforeEach(() => {
     jest.restoreAllMocks();
     jest.clearAllMocks();
-    resetAccountMock();
-    seedAccountMock("user-1", {
+    serverAccount = {
       email: "john@gmail.com",
       name: "John Doe",
+      user_id: "user-1",
       username: "john_doe"
-    });
-    jest.spyOn(authApiClient, "get").mockResolvedValue(currentUser);
+    };
+    fakeAccountRoutes();
     jest.spyOn(authApiClient, "delete").mockResolvedValue(null);
   });
 
@@ -109,8 +131,10 @@ describe("AccountScreen", () => {
   });
 
   it("saves only the changed fields and refreshes the signed-in user", async () => {
+    const store = jest.spyOn(secureStorage, "setItem");
     const update = jest.spyOn(accountAdapter, "updateAccount");
     const client = await renderLoaded();
+    client.setQueryData(profileQueryKey("user-1"), { name: "John Doe" });
 
     fireEvent.changeText(screen.getByLabelText("Nome"), "  John Silva ");
     fireEvent.changeText(screen.getByLabelText("Usuário"), "@john_silva");
@@ -118,6 +142,13 @@ describe("AccountScreen", () => {
 
     expect(await screen.findByText("Dados atualizados.")).toBeTruthy();
     expect(update).toHaveBeenCalledWith({ name: "John Silva", username: "john_silva" });
+    expect(authApiClient.patch).toHaveBeenCalledWith("/users/me/account", {
+      name: "John Silva",
+      username: "john_silva"
+    });
+    expect(serverAccount).toMatchObject({ name: "John Silva", username: "john_silva" });
+    expect(store).toHaveBeenCalledWith(AUTH_TOKEN_KEY, "jwt-renewed");
+    expect(client.getQueryState(profileQueryKey("user-1"))?.isInvalidated).toBe(true);
     expect(client.getQueryData<CurrentUser>(AUTH_ME_QUERY_KEY)).toMatchObject({
       name: "John Silva",
       username: "john_silva"
@@ -127,7 +158,7 @@ describe("AccountScreen", () => {
   });
 
   it("saves the name when no email is known for the account yet", async () => {
-    resetAccountMock();
+    serverAccount = { ...serverAccount, email: "" };
     const update = jest.spyOn(accountAdapter, "updateAccount");
     await renderLoaded();
     expect(screen.getByLabelText("Email").props.value).toBe("");
@@ -162,6 +193,19 @@ describe("AccountScreen", () => {
     expect(screen.getByText("Informe seu nome.")).toBeTruthy();
     expect(screen.getByDisplayValue("john-at-gmail")).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved name after the screen is opened again", async () => {
+    await renderLoaded();
+
+    fireEvent.changeText(screen.getByLabelText("Nome"), "John Silva");
+    fireEvent.press(saveButton());
+    expect(await screen.findByText("Dados atualizados.")).toBeTruthy();
+    screen.unmount();
+
+    renderScreen();
+
+    expect(await screen.findByDisplayValue("John Silva")).toBeTruthy();
   });
 
   it("shows when the username or the email is already in use", async () => {
@@ -222,10 +266,9 @@ describe("AccountScreen", () => {
 
   it("offers a retry when the account cannot be loaded", async () => {
     jest
-      .spyOn(authApiClient, "get")
+      .mocked(authApiClient.get)
       .mockRejectedValueOnce(new Error("offline"))
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue(currentUser);
+      .mockRejectedValueOnce(new Error("offline"));
     renderScreen();
 
     expect(
