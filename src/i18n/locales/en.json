@@ -586,6 +586,10 @@
   },
   "feed": {
     "logo": "recorda.",
+    "trendCovers": {
+      "a11y": "Trend of the week: {{title}}",
+      "hint": "Opens the builder for your card"
+    },
     "notifications": "Notifications",
     "search": "Search users",
     "more": "More options",

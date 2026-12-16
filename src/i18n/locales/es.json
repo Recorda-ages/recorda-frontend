@@ -586,6 +586,10 @@
   },
   "feed": {
     "logo": "recorda.",
+    "trendCovers": {
+      "a11y": "Trend de la semana: {{title}}",
+      "hint": "Abre el armado de tu tarjeta"
+    },
     "notifications": "Notificaciones",
     "search": "Buscar usuarios",
     "more": "Más opciones",

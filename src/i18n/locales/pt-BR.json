@@ -588,6 +588,10 @@
   },
   "feed": {
     "logo": "recorda.",
+    "trendCovers": {
+      "a11y": "Trend da semana: {{title}}",
+      "hint": "Abre a montagem do seu card"
+    },
     "notifications": "Notificações",
     "search": "Buscar usuários",
     "more": "Mais opções",
