@@ -8,6 +8,7 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  BackHandler,
   FlatList,
   Pressable,
   ScrollView,
@@ -39,6 +40,7 @@ import { TrendThemeCarousel } from "../components/TrendThemeCarousel";
 import { useTrendCardExport } from "../hooks/useTrendCardExport";
 import { usePublishTrendResponse } from "../hooks/useTrendMutations";
 import { useTrendItemSearch } from "../hooks/useTrendItemSearch";
+import { useTrendSuggestions } from "../hooks/useTrendSuggestions";
 import { useTrendDetail } from "../hooks/useTrendQueries";
 import type { TrendItemType, TrendLayout, TrendPick, TrendTheme } from "../types";
 import { layoutsFor, TREND_THEMES } from "../utils/layouts";
@@ -104,6 +106,24 @@ export function TrendBuildScreen() {
     trend && trend.item_type !== "MIXED" ? trend.item_type : mixedType;
   const debouncedQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
   const search = useTrendItemSearch(searchType, debouncedQuery);
+  const searching = debouncedQuery.trim().length > 0;
+  // Before anything is typed, what is trending for this kind of item, ready to tap.
+  const suggestions = useTrendSuggestions(searchType, !searching);
+
+  // Choosing the template is the second step of the same screen: the back gesture would
+  // leave it and drop the picks, so there only the back button works (it returns to them).
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: step !== "style" });
+  }, [navigation, step]);
+  // Android's back button does the same as the header's back on that step.
+  useEffect(() => {
+    if (step !== "style") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setStep("pick");
+      return true;
+    });
+    return () => subscription.remove();
+  }, [step]);
 
   const slots = Array.from({ length: itemCount }, (_, index) => picks[index] ?? null);
   // The same items for every theme's card, so switching themes redraws nothing.
@@ -446,6 +466,11 @@ export function TrendBuildScreen() {
       {debouncedQuery.trim() && search.isSuccess && results.length === 0 ? (
         <AppText style={styles.hint}>{t("trends.build.noResults")}</AppText>
       ) : null}
+      {!searching && (suggestions.data?.length ?? 0) > 0 ? (
+        <AppText style={styles.sectionLabel} testID="trend-build-suggestions">
+          {t("trends.build.suggestions")}
+        </AppText>
+      ) : null}
     </View>
   );
 
@@ -457,7 +482,7 @@ export function TrendBuildScreen() {
         {header}
         <FlatList
           contentContainerStyle={styles.listContent}
-          data={debouncedQuery.trim() ? results : []}
+          data={searching ? results : (suggestions.data ?? [])}
           keyboardShouldPersistTaps="handled"
           keyExtractor={(item) => `${item.itemType}:${item.deezerId}`}
           ListFooterComponent={
@@ -730,6 +755,14 @@ const styles = StyleSheet.create({
   },
   safe: {
     flex: 1
+  },
+  sectionLabel: {
+    color: colors.neutrals[400],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11,
+    letterSpacing: 1.6,
+    marginTop: spacing[4],
+    textTransform: "uppercase"
   },
   screen: {
     backgroundColor: TREND_SCREEN_BACKGROUND,

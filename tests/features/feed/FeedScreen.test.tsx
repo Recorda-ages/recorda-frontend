@@ -16,7 +16,9 @@ import { i18n } from "@/i18n";
 import { ApiError, authApiClient } from "@/services/api";
 
 import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
-import { buildResponse as buildTrendResponse } from "../trends/trendFixtures";
+import { trendService } from "@/features/trends/api/trendService";
+
+import { buildResponse as buildTrendResponse, buildCurrentTrend } from "../trends/trendFixtures";
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
@@ -872,6 +874,42 @@ describe("FeedScreen", () => {
 
     await waitFor(() => expect(getToday).toHaveBeenCalled());
     expect(screen.queryByTestId("feed-today-theme")).toBeNull();
+  });
+
+  it("puts the trend of the week in the header and opens the builder from it", async () => {
+    jest
+      .spyOn(trendService, "getCurrentTrend")
+      .mockResolvedValue(buildCurrentTrend({ my_response_id: null, trend_id: "trend-9" }));
+    renderScreen();
+
+    const button = await screen.findByTestId("feed-trend-button");
+    expect(within(button).getByText("Fazer trend")).toBeTruthy();
+    fireEvent.press(button);
+
+    expect(mockNavigate).toHaveBeenCalledWith("TrendBuild", { trendId: "trend-9" });
+  });
+
+  it("opens the trend page from the header once the trend is made", async () => {
+    jest
+      .spyOn(trendService, "getCurrentTrend")
+      .mockResolvedValue(buildCurrentTrend({ my_response_id: "mine-1", trend_id: "trend-9" }));
+    renderScreen();
+
+    const button = await screen.findByTestId("feed-trend-button");
+    expect(within(button).getByText("Trend")).toBeTruthy();
+    fireEvent.press(button);
+
+    expect(mockNavigate).toHaveBeenCalledWith("TrendPage", { trendId: "trend-9" });
+  });
+
+  it("has no trend button when trends are off", async () => {
+    const getCurrentTrend = jest
+      .spyOn(trendService, "getCurrentTrend")
+      .mockRejectedValue(new ApiError("not_found", "Not found", 404, null));
+    renderScreen();
+
+    await waitFor(() => expect(getCurrentTrend).toHaveBeenCalled());
+    expect(screen.queryByTestId("feed-trend-button")).toBeNull();
   });
 
   it("leaves search to its own tab: the header has no search button", () => {

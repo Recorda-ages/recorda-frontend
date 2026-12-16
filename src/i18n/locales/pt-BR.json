@@ -549,6 +549,7 @@
     "search": "Que música você quer adicionar ao seu Recorda?",
     "hint": "Busque por música, artista ou álbum para associar à sua Recorda.",
     "searchError": "Não foi possível buscar músicas.",
+    "popular": "Em alta agora",
     "empty": "Nenhuma música encontrada. Tente outro nome ou artista."
   },
   "publishedRecorda": {
@@ -587,6 +588,13 @@
   },
   "feed": {
     "logo": "recorda.",
+    "trendButton": {
+      "make": "Fazer trend",
+      "see": "Trend",
+      "a11y": "Trend da semana: {{title}}",
+      "makeHint": "Abre a montagem do seu card da trend",
+      "seeHint": "Abre a página da trend"
+    },
     "notifications": "Notificações",
     "search": "Buscar usuários",
     "more": "Mais opções",
@@ -1232,6 +1240,7 @@
         "TRACK": "Buscar música"
       },
       "noResults": "Nada encontrado. Tente outro nome.",
+      "suggestions": "Em alta agora",
       "next": "Continuar",
       "theme": "Tema",
       "layout": "Composição",

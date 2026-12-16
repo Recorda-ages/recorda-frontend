@@ -15,6 +15,7 @@ import {
 import { Icon } from "react-native-paper";
 
 import { AppText } from "@/components/ui";
+import { usePopularTracks } from "@/features/music/hooks/usePopularTracks";
 import { useTrackSearch } from "@/features/music/hooks/useTrackSearch";
 import { colors, fontFamily, radius, spacing, withOpacity } from "@/theme";
 
@@ -49,7 +50,11 @@ export function MusicPickerSheet({ onClose, onSelect, open, selectedSong }: Musi
 
   const search = useTrackSearch(debouncedQuery);
   const waiting = query.trim() !== debouncedQuery;
-  const tracks = debouncedQuery && !waiting ? (search.data ?? []) : [];
+  // Before anything is typed, the songs trending now, ready to pick.
+  const popular = usePopularTracks(open && !query.trim());
+  const showingPopular = !query.trim() && (popular.data?.length ?? 0) > 0;
+  const tracks =
+    debouncedQuery && !waiting ? (search.data ?? []) : showingPopular ? (popular.data ?? []) : [];
 
   return (
     <Modal
@@ -106,6 +111,13 @@ export function MusicPickerSheet({ onClose, onSelect, open, selectedSong }: Musi
             data={tracks}
             keyboardShouldPersistTaps="handled"
             keyExtractor={(item) => String(item.id)}
+            ListHeaderComponent={
+              showingPopular ? (
+                <AppText style={styles.sectionLabel} testID="music-picker-popular">
+                  {t("recordaMusic.popular")}
+                </AppText>
+              ) : undefined
+            }
             ListEmptyComponent={
               <AppText style={styles.feedback}>
                 {search.isError
@@ -206,6 +218,15 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 48,
     paddingHorizontal: 14
+  },
+  sectionLabel: {
+    color: colors.neutrals[300],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11,
+    letterSpacing: 1.6,
+    paddingBottom: spacing[2],
+    paddingHorizontal: spacing[1],
+    textTransform: "uppercase"
   },
   sheet: {
     backgroundColor: "#101A17",
