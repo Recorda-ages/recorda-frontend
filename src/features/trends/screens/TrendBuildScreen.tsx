@@ -310,65 +310,57 @@ export function TrendBuildScreen() {
                 width={previewWidth}
               />
             </View>
-            {layouts.length > 1 ? (
-              <View
-                accessibilityLabel={t("trends.build.layout")}
-                accessibilityRole="radiogroup"
-                style={styles.segmented}
-              >
-                {layouts.map((option) => {
-                  const selected = activeLayout === option;
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      key={option}
-                      onPress={() => setLayout(option)}
-                      style={[styles.segment, selected && styles.segmentSelected]}
-                      testID={`trend-layout-${option}`}
-                    >
-                      <Icon
-                        color={selected ? "#141414" : "#A9A9A9"}
-                        size={14}
-                        source={LAYOUT_ICONS[option]}
-                      />
-                      <AppText
-                        style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}
+            <View style={styles.controls}>
+              {layouts.length > 1 ? (
+                <View
+                  accessibilityLabel={t("trends.build.layout")}
+                  accessibilityRole="radiogroup"
+                  style={[styles.segmented, styles.segmentedInRow]}
+                >
+                  {layouts.map((option) => {
+                    const selected = activeLayout === option;
+                    return (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        key={option}
+                        onPress={() => setLayout(option)}
+                        style={[styles.segment, selected && styles.segmentSelected]}
+                        testID={`trend-layout-${option}`}
                       >
-                        {t(`trends.layouts.${option}`)}
-                      </AppText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
-            <View
-              accessibilityLabel={t("trends.build.names")}
-              accessibilityRole="radiogroup"
-              style={styles.segmented}
-            >
-              {([true, false] as const).map((option) => {
-                const selected = showNames === option;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={String(option)}
-                    onPress={() => setShowNames(option)}
-                    style={[styles.segment, selected && styles.segmentSelected]}
-                    testID={`trend-names-${option ? "on" : "off"}`}
-                  >
-                    <Icon
-                      color={selected ? "#141414" : "#A9A9A9"}
-                      size={14}
-                      source={option ? "format-text" : "image-outline"}
-                    />
-                    <AppText style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}>
-                      {t(option ? "trends.build.namesOn" : "trends.build.namesOff")}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
+                        <Icon
+                          color={selected ? "#141414" : "#A9A9A9"}
+                          size={14}
+                          source={LAYOUT_ICONS[option]}
+                        />
+                        <AppText
+                          style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}
+                        >
+                          {t(`trends.layouts.${option}`)}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+              <Pressable
+                accessibilityHint={t("trends.build.namesHint")}
+                accessibilityLabel={t("trends.build.names")}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: showNames }}
+                onPress={() => setShowNames((current) => !current)}
+                style={[styles.namesChip, showNames && styles.segmentSelected]}
+                testID="trend-names-toggle"
+              >
+                <Icon
+                  color={showNames ? "#141414" : "#A9A9A9"}
+                  size={14}
+                  source={showNames ? "format-text" : "format-clear"}
+                />
+                <AppText style={[styles.segmentLabel, showNames && styles.segmentLabelSelected]}>
+                  {t("trends.build.namesShort")}
+                </AppText>
+              </Pressable>
             </View>
           </ScrollView>
           <View
@@ -861,6 +853,24 @@ const styles = StyleSheet.create({
   segmentSelected: {
     backgroundColor: "#EDE6D6"
   },
+  controls: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing[2],
+    justifyContent: "center",
+    marginTop: spacing[4]
+  },
+  namesChip: {
+    alignItems: "center",
+    backgroundColor: "#1D1D1F",
+    borderColor: "#2E2E30",
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 10
+  },
   segmented: {
     alignSelf: "center",
     backgroundColor: "#1D1D1F",
@@ -870,6 +880,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     marginTop: spacing[4],
     padding: 3
+  },
+  segmentedInRow: {
+    alignSelf: "auto",
+    marginTop: 0
   },
   styleContent: {
     paddingBottom: spacing[4],

@@ -1239,8 +1239,8 @@
       "theme": "Theme",
       "layout": "Layout",
       "names": "Names on the card",
-      "namesOn": "With names",
-      "namesOff": "Pictures only",
+      "namesShort": "Names",
+      "namesHint": "Shows or hides each item's name on the card",
       "post": "Post",
       "replyingTo": "Joining the trend @{{username}} posted"
     },

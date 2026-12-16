@@ -225,7 +225,9 @@ describe("TrendBuildScreen", () => {
     const exportCard = await screen.findByTestId("trend-build-export-card");
     expect(within(exportCard).getByText("Discovery", { includeHiddenElements: true })).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId("trend-names-off"));
+    expect(screen.getByRole("switch", { name: "Nomes no card" })).toBeChecked();
+    fireEvent.press(screen.getByTestId("trend-names-toggle"));
+    expect(screen.getByRole("switch", { name: "Nomes no card" })).not.toBeChecked();
     expect(within(exportCard).queryByText("Discovery", { includeHiddenElements: true })).toBeNull();
     fireEvent.press(screen.getByTestId("trend-build-post"));
 

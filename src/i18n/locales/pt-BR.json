@@ -1242,8 +1242,8 @@
       "theme": "Tema",
       "layout": "Composição",
       "names": "Nomes no card",
-      "namesOn": "Com nomes",
-      "namesOff": "Só imagens",
+      "namesShort": "Nomes",
+      "namesHint": "Mostra ou esconde o nome de cada item no card",
       "post": "Postar",
       "replyingTo": "Respondendo à trend que @{{username}} postou"
     },
