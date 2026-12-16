@@ -11,18 +11,24 @@ const MAX_BADGE = 99;
 const BUTTON_SIZE = 40;
 
 type FeedHeaderProps = Readonly<{
+  /** Shown on the left: the button to make the trend of the week. */
+  leading?: ReactNode;
   onNotificationsPress: () => void;
   /** The feed tabs, centered in the bar. */
   tabs: ReactNode;
   unreadCount: number;
 }>;
 
-/** Feed top bar: the tabs centered, notifications on the right. Search is a tab of its own. */
-export function FeedHeader({ onNotificationsPress, tabs, unreadCount }: FeedHeaderProps) {
+/**
+ * Feed top bar: the tabs centered, the trend button (when there is a trend) on the left and
+ * notifications on the right. Search is a tab of its own.
+ */
+export function FeedHeader({ leading, onNotificationsPress, tabs, unreadCount }: FeedHeaderProps) {
   const { t } = useTranslation();
 
   return (
     <View style={styles.header}>
+      {leading ? <View style={styles.left}>{leading}</View> : null}
       {tabs}
       <Pressable
         accessibilityLabel={
@@ -82,6 +88,10 @@ const styles = StyleSheet.create({
     height: SCREEN_TOP_BAR_HEIGHT,
     justifyContent: "center",
     marginHorizontal: 16
+  },
+  left: {
+    left: 0,
+    position: "absolute"
   },
   right: {
     right: 0

@@ -1,4 +1,5 @@
 import { keepPreviousData, type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { musicService } from "@/features/music/services/musicService";
@@ -15,6 +16,21 @@ function normalize(value: string) {
   return value.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase();
 }
 
+/** An album as a pick: the artist, and "Single" or "EP" when it is one. */
+export function albumToPick(album: Album, t: TFunction): TrendPick {
+  const kind =
+    album.record_type && NAMED_RELEASES.has(album.record_type)
+      ? t(`trends.build.releaseType.${album.record_type}`)
+      : null;
+  return {
+    deezerId: String(album.id),
+    imageUrl: album.cover_url,
+    itemType: "ALBUM",
+    subtitle: [album.artist, kind].filter(Boolean).join(" · ") || null,
+    title: album.title
+  };
+}
+
 /**
  * Album, artist or song search, mapped to the picks a trend response is made of. Albums
  * page in as the list scrolls (`fetchNextPage`); artists and songs come in one page.
@@ -22,20 +38,6 @@ function normalize(value: string) {
 export function useTrendItemSearch(itemType: TrendItemType, q: string) {
   const query = q.trim();
   const { t } = useTranslation();
-
-  const albumPick = (album: Album): TrendPick => {
-    const kind =
-      album.record_type && NAMED_RELEASES.has(album.record_type)
-        ? t(`trends.build.releaseType.${album.record_type}`)
-        : null;
-    return {
-      deezerId: String(album.id),
-      imageUrl: album.cover_url,
-      itemType: "ALBUM",
-      subtitle: [album.artist, kind].filter(Boolean).join(" · ") || null,
-      title: album.title
-    };
-  };
 
   return useInfiniteQuery<TrendPick[], Error, TrendPick[], readonly unknown[], number>({
     enabled: query.length > 0,
@@ -49,7 +51,7 @@ export function useTrendItemSearch(itemType: TrendItemType, q: string) {
     queryFn: async ({ pageParam, signal }) => {
       if (itemType === "ALBUM") {
         const albums = await trendService.searchAlbums(query, signal, pageParam);
-        return albums.map(albumPick);
+        return albums.map((album) => albumToPick(album, t));
       }
       if (itemType === "ARTIST") {
         const artists = await musicService.searchArtists(query, signal);

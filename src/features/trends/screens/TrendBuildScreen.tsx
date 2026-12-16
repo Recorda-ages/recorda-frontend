@@ -8,6 +8,7 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  BackHandler,
   FlatList,
   Pressable,
   ScrollView,
@@ -39,6 +40,7 @@ import { TrendThemeCarousel } from "../components/TrendThemeCarousel";
 import { useTrendCardExport } from "../hooks/useTrendCardExport";
 import { usePublishTrendResponse } from "../hooks/useTrendMutations";
 import { useTrendItemSearch } from "../hooks/useTrendItemSearch";
+import { useTrendSuggestions } from "../hooks/useTrendSuggestions";
 import { useTrendDetail } from "../hooks/useTrendQueries";
 import type { TrendItemType, TrendLayout, TrendPick, TrendTheme } from "../types";
 import { layoutsFor, TREND_THEMES } from "../utils/layouts";
@@ -99,11 +101,31 @@ export function TrendBuildScreen() {
   const [mixedType, setMixedType] = useState<TrendItemType>("ALBUM");
   const [theme, setTheme] = useState<TrendTheme>(params.theme ?? "DARK");
   const [layout, setLayout] = useState<TrendLayout | null>(params.layout ?? null);
+  // Names of the albums, artists or songs on the card, or only their pictures.
+  const [showNames, setShowNames] = useState(true);
 
   const searchType: TrendItemType =
     trend && trend.item_type !== "MIXED" ? trend.item_type : mixedType;
   const debouncedQuery = useDebounced(query, SEARCH_DEBOUNCE_MS);
   const search = useTrendItemSearch(searchType, debouncedQuery);
+  const searching = debouncedQuery.trim().length > 0;
+  // Before anything is typed, what is trending for this kind of item, ready to tap.
+  const suggestions = useTrendSuggestions(searchType, !searching);
+
+  // Choosing the template is the second step of the same screen: the back gesture would
+  // leave it and drop the picks, so there only the back button works (it returns to them).
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: step !== "style" });
+  }, [navigation, step]);
+  // Android's back button does the same as the header's back on that step.
+  useEffect(() => {
+    if (step !== "style") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setStep("pick");
+      return true;
+    });
+    return () => subscription.remove();
+  }, [step]);
 
   const slots = Array.from({ length: itemCount }, (_, index) => picks[index] ?? null);
   // The same items for every theme's card, so switching themes redraws nothing.
@@ -147,6 +169,7 @@ export function TrendBuildScreen() {
         item_type: (slot as TrendPick).itemType
       })),
       layout: activeLayout,
+      show_names: showNames,
       theme,
       ...(params.viaResponseId ? { via_response_id: params.viaResponseId } : {})
     };
@@ -159,6 +182,7 @@ export function TrendBuildScreen() {
           itemType: trend.item_type,
           items: picksToTemplateItems(slots),
           layout: activeLayout,
+          showNames,
           theme,
           title: trend.title
         },
@@ -275,6 +299,7 @@ export function TrendBuildScreen() {
                     itemType={trend.item_type}
                     items={templateItems}
                     layout={activeLayout}
+                    showNames={showNames}
                     theme={option}
                     title={trend.title}
                     width={cardWidth}
@@ -285,38 +310,58 @@ export function TrendBuildScreen() {
                 width={previewWidth}
               />
             </View>
-            {layouts.length > 1 ? (
-              <View
-                accessibilityLabel={t("trends.build.layout")}
-                accessibilityRole="radiogroup"
-                style={styles.segmented}
-              >
-                {layouts.map((option) => {
-                  const selected = activeLayout === option;
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      key={option}
-                      onPress={() => setLayout(option)}
-                      style={[styles.segment, selected && styles.segmentSelected]}
-                      testID={`trend-layout-${option}`}
-                    >
-                      <Icon
-                        color={selected ? "#141414" : "#A9A9A9"}
-                        size={14}
-                        source={LAYOUT_ICONS[option]}
-                      />
-                      <AppText
-                        style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}
+            <View style={styles.controls}>
+              {layouts.length > 1 ? (
+                <View
+                  accessibilityLabel={t("trends.build.layout")}
+                  accessibilityRole="radiogroup"
+                  style={[styles.segmented, styles.segmentedInRow]}
+                >
+                  {layouts.map((option) => {
+                    const selected = activeLayout === option;
+                    return (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        key={option}
+                        onPress={() => setLayout(option)}
+                        style={[styles.segment, selected && styles.segmentSelected]}
+                        testID={`trend-layout-${option}`}
                       >
-                        {t(`trends.layouts.${option}`)}
-                      </AppText>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
+                        <Icon
+                          color={selected ? "#141414" : "#A9A9A9"}
+                          size={14}
+                          source={LAYOUT_ICONS[option]}
+                        />
+                        <AppText
+                          style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}
+                        >
+                          {t(`trends.layouts.${option}`)}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+              <Pressable
+                accessibilityHint={t("trends.build.namesHint")}
+                accessibilityLabel={t("trends.build.names")}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: showNames }}
+                onPress={() => setShowNames((current) => !current)}
+                style={[styles.namesChip, showNames && styles.segmentSelected]}
+                testID="trend-names-toggle"
+              >
+                <Icon
+                  color={showNames ? "#141414" : "#A9A9A9"}
+                  size={14}
+                  source={showNames ? "format-text" : "format-clear"}
+                />
+                <AppText style={[styles.segmentLabel, showNames && styles.segmentLabelSelected]}>
+                  {t("trends.build.namesShort")}
+                </AppText>
+              </Pressable>
+            </View>
           </ScrollView>
           <View
             collapsable={false}
@@ -334,6 +379,7 @@ export function TrendBuildScreen() {
               itemType={trend.item_type}
               items={templateItems}
               layout={activeLayout}
+              showNames={showNames}
               theme={theme}
               title={trend.title}
               width={EXPORT_WIDTH}
@@ -446,6 +492,11 @@ export function TrendBuildScreen() {
       {debouncedQuery.trim() && search.isSuccess && results.length === 0 ? (
         <AppText style={styles.hint}>{t("trends.build.noResults")}</AppText>
       ) : null}
+      {!searching && (suggestions.data?.length ?? 0) > 0 ? (
+        <AppText style={styles.sectionLabel} testID="trend-build-suggestions">
+          {t("trends.build.suggestions")}
+        </AppText>
+      ) : null}
     </View>
   );
 
@@ -457,7 +508,7 @@ export function TrendBuildScreen() {
         {header}
         <FlatList
           contentContainerStyle={styles.listContent}
-          data={debouncedQuery.trim() ? results : []}
+          data={searching ? results : (suggestions.data ?? [])}
           keyboardShouldPersistTaps="handled"
           keyExtractor={(item) => `${item.itemType}:${item.deezerId}`}
           ListFooterComponent={
@@ -731,6 +782,14 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1
   },
+  sectionLabel: {
+    color: colors.neutrals[400],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11,
+    letterSpacing: 1.6,
+    marginTop: spacing[4],
+    textTransform: "uppercase"
+  },
   screen: {
     backgroundColor: TREND_SCREEN_BACKGROUND,
     flex: 1
@@ -794,6 +853,24 @@ const styles = StyleSheet.create({
   segmentSelected: {
     backgroundColor: "#EDE6D6"
   },
+  controls: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: spacing[2],
+    justifyContent: "center",
+    marginTop: spacing[4]
+  },
+  namesChip: {
+    alignItems: "center",
+    backgroundColor: "#1D1D1F",
+    borderColor: "#2E2E30",
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 10
+  },
   segmented: {
     alignSelf: "center",
     backgroundColor: "#1D1D1F",
@@ -803,6 +880,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     marginTop: spacing[4],
     padding: 3
+  },
+  segmentedInRow: {
+    alignSelf: "auto",
+    marginTop: 0
   },
   styleContent: {
     paddingBottom: spacing[4],

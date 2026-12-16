@@ -16,7 +16,9 @@ import { i18n } from "@/i18n";
 import { ApiError, authApiClient } from "@/services/api";
 
 import { mockAudioPlayer, resetAudioMock } from "../../mocks/expoAudio";
-import { buildResponse as buildTrendResponse } from "../trends/trendFixtures";
+import { trendService } from "@/features/trends/api/trendService";
+
+import { buildCurrentTrend, buildResponse as buildTrendResponse } from "../trends/trendFixtures";
 
 const mockNavigate = jest.fn();
 const mockReset = jest.fn();
@@ -872,6 +874,39 @@ describe("FeedScreen", () => {
 
     await waitFor(() => expect(getToday).toHaveBeenCalled());
     expect(screen.queryByTestId("feed-today-theme")).toBeNull();
+  });
+
+  it("shows the trend of the week next to the tabs and opens the builder from it", async () => {
+    jest.spyOn(trendService, "getPopularAlbums").mockResolvedValue([]);
+    jest
+      .spyOn(trendService, "getCurrentTrend")
+      .mockResolvedValue(buildCurrentTrend({ my_response_id: null, trend_id: "trend-9" }));
+    renderScreen();
+
+    fireEvent.press(await screen.findByTestId("feed-trend-covers"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("TrendBuild", { trendId: "trend-9" });
+  });
+
+  it("hides the trend shortcut once the trend is made", async () => {
+    const getCurrentTrend = jest
+      .spyOn(trendService, "getCurrentTrend")
+      .mockResolvedValue(buildCurrentTrend({ my_response_id: "mine-1" }));
+    renderScreen();
+
+    await waitFor(() => expect(getCurrentTrend).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(screen.queryByTestId("feed-trend-covers")).toBeNull();
+  });
+
+  it("has no trend shortcut when trends are off", async () => {
+    const getCurrentTrend = jest
+      .spyOn(trendService, "getCurrentTrend")
+      .mockRejectedValue(new ApiError("not_found", "Not found", 404, null));
+    renderScreen();
+
+    await waitFor(() => expect(getCurrentTrend).toHaveBeenCalled());
+    expect(screen.queryByTestId("feed-trend-covers")).toBeNull();
   });
 
   it("leaves search to its own tab: the header has no search button", () => {

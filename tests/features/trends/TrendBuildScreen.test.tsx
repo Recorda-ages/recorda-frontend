@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
-import { FlatList } from "react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { BackHandler, FlatList } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
 import { getStartedService } from "@/features/get-started/api/getStartedService";
@@ -27,11 +27,17 @@ import {
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
+const mockSetOptions = jest.fn();
 let mockParams: TrendBuildParams = { trendId: "trend-1" };
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, replace: mockReplace }),
+  useNavigation: () => ({
+    goBack: mockGoBack,
+    navigate: mockNavigate,
+    replace: mockReplace,
+    setOptions: mockSetOptions
+  }),
   useRoute: () => ({ name: "TrendBuild", params: mockParams })
 }));
 
@@ -52,12 +58,14 @@ const ALBUMS = [
 let getTrend: jest.SpyInstance;
 let searchAlbums: jest.SpyInstance;
 let createResponse: jest.SpyInstance;
+let getPopularAlbums: jest.SpyInstance;
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = { trendId: "trend-1" };
   getTrend = jest.spyOn(trendService, "getTrend").mockResolvedValue(buildTrend());
   searchAlbums = jest.spyOn(trendService, "searchAlbums").mockResolvedValue(ALBUMS);
+  getPopularAlbums = jest.spyOn(trendService, "getPopularAlbums").mockResolvedValue([]);
   createResponse = jest
     .spyOn(trendService, "createResponse")
     .mockResolvedValue(buildResponse({ response_id: "new-1" }));
@@ -110,6 +118,7 @@ describe("TrendBuildScreen", () => {
           { deezer_id: "3", item_type: "ALBUM" }
         ],
         layout: "LIST",
+        show_names: true,
         theme: "PAPER"
       })
     );
@@ -207,6 +216,82 @@ describe("TrendBuildScreen", () => {
     expect(screen.getByText("3 de 3 escolhidos")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Voltar"));
     expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  it("posts the card with pictures only when the names are turned off", async () => {
+    renderWithProviders(<TrendBuildScreen />);
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    const exportCard = await screen.findByTestId("trend-build-export-card");
+    expect(within(exportCard).getByText("Discovery", { includeHiddenElements: true })).toBeTruthy();
+
+    expect(screen.getByRole("switch", { name: "Nomes no card" })).toBeChecked();
+    fireEvent.press(screen.getByTestId("trend-names-toggle"));
+    expect(screen.getByRole("switch", { name: "Nomes no card" })).not.toBeChecked();
+    expect(within(exportCard).queryByText("Discovery", { includeHiddenElements: true })).toBeNull();
+    fireEvent.press(screen.getByTestId("trend-build-post"));
+
+    await waitFor(() =>
+      expect(createResponse).toHaveBeenCalledWith(
+        "trend-1",
+        expect.objectContaining({ show_names: false })
+      )
+    );
+  });
+
+  it("only swipes back from the screen edge, and not at all while choosing the card", async () => {
+    renderWithProviders(<TrendBuildScreen />);
+    await pickThree();
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    // A sideways drag on the theme carousel must never pop the screen and lose the picks.
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+
+    fireEvent.press(screen.getByLabelText("Voltar"));
+    expect(await screen.findByTestId("trend-build-pick")).toBeTruthy();
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+  });
+
+  it("returns to the picks on Android's back button while choosing the card", async () => {
+    const addListener = jest.spyOn(BackHandler, "addEventListener");
+    renderWithProviders(<TrendBuildScreen />);
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+
+    const onBack = addListener.mock.calls.at(-1)?.[1] as () => boolean;
+    let handled = false;
+    act(() => {
+      handled = onBack();
+    });
+    expect(handled).toBe(true);
+    expect(await screen.findByTestId("trend-build-pick")).toBeTruthy();
+    expect(mockGoBack).not.toHaveBeenCalled();
+  });
+
+  it("suggests what is trending before anything is typed, and hides it while searching", async () => {
+    getPopularAlbums.mockResolvedValue([
+      { artist: "Hot Artist", cover_url: null, id: 901, title: "Hot Album" },
+      { artist: "Other", cover_url: null, id: 902, title: "Second Hot" }
+    ]);
+    renderWithProviders(<TrendBuildScreen />);
+
+    expect(await screen.findByText("Em alta agora")).toBeTruthy();
+    fireEvent.press(await screen.findByTestId("trend-result-901"));
+    expect(screen.getByText("1 de 3 escolhidos")).toBeTruthy();
+
+    await search("disco");
+    expect(screen.queryByText("Em alta agora")).toBeNull();
+    expect(screen.queryByTestId("trend-result-902")).toBeNull();
+  });
+
+  it("shows no suggestions when the server has no album chart yet", async () => {
+    getPopularAlbums.mockRejectedValue(notFound());
+    renderWithProviders(<TrendBuildScreen />);
+
+    expect(await screen.findByTestId("trend-build-search")).toBeTruthy();
+    await waitFor(() => expect(getPopularAlbums).toHaveBeenCalled());
+    expect(screen.queryByText("Em alta agora")).toBeNull();
   });
 
   it("offers your post when you already made one", async () => {

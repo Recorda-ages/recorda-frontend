@@ -54,6 +54,7 @@ export function TrendZoomScreen() {
               itemType={data.trend.item_type}
               items={toTemplateItems(data.items)}
               layout={data.layout}
+              showNames={data.show_names !== false}
               theme={data.theme}
               title={data.trend.title}
               width={cardWidth}

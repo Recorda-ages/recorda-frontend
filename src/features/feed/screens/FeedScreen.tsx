@@ -31,6 +31,7 @@ import {
   type TimelineEntry,
   type TrendResponse,
   TrendStoryPost,
+  useCurrentTrend,
   useTimeline,
   useTrendPostController
 } from "@/features/trends";
@@ -40,6 +41,7 @@ import { spacing } from "@/theme";
 import { CommentsSheet } from "../components/CommentsSheet";
 import { FeedEmptyState } from "../components/FeedEmptyState";
 import { FeedHeader } from "../components/FeedHeader";
+import { FeedTrendCovers } from "../components/FeedTrendCovers";
 import { FEED_TABS, FeedTabs } from "../components/FeedTabs";
 import { DeleteRecordaDialog } from "../components/DeleteRecordaDialog";
 import {
@@ -166,6 +168,9 @@ export function FeedScreen() {
   const { width: pageWidth } = useWindowDimensions();
   // One post per page, its media in the rectangle the camera frames shots in.
   const { data: todayTheme } = useTodayTheme();
+  // The trend of the week, next to the tabs until it is made; then it waits for the next.
+  const { data: currentTrend } = useCurrentTrend();
+  const trendToMake = currentTrend && currentTrend.my_response_id === null ? currentTrend : null;
   // The theme row sits under the tabs; the camera has the same one, so both frames line up.
   const themeRowHeight = todayTheme ? THEME_ROW_HEIGHT : 0;
   const frame = useMediaFrame(themeRowHeight);
@@ -603,6 +608,14 @@ export function FeedScreen() {
       <GlassBackground />
       <SafeAreaView edges={["top"]} style={styles.content}>
         <FeedHeader
+          leading={
+            trendToMake ? (
+              <FeedTrendCovers
+                onPress={() => navigation.navigate("TrendBuild", { trendId: trendToMake.trend_id })}
+                trend={trendToMake}
+              />
+            ) : null
+          }
           onNotificationsPress={() => navigation.navigate("Notifications")}
           tabs={<FeedTabs activeTab={activeTab} onChange={selectTab} position={pagerPosition} />}
           unreadCount={unreadCount}

@@ -50,6 +50,7 @@ export function TrendResponseGrid({
               itemType={response.trend.item_type}
               items={toTemplateItems(response.items)}
               layout={response.layout}
+              showNames={response.show_names !== false}
               theme={response.theme}
               title={response.trend.title}
               width={cardWidth}

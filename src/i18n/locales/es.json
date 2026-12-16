@@ -548,6 +548,7 @@
     "search": "¿Qué canción quieres agregar a tu Recorda?",
     "hint": "Busca por canción, artista o álbum para asociar a tu Recorda.",
     "searchError": "No fue posible buscar canciones.",
+    "popular": "En tendencia",
     "empty": "No se encontraron canciones. Prueba otro nombre o artista."
   },
   "publishedRecorda": {
@@ -585,6 +586,10 @@
   },
   "feed": {
     "logo": "recorda.",
+    "trendCovers": {
+      "a11y": "Trend de la semana: {{title}}",
+      "hint": "Abre el armado de tu tarjeta"
+    },
     "notifications": "Notificaciones",
     "search": "Buscar usuarios",
     "more": "Más opciones",
@@ -1229,9 +1234,13 @@
         "TRACK": "Buscar canción"
       },
       "noResults": "No se encontró nada. Prueba otro nombre.",
+      "suggestions": "En tendencia",
       "next": "Continuar",
       "theme": "Tema",
       "layout": "Composición",
+      "names": "Nombres en la tarjeta",
+      "namesShort": "Nombres",
+      "namesHint": "Muestra u oculta el nombre de cada ítem en la tarjeta",
       "post": "Publicar",
       "replyingTo": "Respondiendo a la trend que publicó @{{username}}"
     },

@@ -548,6 +548,7 @@
     "search": "What song do you want to add to your Recorda?",
     "hint": "Search by song, artist or album to add to your Recorda.",
     "searchError": "Unable to search songs.",
+    "popular": "Trending now",
     "empty": "No songs found. Try another name or artist."
   },
   "publishedRecorda": {
@@ -585,6 +586,10 @@
   },
   "feed": {
     "logo": "recorda.",
+    "trendCovers": {
+      "a11y": "Trend of the week: {{title}}",
+      "hint": "Opens the builder for your card"
+    },
     "notifications": "Notifications",
     "search": "Search users",
     "more": "More options",
@@ -1229,9 +1234,13 @@
         "TRACK": "Search songs"
       },
       "noResults": "Nothing found. Try another name.",
+      "suggestions": "Trending now",
       "next": "Continue",
       "theme": "Theme",
       "layout": "Layout",
+      "names": "Names on the card",
+      "namesShort": "Names",
+      "namesHint": "Shows or hides each item's name on the card",
       "post": "Post",
       "replyingTo": "Joining the trend @{{username}} posted"
     },

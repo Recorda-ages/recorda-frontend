@@ -53,6 +53,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   resetAudioMock();
   jest.spyOn(musicService, "searchTracks").mockResolvedValue([DREAMS]);
+  jest.spyOn(musicService, "getPopularTracks").mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -119,4 +120,37 @@ it("tells when nothing is found, and when the search fails", async () => {
   jest.mocked(musicService.searchTracks).mockRejectedValueOnce(new Error("offline"));
   await search("offline");
   expect(await screen.findByText("Não foi possível buscar músicas.")).toBeTruthy();
+});
+
+it("suggests what is trending before anything is typed, and swaps it for the results", async () => {
+  const HOT: Track = { ...DREAMS, id: 202, title: "Hot Song", artist: "Hot Artist" };
+  jest.mocked(musicService.getPopularTracks).mockResolvedValue([HOT]);
+  const onSelect = jest.fn();
+  render(
+    <AppProviders>
+      <Harness onSelect={onSelect} />
+    </AppProviders>
+  );
+
+  expect(await screen.findByTestId("music-picker-popular")).toHaveTextContent("Em alta agora");
+  fireEvent.press(await screen.findByRole("radio", { name: /Hot Song/ }));
+  await act(async () => undefined);
+  fireEvent.press(screen.getByTestId("music-picker-confirm"));
+  expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ deezerTrackId: "202" }));
+});
+
+it("hides the trending songs while a search is typed", async () => {
+  const HOT: Track = { ...DREAMS, id: 202, title: "Hot Song", artist: "Hot Artist" };
+  jest.mocked(musicService.getPopularTracks).mockResolvedValue([HOT]);
+  render(
+    <AppProviders>
+      <Harness onSelect={jest.fn()} />
+    </AppProviders>
+  );
+
+  await screen.findByTestId("music-picker-popular");
+  await search("dreams");
+  expect(await screen.findByRole("radio", { name: /Dreams/ })).toBeTruthy();
+  expect(screen.queryByTestId("music-picker-popular")).toBeNull();
+  expect(screen.queryByRole("radio", { name: /Hot Song/ })).toBeNull();
 });

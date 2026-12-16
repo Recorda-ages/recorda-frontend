@@ -36,6 +36,8 @@ export type TrendResponse = {
   layout: TrendLayout;
   likes_count: number;
   response_id: string;
+  /** Whether the card shows each item's name; older servers leave it out (names shown). */
+  show_names?: boolean;
   theme: TrendTheme;
   trend: Trend;
   via: { response_id: string; username: string } | null;
@@ -75,6 +77,7 @@ export type TrendHistory = {
 export type CreateTrendResponsePayload = {
   items: { deezer_id: string; item_type: TrendItemType }[];
   layout: TrendLayout;
+  show_names?: boolean;
   theme: TrendTheme;
   via_response_id?: string;
 };

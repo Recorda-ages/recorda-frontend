@@ -109,6 +109,7 @@ export function useTrendPostController(options?: {
             itemType={toShare.trend.item_type}
             items={toTemplateItems(toShare.items)}
             layout={toShare.layout}
+            showNames={toShare.show_names !== false}
             theme={toShare.theme}
             title={toShare.trend.title}
             width={EXPORT_WIDTH}
