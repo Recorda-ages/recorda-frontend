@@ -24,6 +24,7 @@ function renderTemplate(props: {
   itemType?: TrendKind;
   items: TemplateItem[];
   layout: TrendLayout;
+  showNames?: boolean;
   theme?: TrendTheme;
 }) {
   return render(
@@ -49,6 +50,44 @@ describe("TrendTemplate", () => {
     expect(screen.getByLabelText("Meu top")).toBeTruthy();
     expect(screen.getByText("Album 1")).toBeTruthy();
     expect(screen.getByText("Artist 1")).toBeTruthy();
+  });
+
+  it.each(["HERO", "LIST"] as const)("can leave only the pictures in the %s layout", (layout) => {
+    const count = layout === "HERO" ? 1 : 3;
+    const items = Array.from({ length: count }, (_, i) => item(i + 1));
+    renderTemplate({ itemCount: count, items, layout, showNames: false });
+    expect(screen.queryByText("Album 1")).toBeNull();
+    expect(screen.queryByText("Artist 1")).toBeNull();
+    expect(screen.getByLabelText("Meu top")).toBeTruthy();
+  });
+
+  it("names each picture of the grid, and only when asked", () => {
+    const artist = (n: number) =>
+      item(n, { itemType: "ARTIST", subtitle: null, title: `Artist ${n}` });
+    const items = [artist(1), artist(2), artist(3), artist(4)];
+    const { rerender } = renderTemplate({
+      itemCount: 4,
+      itemType: "ARTIST",
+      items,
+      layout: "GRID"
+    });
+    expect(screen.getAllByTestId("trend-template-grid-caption")).toHaveLength(4);
+    expect(screen.getByText("Artist 3")).toBeTruthy();
+
+    rerender(
+      <TrendTemplate
+        itemCount={4}
+        itemType="ARTIST"
+        items={items}
+        layout="GRID"
+        showNames={false}
+        theme="DARK"
+        title="Meu top"
+        width={180}
+      />
+    );
+    expect(screen.queryByTestId("trend-template-grid-caption")).toBeNull();
+    expect(screen.queryByText("Artist 3")).toBeNull();
   });
 
   it.each(["HERO", "LIST", "GRID"] as const)(

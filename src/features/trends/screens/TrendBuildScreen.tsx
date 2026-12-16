@@ -101,6 +101,8 @@ export function TrendBuildScreen() {
   const [mixedType, setMixedType] = useState<TrendItemType>("ALBUM");
   const [theme, setTheme] = useState<TrendTheme>(params.theme ?? "DARK");
   const [layout, setLayout] = useState<TrendLayout | null>(params.layout ?? null);
+  // Names of the albums, artists or songs on the card, or only their pictures.
+  const [showNames, setShowNames] = useState(true);
 
   const searchType: TrendItemType =
     trend && trend.item_type !== "MIXED" ? trend.item_type : mixedType;
@@ -167,6 +169,7 @@ export function TrendBuildScreen() {
         item_type: (slot as TrendPick).itemType
       })),
       layout: activeLayout,
+      show_names: showNames,
       theme,
       ...(params.viaResponseId ? { via_response_id: params.viaResponseId } : {})
     };
@@ -179,6 +182,7 @@ export function TrendBuildScreen() {
           itemType: trend.item_type,
           items: picksToTemplateItems(slots),
           layout: activeLayout,
+          showNames,
           theme,
           title: trend.title
         },
@@ -295,6 +299,7 @@ export function TrendBuildScreen() {
                     itemType={trend.item_type}
                     items={templateItems}
                     layout={activeLayout}
+                    showNames={showNames}
                     theme={option}
                     title={trend.title}
                     width={cardWidth}
@@ -337,6 +342,34 @@ export function TrendBuildScreen() {
                 })}
               </View>
             ) : null}
+            <View
+              accessibilityLabel={t("trends.build.names")}
+              accessibilityRole="radiogroup"
+              style={styles.segmented}
+            >
+              {([true, false] as const).map((option) => {
+                const selected = showNames === option;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    key={String(option)}
+                    onPress={() => setShowNames(option)}
+                    style={[styles.segment, selected && styles.segmentSelected]}
+                    testID={`trend-names-${option ? "on" : "off"}`}
+                  >
+                    <Icon
+                      color={selected ? "#141414" : "#A9A9A9"}
+                      size={14}
+                      source={option ? "format-text" : "image-outline"}
+                    />
+                    <AppText style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}>
+                      {t(option ? "trends.build.namesOn" : "trends.build.namesOff")}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
           </ScrollView>
           <View
             collapsable={false}
@@ -354,6 +387,7 @@ export function TrendBuildScreen() {
               itemType={trend.item_type}
               items={templateItems}
               layout={activeLayout}
+              showNames={showNames}
               theme={theme}
               title={trend.title}
               width={EXPORT_WIDTH}

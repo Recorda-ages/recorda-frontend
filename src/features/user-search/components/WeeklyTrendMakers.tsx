@@ -55,6 +55,7 @@ export function WeeklyTrendMakers({ onOpenProfile, onOpenTrend }: Props) {
                 itemType={item.trend.item_type}
                 items={toTemplateItems(item.items)}
                 layout={item.layout}
+                showNames={item.show_names !== false}
                 theme={item.theme}
                 title={item.trend.title}
                 width={CARD_WIDTH}

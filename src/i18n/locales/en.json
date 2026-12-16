@@ -1234,6 +1234,9 @@
       "next": "Continue",
       "theme": "Theme",
       "layout": "Layout",
+      "names": "Names on the card",
+      "namesOn": "With names",
+      "namesOff": "Pictures only",
       "post": "Post",
       "replyingTo": "Joining the trend @{{username}} posted"
     },

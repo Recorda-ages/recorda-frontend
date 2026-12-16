@@ -39,6 +39,8 @@ type TrendTemplateProps = Readonly<{
   /** One entry per position; null leaves the slot empty (while building). */
   items: TemplateItem[];
   layout: TrendLayout;
+  /** Each item's name next to its picture (on by default); off leaves only the pictures. */
+  showNames?: boolean;
   theme: TrendTheme;
   title: string;
   width: number;
@@ -72,6 +74,7 @@ export const TrendTemplate = memo(function TrendTemplate({
   itemType,
   items,
   layout: requestedLayout,
+  showNames = true,
   theme,
   title,
   width
@@ -109,7 +112,13 @@ export const TrendTemplate = memo(function TrendTemplate({
       >
         <Background firstImage={firstImage} theme={theme} />
         {layout === "GRID" ? (
-          <GridBody itemCount={itemCount} palette={palette} slots={slots} title={title} />
+          <GridBody
+            itemCount={itemCount}
+            palette={palette}
+            showNames={showNames}
+            slots={slots}
+            title={title}
+          />
         ) : (
           // No wordmark in the corner: the invite at the bottom names the app, and on
           // Instagram Stories the poster's avatar sits over the top-left corner.
@@ -119,9 +128,15 @@ export const TrendTemplate = memo(function TrendTemplate({
             </AppText>
             <View style={styles.body}>
               {layout === "HERO" ? (
-                <HeroBody item={slots[0]} palette={palette} theme={theme} />
+                <HeroBody item={slots[0]} palette={palette} showNames={showNames} theme={theme} />
               ) : (
-                <ListBody itemCount={itemCount} palette={palette} slots={slots} theme={theme} />
+                <ListBody
+                  itemCount={itemCount}
+                  palette={palette}
+                  showNames={showNames}
+                  slots={slots}
+                  theme={theme}
+                />
               )}
             </View>
           </View>
@@ -239,8 +254,16 @@ function Cover({
 function HeroBody({
   item,
   palette,
+  showNames,
   theme
-}: Readonly<{ item: TemplateItem; palette: Palette; theme: TrendTheme }>) {
+}: Readonly<{ item: TemplateItem; palette: Palette; showNames: boolean; theme: TrendTheme }>) {
+  if (!showNames) {
+    return (
+      <View style={styles.hero}>
+        <Cover item={item} size={290} theme={theme} />
+      </View>
+    );
+  }
   return (
     <View style={styles.hero}>
       <Cover item={item} size={250} theme={theme} />
@@ -265,16 +288,36 @@ const LIST_DENSITY = {
 function ListBody({
   itemCount,
   palette,
+  showNames,
   slots,
   theme
 }: Readonly<{
   itemCount: number;
   palette: Palette;
+  showNames: boolean;
   slots: TemplateItem[];
   theme: TrendTheme;
 }>) {
   const density =
     itemCount >= 6 ? LIST_DENSITY.n6 : itemCount === 5 ? LIST_DENSITY.n5 : LIST_DENSITY.regular;
+  if (!showNames) {
+    // Pictures only: the numbered covers, a little bigger, down the middle.
+    const size = Math.round(density.cover * 1.25);
+    return (
+      <View style={[styles.listPicturesOnly, { gap: density.gap }]}>
+        {slots.map((item, index) => (
+          <View key={index} style={styles.listRow}>
+            <AppText
+              style={[styles.listNumber, { color: palette.muted, fontSize: density.number }]}
+            >
+              {index + 1}
+            </AppText>
+            <Cover item={item} size={size} theme={theme} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: density.gap }}>
       {slots.map((item, index) => (
@@ -308,11 +351,13 @@ function ListBody({
 function GridBody({
   itemCount,
   palette,
+  showNames,
   slots,
   title
 }: Readonly<{
   itemCount: number;
   palette: Palette;
+  showNames: boolean;
   slots: TemplateItem[];
   title: string;
 }>) {
@@ -335,6 +380,20 @@ function GridBody({
                 <AppText style={styles.emptyNumber}>{index + 1}</AppText>
               </View>
             )}
+            {showNames && item ? (
+              <GridCaption
+                item={item}
+                // The first row reads at the top, clear of the title box in the middle;
+                // the last row stays above the invite at the bottom of the card.
+                place={
+                  Math.floor(index / columns) === 0
+                    ? "top"
+                    : Math.floor(index / columns) === rows - 1
+                      ? "bottom"
+                      : "middle"
+                }
+              />
+            ) : null}
           </View>
         ))}
       </View>
@@ -352,6 +411,35 @@ function GridBody({
         </View>
       </View>
     </>
+  );
+}
+
+/** A grid picture's name, white over a soft shade so it reads on any cover. */
+function GridCaption({
+  item,
+  place
+}: Readonly<{ item: NonNullable<TemplateItem>; place: "bottom" | "middle" | "top" }>) {
+  const top = place === "top";
+  return (
+    <LinearGradient
+      colors={top ? ["rgba(0,0,0,0.62)", "rgba(0,0,0,0)"] : ["rgba(0,0,0,0)", "rgba(0,0,0,0.62)"]}
+      pointerEvents="none"
+      style={[
+        styles.gridCaption,
+        top ? styles.gridCaptionTop : styles.gridCaptionBottom,
+        place === "bottom" ? styles.gridCaptionAboveInvite : null
+      ]}
+      testID="trend-template-grid-caption"
+    >
+      <AppText numberOfLines={1} style={styles.gridCaptionTitle}>
+        {item.title}
+      </AppText>
+      {item.subtitle ? (
+        <AppText numberOfLines={1} style={styles.gridCaptionSubtitle}>
+          {item.subtitle}
+        </AppText>
+      ) : null}
+    </LinearGradient>
   );
 }
 
@@ -449,6 +537,36 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 0
   },
+  gridCaption: {
+    left: 0,
+    paddingHorizontal: 12,
+    position: "absolute",
+    right: 0
+  },
+  gridCaptionAboveInvite: {
+    paddingBottom: 40
+  },
+  gridCaptionBottom: {
+    bottom: 0,
+    paddingBottom: 12,
+    paddingTop: 28
+  },
+  gridCaptionSubtitle: {
+    color: "rgba(255,255,255,0.75)",
+    fontFamily: fontFamily.primary.regular,
+    fontSize: 11,
+    marginTop: 1
+  },
+  gridCaptionTitle: {
+    color: "#FFFFFF",
+    fontFamily: fontFamily.primary.bold,
+    fontSize: 13.5
+  },
+  gridCaptionTop: {
+    paddingBottom: 28,
+    paddingTop: 12,
+    top: 0
+  },
   gridCell: {
     backgroundColor: "rgba(127,127,127,0.12)",
     overflow: "hidden"
@@ -511,6 +629,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.display.boldItalic,
     textAlign: "center",
     width: 30
+  },
+  listPicturesOnly: {
+    alignItems: "center"
   },
   listRow: {
     alignItems: "center",

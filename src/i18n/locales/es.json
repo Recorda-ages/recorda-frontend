@@ -1234,6 +1234,9 @@
       "next": "Continuar",
       "theme": "Tema",
       "layout": "Composición",
+      "names": "Nombres en la tarjeta",
+      "namesOn": "Con nombres",
+      "namesOff": "Solo imágenes",
       "post": "Publicar",
       "replyingTo": "Respondiendo a la trend que publicó @{{username}}"
     },

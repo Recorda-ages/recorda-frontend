@@ -14,6 +14,7 @@ export type FirstTrendDraft = Readonly<{
     itemType: TrendKind;
     items: TemplateItem[];
     layout: TrendLayout;
+    showNames?: boolean;
     theme: TrendTheme;
     title: string;
   }>;

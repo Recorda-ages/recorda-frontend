@@ -1237,6 +1237,9 @@
       "next": "Continuar",
       "theme": "Tema",
       "layout": "Composição",
+      "names": "Nomes no card",
+      "namesOn": "Com nomes",
+      "namesOff": "Só imagens",
       "post": "Postar",
       "replyingTo": "Respondendo à trend que @{{username}} postou"
     },

@@ -118,6 +118,7 @@ describe("TrendBuildScreen", () => {
           { deezer_id: "3", item_type: "ALBUM" }
         ],
         layout: "LIST",
+        show_names: true,
         theme: "PAPER"
       })
     );
@@ -215,6 +216,25 @@ describe("TrendBuildScreen", () => {
     expect(screen.getByText("3 de 3 escolhidos")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Voltar"));
     expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  it("posts the card with pictures only when the names are turned off", async () => {
+    renderWithProviders(<TrendBuildScreen />);
+    await pickThree();
+    fireEvent.press(screen.getByTestId("trend-build-next"));
+    const exportCard = await screen.findByTestId("trend-build-export-card");
+    expect(within(exportCard).getByText("Discovery", { includeHiddenElements: true })).toBeTruthy();
+
+    fireEvent.press(screen.getByTestId("trend-names-off"));
+    expect(within(exportCard).queryByText("Discovery", { includeHiddenElements: true })).toBeNull();
+    fireEvent.press(screen.getByTestId("trend-build-post"));
+
+    await waitFor(() =>
+      expect(createResponse).toHaveBeenCalledWith(
+        "trend-1",
+        expect.objectContaining({ show_names: false })
+      )
+    );
   });
 
   it("only swipes back from the screen edge, and not at all while choosing the card", async () => {

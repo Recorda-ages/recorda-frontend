@@ -72,6 +72,7 @@ export function SignUpIntroScreen() {
             itemType={draft.preview.itemType}
             items={draft.preview.items}
             layout={draft.preview.layout}
+            showNames={draft.preview.showNames !== false}
             theme={draft.preview.theme}
             title={draft.preview.title}
             width={96}
