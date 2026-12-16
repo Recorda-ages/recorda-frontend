@@ -7,7 +7,9 @@ import { AppText } from "@/components/ui";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { baseColors, colors, fontFamily, withOpacity } from "@/theme";
 
-const HEIGHT = 34;
+const HEIGHT = 32;
+/** The left side of the top bar ends where the centered tabs start (~118 pt on a 390 pt phone). */
+const MAX_WIDTH = 108;
 
 type FeedTrendButtonProps = Readonly<{
   /** Whether this user already posted their card for the trend of the week. */
@@ -98,7 +100,7 @@ export function FeedTrendButton({ answered, onPress, title }: FeedTrendButtonPro
           ]
         }}
       >
-        <Icon color={answered ? colors.primary[400] : baseColors.black} size={16} source="album" />
+        <Icon color={answered ? colors.primary[400] : baseColors.black} size={14} source="album" />
       </Animated.View>
       <AppText
         maxFontSizeMultiplier={1.2}
@@ -117,9 +119,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: HEIGHT / 2,
     flexDirection: "row",
-    gap: 6,
+    gap: 5,
     height: HEIGHT,
-    paddingHorizontal: 11
+    maxWidth: MAX_WIDTH,
+    paddingHorizontal: 9
   },
   calm: {
     backgroundColor: withOpacity(baseColors.white, 0.06),
@@ -145,8 +148,9 @@ const styles = StyleSheet.create({
     width: 10
   },
   label: {
+    flexShrink: 1,
     fontFamily: fontFamily.primary.bold,
-    fontSize: 12
+    fontSize: 11.5
   },
   labelCalm: {
     color: colors.neutrals[100]
