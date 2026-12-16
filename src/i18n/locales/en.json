@@ -586,13 +586,6 @@
   },
   "feed": {
     "logo": "recorda.",
-    "trendButton": {
-      "make": "Make trend",
-      "see": "Trend",
-      "a11y": "Trend of the week: {{title}}",
-      "makeHint": "Opens the builder for your trend card",
-      "seeHint": "Opens the trend page"
-    },
     "notifications": "Notifications",
     "search": "Search users",
     "more": "More options",

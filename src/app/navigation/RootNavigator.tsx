@@ -52,11 +52,13 @@ export type {
 const Stack = createNativeStackNavigator<RootRoutesParamList>();
 
 /**
- * Screens with sideways swipes (choosing a card or a template). Since iOS 26 the back
- * gesture also starts from the middle of the screen, so a swipe meant for the card went
- * back instead and lost what had been chosen. Here it only starts at the left edge.
+ * Since iOS 26 the back gesture also starts from the middle of the screen, so a sideways
+ * swipe meant for a card went back instead and lost what had been chosen.
+ * The trend builder keeps it from the left edge only (and turns it off on its card step).
  */
 const EDGE_BACK_ONLY = { gestureResponseDistance: { end: 32 } } as const;
+/** Choosing the share card: no back gesture at all, only the back button leaves. */
+const NO_BACK_GESTURE = { gestureEnabled: false } as const;
 const CreationStack = createNativeStackNavigator<CreationStackParamList>();
 
 /**
@@ -151,7 +153,7 @@ export function RootNavigator() {
             gestureEnabled: false
           })}
         />
-        <Stack.Screen name="ShareCard" component={ShareCardScreen} options={EDGE_BACK_ONLY} />
+        <Stack.Screen name="ShareCard" component={ShareCardScreen} options={NO_BACK_GESTURE} />
         <Stack.Screen name="TrendHistory" component={TrendHistoryScreen} />
         <Stack.Screen name="TrendPage" component={TrendPageScreen} />
         <Stack.Screen name="TrendResponse" component={TrendResponseScreen} />

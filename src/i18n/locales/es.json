@@ -586,13 +586,6 @@
   },
   "feed": {
     "logo": "recorda.",
-    "trendButton": {
-      "make": "Hacer trend",
-      "see": "Trend",
-      "a11y": "Trend de la semana: {{title}}",
-      "makeHint": "Abre el armado de tu tarjeta de la trend",
-      "seeHint": "Abre la página de la trend"
-    },
     "notifications": "Notificaciones",
     "search": "Buscar usuarios",
     "more": "Más opciones",
