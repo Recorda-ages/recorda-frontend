@@ -766,6 +766,69 @@
       "days": "{{count}} d"
     }
   },
+  "dailySong": {
+    "title": "Guess the Song",
+    "close": "Close",
+    "loading": "Loading the challenge",
+    "retry": "Try again",
+    "unavailable": "Today's challenge isn't ready yet. Check back soon.",
+    "playClip_one": "Play {{count}}-second clip",
+    "playClip_other": "Play {{count}}-second clip",
+    "stop": "Stop",
+    "skip": "Skip",
+    "skipA11y_one": "Skip, {{count}} more second",
+    "skipA11y_other": "Skip, {{count}} more seconds",
+    "giveUp": "Give up and see the song",
+    "giveUpShort": "Give up",
+    "opened_one": "+{{count}}s of groove",
+    "opened_other": "+{{count}}s of groove",
+    "inputPlaceholder": "Type a song or artist",
+    "inputA11y": "Search a song to guess",
+    "noTracks": "No songs found",
+    "pickA11y": "Guess: {{title}} by {{artist}}",
+    "slotA11y": "{{title}} by {{artist}}: {{result}}",
+    "result": {
+      "artist": "Right artist",
+      "correct": "Got it",
+      "skip": "Skipped",
+      "wrong": "Wrong"
+    },
+    "won": "Got it",
+    "wonOn_one": "on try {{count}}",
+    "wonOn_other": "on try {{count}}",
+    "lost": "Maybe tomorrow",
+    "todaysSong": "Today's song",
+    "squaresA11y": "{{count}} of {{max}} tries used",
+    "stats": {
+      "played": "played",
+      "winRate": "wins",
+      "streak": "streak",
+      "best": "best"
+    },
+    "nextIn": "Next record in {{time}}",
+    "share": "Share result",
+    "shareHint": "Shares only the squares, not the song",
+    "errors": {
+      "generic": "Couldn't send your guess. Try again.",
+      "invalid": "That guess doesn't count. Pick another song.",
+      "load": "Couldn't load the challenge."
+    },
+    "card": {
+      "kicker": "Daily challenge",
+      "subtitle": "Hear the start and find the song in up to 6 tries.",
+      "won_one": "You got it in {{count}}",
+      "won_other": "You got it in {{count}}",
+      "lost": "Not today. There's another one tomorrow.",
+      "play": "Play",
+      "continue": "Continue",
+      "seeResult": "See result",
+      "streak_one": "{{count}}-day streak",
+      "streak_other": "{{count}}-day streak",
+      "friendsA11y_one": "{{count}} friend played today",
+      "friendsA11y_other": "{{count}} friends played today",
+      "hint": "Opens today's challenge"
+    }
+  },
   "ranking": {
     "sectionTitle": "This week's ranking",
     "seeAll": "See all",

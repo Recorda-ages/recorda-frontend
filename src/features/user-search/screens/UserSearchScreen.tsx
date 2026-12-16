@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RootStackParamList } from "@/app/navigation/RootNavigator";
 import { AppText, GlassBackground, ScreenHeader } from "@/components/ui";
+import { DailySongCard } from "@/features/daily-song-game";
 import { RankingSection } from "@/features/ranking";
 import { colors, fontFamily, spacing } from "@/theme";
 
@@ -148,6 +149,7 @@ export function UserSearchScreen({ asTab = false }: UserSearchScreenProps = {}) 
             showsVerticalScrollIndicator={false}
           >
             {top}
+            {asTab ? <DailySongCard onPlay={() => navigation.navigate("DailySongGame")} /> : null}
             {asTab ? (
               <RankingSection
                 onOpenProfile={openProfile}
