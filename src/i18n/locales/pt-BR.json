@@ -796,18 +796,7 @@
       "skip": "Pulou",
       "wrong": "Errou"
     },
-    "won": "Acertou",
-    "wonOn_one": "na {{count}}ª tentativa",
-    "wonOn_other": "na {{count}}ª tentativa",
-    "lost": "Fica pra amanhã",
-    "todaysSong": "A música de hoje",
     "squaresA11y": "{{count}} de {{max}} tentativas usadas",
-    "stats": {
-      "played": "jogos",
-      "winRate": "acertos",
-      "streak": "sequência",
-      "best": "recorde"
-    },
     "nextIn": "Próximo disco em {{time}}",
     "share": "Compartilhar resultado",
     "shareHint": "Compartilha só os quadradinhos, sem dizer a música",
@@ -830,6 +819,18 @@
       "friendsA11y_one": "{{count}} amigo já jogou hoje",
       "friendsA11y_other": "{{count}} amigos já jogaram hoje",
       "hint": "Abre o desafio do dia"
+    },
+    "clockA11y": "{{elapsed}} de {{total}} segundos",
+    "end": {
+      "won_one": "Em 1 tentativa, com 1 segundo",
+      "won_other": "Em {{count}} tentativas, com {{seconds}} segundos",
+      "lost": "Ficou para amanhã",
+      "streak_one": "{{count}} dia seguido",
+      "streak_other": "{{count}} dias seguidos",
+      "noStreak": "Sequência zerada",
+      "winRate": "{{value}}% de acerto",
+      "played_one": "{{count}} jogo",
+      "played_other": "{{count}} jogos"
     }
   },
   "ranking": {

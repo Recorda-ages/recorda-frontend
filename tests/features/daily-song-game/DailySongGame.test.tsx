@@ -180,6 +180,15 @@ describe("DailySongCard", () => {
 });
 
 describe("DailySongGameScreen", () => {
+  it("shows the clip length and its cuts", async () => {
+    service.getToday.mockResolvedValue(
+      today({ attempts_used: 2, guesses: [WRONG, WRONG], unlocked_seconds: 4 })
+    );
+    wrap(<DailySongGameScreen />);
+    expect(await screen.findByLabelText("0 de 4 segundos")).toBeTruthy();
+    expect(screen.getByTestId("daily-song-timeline", { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("plays only the unlocked clip, with the auth header source", async () => {
     service.getToday.mockResolvedValue(today());
     wrap(<DailySongGameScreen />);
@@ -254,7 +263,8 @@ describe("DailySongGameScreen", () => {
     expect(
       await screen.findByLabelText("Luz de Farol, de Banda Farol: Artista certo")
     ).toBeTruthy();
-    expect(screen.getByTestId("daily-song-slot-1-stamp")).toBeTruthy();
+    expect(screen.getByTestId("daily-song-slot-1-artist")).toBeTruthy();
+    expect(screen.getByTestId("daily-song-slot-0-wrong")).toBeTruthy();
   });
 
   it("tells when a guess does not count", async () => {
@@ -289,11 +299,11 @@ describe("DailySongGameScreen", () => {
     wrap(<DailySongGameScreen />);
 
     expect(await screen.findByTestId("daily-song-reveal")).toBeTruthy();
-    expect(screen.getByText("Acertou")).toBeTruthy();
-    expect(screen.getByText("na 3ª tentativa")).toBeTruthy();
-    expect(screen.getByLabelText("Maré Alta")).toBeTruthy();
+    expect(screen.getByText("Em 3 tentativas, com 4 segundos")).toBeTruthy();
+    expect(screen.getByText("Maré Alta")).toBeTruthy();
     expect(screen.getByText("Banda Farol · Litoral Norte")).toBeTruthy();
-    expect(await screen.findByLabelText("81% acertos")).toBeTruthy();
+    expect(await screen.findByText("6 dias seguidos · 81% de acerto · 47 jogos")).toBeTruthy();
+    expect(screen.getByLabelText("3 de 6 tentativas usadas")).toBeTruthy();
     expect(screen.queryByTestId("daily-song-input")).toBeNull();
 
     await act(async () => {
@@ -307,7 +317,7 @@ describe("DailySongGameScreen", () => {
       today({ answer: ANSWER, attempts_used: 6, guesses: Array(6).fill(WRONG), status: "lost" })
     );
     wrap(<DailySongGameScreen />);
-    expect(await screen.findByText("Fica pra amanhã")).toBeTruthy();
+    expect(await screen.findByText("Ficou para amanhã")).toBeTruthy();
   });
 
   it("closes", async () => {

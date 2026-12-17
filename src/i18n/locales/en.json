@@ -793,18 +793,7 @@
       "skip": "Skipped",
       "wrong": "Wrong"
     },
-    "won": "Got it",
-    "wonOn_one": "on try {{count}}",
-    "wonOn_other": "on try {{count}}",
-    "lost": "Maybe tomorrow",
-    "todaysSong": "Today's song",
     "squaresA11y": "{{count}} of {{max}} tries used",
-    "stats": {
-      "played": "played",
-      "winRate": "wins",
-      "streak": "streak",
-      "best": "best"
-    },
     "nextIn": "Next record in {{time}}",
     "share": "Share result",
     "shareHint": "Shares only the squares, not the song",
@@ -827,6 +816,18 @@
       "friendsA11y_one": "{{count}} friend played today",
       "friendsA11y_other": "{{count}} friends played today",
       "hint": "Opens today's challenge"
+    },
+    "clockA11y": "{{elapsed}} of {{total}} seconds",
+    "end": {
+      "won_one": "In 1 try, with 1 second",
+      "won_other": "In {{count}} tries, with {{seconds}} seconds",
+      "lost": "Better luck tomorrow",
+      "streak_one": "{{count}}-day streak",
+      "streak_other": "{{count}}-day streak",
+      "noStreak": "Streak reset",
+      "winRate": "{{value}}% wins",
+      "played_one": "{{count}} game",
+      "played_other": "{{count}} games"
     }
   },
   "ranking": {

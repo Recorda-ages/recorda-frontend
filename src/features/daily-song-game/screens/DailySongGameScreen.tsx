@@ -22,12 +22,12 @@ import type { Track } from "@/features/music/services/musicService";
 import { TREND_SCREEN_BACKGROUND } from "@/features/trends/utils/screen";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { ApiError } from "@/services/api";
-import { colors, fontFamily, withOpacity } from "@/theme";
+import { colors, fontFamily } from "@/theme";
 
-import { GameDisc } from "../components/GameDisc";
 import { GameReveal } from "../components/GameReveal";
 import { GuessInput } from "../components/GuessInput";
 import { GuessSlots } from "../components/GuessSlots";
+import { TimelineBar } from "../components/TimelineBar";
 import { useClipPlayer } from "../hooks/useClipPlayer";
 import { useDailySongGuess, useDailySongStats, useDailySongToday } from "../hooks/useDailySong";
 import type { DailySongGuessBody } from "../types";
@@ -205,19 +205,9 @@ export function DailySongGameScreen() {
 
       {game && finished ? (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={[styles.endContent, { paddingBottom: insets.bottom + 20 }]}
           showsVerticalScrollIndicator={false}
         >
-          <GameDisc
-            clipSeconds={game.clip_seconds}
-            coverUrl={game.answer?.cover_url ?? null}
-            gameNumber={game.game_number}
-            playing={false}
-            progress={progress}
-            reduceMotion={reduceMotion}
-            revealed
-            unlockedSeconds={game.unlocked_seconds}
-          />
           <GameReveal reduceMotion={reduceMotion} stats={stats.data} today={game} />
         </ScrollView>
       ) : null}
@@ -232,35 +222,37 @@ export function DailySongGameScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <View>
-              <GameDisc
-                clipSeconds={game.clip_seconds}
-                coverUrl={null}
-                gameNumber={game.game_number}
-                playing={clip.playing}
-                progress={progress}
-                reduceMotion={reduceMotion}
-                revealed={false}
-                unlockedSeconds={unlocked}
-              />
+            <AppText
+              accessibilityLabel={t("dailySong.clockA11y", {
+                elapsed: Math.floor(elapsed),
+                total: unlocked
+              })}
+              style={styles.bigTime}
+              testID="daily-song-clock"
+            >
+              {formatClock(elapsed)}
+              <AppText style={styles.bigTimeTotal}>{` / ${formatClock(unlocked)}`}</AppText>
+            </AppText>
+            <View style={styles.openedSlot}>
               {opened ? (
-                <View
+                <AppText
                   accessibilityLiveRegion="polite"
-                  style={styles.opened}
+                  style={styles.openedText}
                   testID="daily-song-opened"
                 >
-                  <AppText style={styles.openedText}>
-                    {t("dailySong.opened", { count: opened })}
-                  </AppText>
-                </View>
+                  {t("dailySong.opened", { count: opened })}
+                </AppText>
               ) : null}
             </View>
+            <TimelineBar
+              clipSeconds={game.clip_seconds}
+              progress={progress}
+              reduceMotion={reduceMotion}
+              unlockedSeconds={unlocked}
+            />
 
             <View style={styles.controls}>
-              <AppText style={styles.clock} testID="daily-song-clock">
-                <AppText style={styles.clockNow}>{formatClock(elapsed)}</AppText>
-                {` / ${formatClock(unlocked)}`}
-              </AppText>
+              <View style={styles.side} />
               <Pressable
                 accessibilityLabel={
                   clip.playing ? t("dailySong.stop") : t("dailySong.playClip", { count: unlocked })
@@ -272,7 +264,7 @@ export function DailySongGameScreen() {
               >
                 <Icon
                   color={colors.neutrals[900]}
-                  size={34}
+                  size={32}
                   source={clip.playing ? "stop" : "play"}
                 />
               </Pressable>
@@ -284,7 +276,7 @@ export function DailySongGameScreen() {
                 disabled={guess.isPending}
                 hitSlop={8}
                 onPress={() => send({ skip: true })}
-                style={styles.skip}
+                style={[styles.side, styles.skip]}
                 testID="daily-song-skip"
               >
                 <AppText style={styles.skipLabel}>
@@ -295,6 +287,7 @@ export function DailySongGameScreen() {
             </View>
 
             <GuessSlots
+              clipSeconds={game.clip_seconds}
               freshIndex={freshIndex}
               guesses={game.guesses}
               reduceMotion={reduceMotion}
@@ -310,21 +303,25 @@ export function DailySongGameScreen() {
 }
 
 const styles = StyleSheet.create({
-  clock: {
-    color: colors.neutrals[300],
-    fontFamily: fontFamily.primary.semiBold,
-    fontSize: 13,
-    width: 84
+  bigTime: {
+    color: "#FFFFFF",
+    fontFamily: fontFamily.display.bold,
+    fontSize: 54,
+    letterSpacing: -1,
+    lineHeight: 62,
+    marginTop: 28,
+    textAlign: "center"
   },
-  clockNow: { color: "#FFFFFF" },
+  bigTimeTotal: { color: "#5f5f5f", fontSize: 30, letterSpacing: 0 },
   close: { alignItems: "center", height: 32, justifyContent: "center", width: 32 },
   controls: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 18,
-    marginTop: 14
+    marginTop: 16
   },
+  endContent: { flexGrow: 1 },
   feedback: { alignItems: "center", gap: 12, paddingHorizontal: 24, paddingVertical: 60 },
   feedbackText: {
     color: colors.neutrals[300],
@@ -341,49 +338,29 @@ const styles = StyleSheet.create({
   },
   headerCopy: { alignItems: "center" },
   headerKicker: {
-    color: colors.neutrals[300],
-    fontFamily: fontFamily.primary.bold,
-    fontSize: 10.5,
-    letterSpacing: 2
+    color: colors.neutrals[400],
+    fontFamily: fontFamily.primary.semiBold,
+    fontSize: 11
   },
-  headerTitle: { color: "#FFFFFF", fontFamily: fontFamily.display.bold, fontSize: 19 },
+  headerTitle: { color: "#FFFFFF", fontFamily: fontFamily.display.bold, fontSize: 17 },
   inputBar: { paddingHorizontal: 16, paddingTop: 8 },
   loading: { paddingVertical: 80 },
-  opened: {
-    alignSelf: "center",
-    backgroundColor: withOpacity(colors.primary[500], 0.16),
-    borderColor: withOpacity(colors.primary[500], 0.6),
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    position: "absolute",
-    top: -6
-  },
-  openedText: {
-    color: colors.primary[500],
-    fontFamily: fontFamily.primary.bold,
-    fontSize: 11,
-    letterSpacing: 1.4,
-    textTransform: "uppercase"
-  },
+  openedSlot: { alignItems: "center", height: 22, justifyContent: "center" },
+  openedText: { color: "#D9D3C4", fontFamily: fontFamily.primary.semiBold, fontSize: 12 },
   play: { flex: 1 },
   playButton: {
     alignItems: "center",
-    backgroundColor: colors.primary[500],
-    borderRadius: 34,
-    height: 68,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 32,
+    height: 64,
     justifyContent: "center",
-    shadowColor: colors.primary[500],
-    shadowOffset: { height: 0, width: 0 },
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
-    width: 68
+    width: 64
   },
-  playContent: { paddingHorizontal: 16, paddingTop: 6 },
+  playContent: { paddingHorizontal: 22, paddingTop: 6 },
   pressed: { transform: [{ scale: 0.95 }] },
   screen: { backgroundColor: TREND_SCREEN_BACKGROUND, flex: 1 },
-  skip: { alignItems: "flex-end", width: 84 },
-  skipGain: { color: colors.neutrals[300], fontFamily: fontFamily.primary.regular, fontSize: 11 },
-  skipLabel: { color: "#FFFFFF", fontFamily: fontFamily.primary.bold, fontSize: 14 }
+  side: { width: 84 },
+  skip: { alignItems: "flex-end" },
+  skipGain: { color: colors.neutrals[400], fontFamily: fontFamily.primary.regular, fontSize: 11 },
+  skipLabel: { color: "#FFFFFF", fontFamily: fontFamily.primary.semiBold, fontSize: 14 }
 });

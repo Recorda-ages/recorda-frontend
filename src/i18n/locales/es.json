@@ -793,18 +793,7 @@
       "skip": "Saltado",
       "wrong": "Fallaste"
     },
-    "won": "Acertaste",
-    "wonOn_one": "en el intento {{count}}",
-    "wonOn_other": "en el intento {{count}}",
-    "lost": "Será mañana",
-    "todaysSong": "La canción de hoy",
     "squaresA11y": "{{count}} de {{max}} intentos usados",
-    "stats": {
-      "played": "partidas",
-      "winRate": "aciertos",
-      "streak": "racha",
-      "best": "récord"
-    },
     "nextIn": "Próximo disco en {{time}}",
     "share": "Compartir resultado",
     "shareHint": "Comparte solo los cuadrados, sin decir la canción",
@@ -827,6 +816,18 @@
       "friendsA11y_one": "{{count}} amigo ya jugó hoy",
       "friendsA11y_other": "{{count}} amigos ya jugaron hoy",
       "hint": "Abre el desafío del día"
+    },
+    "clockA11y": "{{elapsed}} de {{total}} segundos",
+    "end": {
+      "won_one": "En 1 intento, con 1 segundo",
+      "won_other": "En {{count}} intentos, con {{seconds}} segundos",
+      "lost": "Quedó para mañana",
+      "streak_one": "{{count}} día seguido",
+      "streak_other": "{{count}} días seguidos",
+      "noStreak": "Racha reiniciada",
+      "winRate": "{{value}}% de aciertos",
+      "played_one": "{{count}} partida",
+      "played_other": "{{count}} partidas"
     }
   },
   "ranking": {
