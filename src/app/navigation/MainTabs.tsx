@@ -21,6 +21,7 @@ import { RecordaViewScreen } from "@/features/recorda-view";
 import { SettingsPendingScreen, SettingsScreen } from "@/features/settings";
 import { TrendsScreen } from "@/features/trends";
 import { UserSearchScreen } from "@/features/user-search";
+import { DailySongGameScreen } from "@/features/daily-song-game";
 import { RankingScreen } from "@/features/ranking";
 import { useTabBarBandHeight } from "@/hooks/useAppLayout";
 import { colors } from "@/theme";
@@ -165,6 +166,11 @@ function SearchStackNavigator() {
     <SearchStack.Navigator screenOptions={screenOptions}>
       <SearchStack.Screen name="Search" component={SearchRoute} />
       <SearchStack.Screen name="Ranking" component={RankingScreen} />
+      <SearchStack.Screen
+        name="DailySongGame"
+        component={DailySongGameScreen}
+        options={{ gestureEnabled: false }}
+      />
       <SearchStack.Screen name="PublishedRecorda" component={PublishedRecordaScreen} />
       <SearchStack.Screen
         name="ProfileRecordas"

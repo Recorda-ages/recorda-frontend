@@ -77,6 +77,8 @@ export type TrendsStackParamList = SharedTabScreens & {
 };
 
 export type SearchStackParamList = SharedTabScreens & {
+  /** The daily "guess the song" side game, opened from the Search tab's card. */
+  DailySongGame: undefined;
   /** Who posted the most Recordas, opened from the Search tab's ranking section. */
   Ranking: undefined;
   Search: undefined;

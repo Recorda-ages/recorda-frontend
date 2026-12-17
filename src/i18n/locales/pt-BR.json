@@ -769,6 +769,70 @@
       "days": "{{count}} d"
     }
   },
+  "dailySong": {
+    "title": "Adivinha o som",
+    "close": "Fechar",
+    "loading": "Carregando o desafio",
+    "retry": "Tentar de novo",
+    "unavailable": "O desafio de hoje ainda não está pronto. Volte daqui a pouco.",
+    "playClip_one": "Tocar trecho de {{count}} segundo",
+    "playClip_other": "Tocar trecho de {{count}} segundos",
+    "stop": "Parar",
+    "skip": "Pular",
+    "skipA11y_one": "Pular, mais {{count}} segundo",
+    "skipA11y_other": "Pular, mais {{count}} segundos",
+    "giveUp": "Desistir e ver a música",
+    "giveUpShort": "Desistir",
+    "opened_one": "+{{count}}s de sulco",
+    "opened_other": "+{{count}}s de sulco",
+    "inputPlaceholder": "Digite a música ou artista",
+    "inputA11y": "Buscar música para o palpite",
+    "noTracks": "Nenhuma música encontrada",
+    "pickA11y": "Palpite: {{title}}, de {{artist}}",
+    "slotA11y": "{{title}}, de {{artist}}: {{result}}",
+    "result": {
+      "artist": "Artista certo",
+      "correct": "Acertou",
+      "skip": "Pulou",
+      "wrong": "Errou"
+    },
+    "squaresA11y": "{{count}} de {{max}} tentativas usadas",
+    "nextIn": "Próximo disco em {{time}}",
+    "share": "Compartilhar resultado",
+    "shareHint": "Compartilha só os quadradinhos, sem dizer a música",
+    "errors": {
+      "generic": "Não deu para enviar o palpite. Tente de novo.",
+      "invalid": "Esse palpite não vale. Escolha outra música.",
+      "load": "Não foi possível carregar o desafio."
+    },
+    "card": {
+      "kicker": "Desafio do dia",
+      "subtitle": "Ouça o começo e descubra a música em até 6 tentativas.",
+      "won_one": "Você acertou em {{count}}",
+      "won_other": "Você acertou em {{count}}",
+      "lost": "Hoje não deu. Amanhã tem outro.",
+      "play": "Jogar",
+      "continue": "Continuar",
+      "seeResult": "Ver resultado",
+      "streak_one": "Sequência {{count}} dia",
+      "streak_other": "Sequência {{count}} dias",
+      "friendsA11y_one": "{{count}} amigo já jogou hoje",
+      "friendsA11y_other": "{{count}} amigos já jogaram hoje",
+      "hint": "Abre o desafio do dia"
+    },
+    "clockA11y": "{{elapsed}} de {{total}} segundos",
+    "end": {
+      "won_one": "Em 1 tentativa, com 1 segundo",
+      "won_other": "Em {{count}} tentativas, com {{seconds}} segundos",
+      "lost": "Ficou para amanhã",
+      "streak_one": "{{count}} dia seguido",
+      "streak_other": "{{count}} dias seguidos",
+      "noStreak": "Sequência zerada",
+      "winRate": "{{value}}% de acerto",
+      "played_one": "{{count}} jogo",
+      "played_other": "{{count}} jogos"
+    }
+  },
   "ranking": {
     "sectionTitle": "Ranking da semana",
     "seeAll": "Ver tudo",
